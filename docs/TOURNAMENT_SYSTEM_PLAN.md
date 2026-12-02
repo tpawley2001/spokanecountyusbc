@@ -38,8 +38,14 @@ as an optional extra later.
   Championships uses 1 in 5 and 1 in 8). The Association Manager supplies each tournament's numbers.
 - **No-average bowlers** bowl scratch (0 handicap) unless the rules say otherwise; a missing average
   is held for the board to resolve, never defaulted silently.
-- **Ties**: tied entries share the place and split the money for those places. Only an event's
-  rules can add a tiebreaker.
+- **Ties** (the SCUSBC tie rule, on every SCUSBC tournament's rules since 2026-12-02): unless the
+  tournament's rules state another way, a tie on handicap total goes to the higher scratch score; a
+  tie in a scratch event, or one still tied on scratch, shares the place and the tied entries split
+  equally the prizes for the places they fill (two tied for 3rd split the 3rd + 4th prizes; next is
+  5th). Per-tournament setting `tieRule`: `scusbc` (default), `cochamp` (a tie for 1st = co-champions,
+  e.g. Holiday Smash), `rolloff` (ties settled by roll-off, e.g. Queens). The live page marks
+  T (shared), s (placed on scratch) and RO (roll-off). The TournamentBowl cross-check compares
+  TB's shared place ("4t") with our place on the score alone.
 - **Every board change is logged** (who, when, before/after), and the log is visible to the board.
 - **Live updates** by short polling (`state?since=rev` every ~4 s), the same as the check-in desk.
   No websockets needed at this size.

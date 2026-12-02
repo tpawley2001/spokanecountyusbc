@@ -312,7 +312,7 @@
   function renderSettings() {
     const t = s.tournament;
     for (const id in SET) { const [a, k] = SET[id]; $(id).value = a ? t[a][k] : t[k]; }
-    $('c-name').value = t.name; $('c-center').value = t.center; $('c-dates').value = t.dates; $('c-award').value = t.award || 'cash';
+    $('c-name').value = t.name; $('c-center').value = t.center; $('c-dates').value = t.dates; $('c-award').value = t.award || 'cash'; $('c-ties').value = t.tieRule || 'scusbc';
     $('c-events').replaceChildren(...t.events.map(e => h('tr', null, h('td', null, h('strong', null, e.name)), h('td', null, e.size), h('td', null, e.games),
       h('td', null, h('input', { class: 'bd-lane-input', type: 'number', min: 0, value: t.fees[e.id], 'aria-label': e.name + ' fee',
         onchange: ev => { t.fees[e.id] = +ev.target.value || 0; commit('Fee saved'); } })))),
@@ -322,7 +322,7 @@
     $('c-squads').replaceChildren(...t.squads.map(q => h('tr', null, h('td', null, q.label),
       h('td', null, q.events.map(evName).join(' + ')), h('td', null, TM.squadState(s, q.id)))));
   }
-  [['c-name', 'name'], ['c-center', 'center'], ['c-dates', 'dates'], ['c-award', 'award']].forEach(([id, k]) =>
+  [['c-name', 'name'], ['c-center', 'center'], ['c-dates', 'dates'], ['c-award', 'award'], ['c-ties', 'tieRule']].forEach(([id, k]) =>
     $(id).addEventListener('change', e => { s.tournament[k] = e.target.value.trim(); commit('Saved'); buildForm(); }));
   Object.keys(SET).forEach(id => $(id).addEventListener('change', e => {
     const v = parseInt(e.target.value, 10); if (!Number.isFinite(v)) return;

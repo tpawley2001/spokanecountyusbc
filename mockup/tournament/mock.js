@@ -190,15 +190,36 @@
     return { e, members, games: gameCols, scratch, hdcp: hc, total: scratch + hc, done, started: any, hcGame: entryHc(s, e) };
   }
 
-  function rank(lines, div) {
-    const key = l => (div === 'scratch' ? l.scratch : l.total);
-    lines.sort((a, b) => (b.started - a.started) || (key(b) - key(a)) || (b.done - a.done));
+  // SCUSBC tie rule (Tyson + Tina, 2026-12-02; on every SCUSBC tournament's rules): unless the
+  // tournament's rules say another way, a tie on handicap total goes to the higher scratch score; a tie
+  // in a scratch standing, or one still tied on scratch, shares the place (the tied entries split the
+  // prizes for the places they fill). t.tieRule: 'scusbc' (default) | 'cochamp' (a tie for 1st =
+  // co-champions, e.g. Holiday Smash) | 'rolloff' (ties are settled by a roll-off, e.g. Queens).
+  // l.sharedPlace = the place on the score alone, as TournamentBowl prints it ("4t"), for the cross-check.
+  function rank(lines, div, t) {
+    const rule = (t && t.tieRule) || 'scusbc';
+    const hd = div !== 'scratch';
+    const key = l => (hd ? l.total : l.scratch);
+    lines.sort((a, b) => (b.started - a.started) || (key(b) - key(a)) || (hd ? b.scratch - a.scratch : 0) || (b.done - a.done));
+    let shared = 0;
+    lines.forEach((l, i) => {
+      if (!l.started) { l.sharedPlace = null; return; }
+      if (i === 0 || key(l) !== key(lines[i - 1])) shared = i + 1;
+      l.sharedPlace = shared;
+    });
+    const byScratch = l => hd && (rule === 'scusbc' || (rule === 'cochamp' && l.sharedPlace !== 1));
+    const tieKey = l => (byScratch(l) ? key(l) + '|' + l.scratch : String(key(l)));
+    const same = (a, b) => b && b.started && tieKey(a) === tieKey(b);
     let place = 0;
     lines.forEach((l, i) => {
+      l.tie = l.rolloff = l.onScratch = false;
       if (!l.started) { l.place = null; return; }
-      if (i === 0 || key(l) !== key(lines[i - 1])) place = i + 1;
+      if (i === 0 || !same(l, lines[i - 1])) place = i + 1;
       l.place = place;
-      l.tie = (i > 0 && lines[i - 1].started && key(l) === key(lines[i - 1])) || (i + 1 < lines.length && lines[i + 1].started && key(l) === key(lines[i + 1]));
+      l.tie = same(l, lines[i - 1]) || same(l, lines[i + 1]);
+      l.rolloff = l.tie && rule === 'rolloff';
+      const near = [lines[i - 1], lines[i + 1]].filter(o => o && o.started && key(o) === key(l));
+      l.onScratch = byScratch(l) && near.some(o => o.scratch !== l.scratch);
     });
     return lines;
   }
@@ -206,7 +227,7 @@
   function standings(s, ev, div) {
     const lines = s.entries.filter(e => e.ev === ev).map(e => entryLine(s, e));
     const cash = s.tournament.prizeRatio ? Math.ceil(lines.length / s.tournament.prizeRatio) : 0;
-    return { lines: rank(lines, div), cash };
+    return { lines: rank(lines, div, s.tournament), cash };
   }
 
   function allEvents(s, div) {
@@ -224,7 +245,7 @@
       return { b, per, scratch, hdcp: h * n, total: scratch + h * n, done: n, started: n > 0, h };
     });
     const cash = Math.ceil(lines.length / (s.tournament.aeRatio || 8));
-    return { lines: rank(lines, div), cash };
+    return { lines: rank(lines, div, s.tournament), cash };
   }
 
   function bowler(s, id) { return s.bowlers.find(b => b.id === id); }
@@ -252,5 +273,5 @@
     return el;
   }
 
-  window.TM = { DS, KEY, PAIR, load, save, reset, hdcp, games, pairGames, entryHc, entryLine, standings, allEvents, bowler, squad, squadState, entryName, h };
+  window.TM = { DS, KEY, PAIR, load, save, reset, hdcp, games, pairGames, entryHc, entryLine, rank, standings, allEvents, bowler, squad, squadState, entryName, h };
 })();

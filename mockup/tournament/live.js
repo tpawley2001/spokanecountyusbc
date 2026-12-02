@@ -64,7 +64,7 @@
     const { lines, cash } = TM.standings(s, ui.ev, ui.div);
     $('tm-note').textContent = lines.length + ' ' + ev.name.toLowerCase() + ' entries · ' +
       (s.tournament.prizeRatio ? 'prize ratio 1 in ' + s.tournament.prizeRatio + ' → top ' + cash + ' ' + cashWord() : 'prize ratio not published') +
-      (ui.div === 'scratch' ? ' · scratch view (no handicap)' : '');
+      (ui.div === 'scratch' ? ' · scratch view (no handicap)' : '') + tieNote(lines);
     $('tm-thead').replaceChildren(h('tr', null, h('th', null, 'Pl'), h('th', null, ev.size > 1 ? (ev.id === 'team' ? 'Team' : 'Pair') : 'Bowler'),
       h('th', { class: 'num hide-sm' }, 'G1'), h('th', { class: 'num hide-sm' }, 'G2'), h('th', { class: 'num hide-sm' }, 'G3'),
       h('th', { class: 'num' }, 'Scratch'), ui.div === 'hdcp' ? h('th', { class: 'num hide-sm' }, 'Hdcp') : null,
@@ -89,7 +89,7 @@
           sq.label + (l.e.lane ? ' · Lane ' + l.e.lane : '')));
       const changed = lastTotals.size && lastTotals.get(l.e.id) !== l.scratch;
       rows.push(h('tr', { class: 'row' + (cashing ? ' cashing' : '') + (changed ? ' flash' : ''), onclick: () => toggle(l.e.id) },
-        h('td', { class: 'pl' }, l.place == null ? '–' : l.place, l.tie ? h('span', { class: 'tm-tie' }, ' T') : null),
+        h('td', { class: 'pl' }, l.place == null ? '–' : l.place, tieMark(l)),
         nameCell, cell(l.games[0], 'hide-sm'), cell(l.games[1], 'hide-sm'), cell(l.games[2], 'hide-sm'),
         cell(l.started ? l.scratch : null), ui.div === 'hdcp' ? cell(l.started ? l.hdcp : null, 'hide-sm') : null,
         ui.div === 'hdcp' ? cell(l.started ? l.total : null, 'tot') : null, h('td', null, chip(l.done, ev.games, l.started)),
@@ -109,8 +109,19 @@
     $('tm-body').replaceChildren(...rows);
   }
 
-  // Compare one of our standings lines with TournamentBowl's official place + total.
-  function tbOk(l) { const o = s.official[l.e.id]; return o && o.place === l.place && o.total === l.total && o.scratch === l.scratch; }
+  // Next to the place: T = shared place (prizes split), RO = to be settled by roll-off,
+  // s = tied on handicap total, placed by the higher scratch score (SCUSBC tie rule).
+  function tieMark(l) {
+    if (l.tie) return h('span', { class: 'tm-tie', title: l.rolloff ? 'Tied: settled by a roll-off' : 'Tied: shares the place; the prizes for the places they fill are split equally' }, l.rolloff ? ' RO' : ' T');
+    if (l.onScratch) return h('span', { class: 'tm-tie', title: 'Tied on handicap total; placed by the higher scratch score' }, ' s');
+    return null;
+  }
+  const tieNote = lines => (lines.some(l => l.onScratch) ? ' · s = tied on total, placed by higher scratch' : '') +
+    (lines.some(l => l.tie && !l.rolloff) ? ' · T = tie, prizes split' : '') + (lines.some(l => l.rolloff) ? ' · RO = roll-off' : '');
+
+  // Compare one of our standings lines with TournamentBowl's official place + total. TournamentBowl
+  // prints ties as shared places ("4t"), so compare with our place on the score alone (sharedPlace).
+  function tbOk(l) { const o = s.official[l.e.id]; return o && o.place === l.sharedPlace && o.total === l.total && o.scratch === l.scratch; }
   const offName = () => s.tournament.officialLabel || 'TournamentBowl';
   function tbCell(l) {
     const o = s.official[l.e.id];
@@ -135,7 +146,7 @@
     const { lines, cash } = TM.allEvents(s, ui.div);
     const evs = s.tournament.events;
     $('tm-note').textContent = lines.length + ' bowlers entered all-events · ' + evs.length * 3 + ' games · prize ratio 1 in ' +
-      (s.tournament.aeRatio || 8) + ' → top ' + cash + ' ' + cashWord();
+      (s.tournament.aeRatio || 8) + ' → top ' + cash + ' ' + cashWord() + tieNote(lines);
     $('tm-thead').replaceChildren(h('tr', null, h('th', null, 'Pl'), h('th', null, 'Bowler'),
       ...evs.map(e => h('th', { class: 'num hide-sm' }, e.name)), h('th', { class: 'num' }, 'Scratch'),
       ui.div === 'hdcp' ? h('th', { class: 'num hide-sm' }, 'Hdcp') : null, ui.div === 'hdcp' ? h('th', { class: 'num' }, 'Total') : null,
@@ -151,7 +162,7 @@
         cashDrawn = true;
       }
       rows.push(h('tr', { class: cashing ? 'cashing' : '' },
-        h('td', { class: 'pl' }, l.place == null ? '–' : l.place, l.tie ? h('span', { class: 'tm-tie' }, ' T') : null),
+        h('td', { class: 'pl' }, l.place == null ? '–' : l.place, tieMark(l)),
         h('td', null, h('strong', null, l.b.name), h('span', { class: 'tm-mem' }, 'avg ' + l.b.avg + ' · hdcp ' + l.h + '/game')),
         ...evs.map(e => cell(l.per[e.id], 'hide-sm')), cell(l.started ? l.scratch : null),
         ui.div === 'hdcp' ? cell(l.started ? l.hdcp : null, 'hide-sm') : null, ui.div === 'hdcp' ? cell(l.started ? l.total : null, 'tot') : null,
