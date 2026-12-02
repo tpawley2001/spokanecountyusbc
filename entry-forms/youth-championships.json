@@ -435,7 +435,16 @@
       "All protests or appeals must be submitted in writing to the Tournament Manager within 72 hours of the date bowled as per USBC Rule 329.",
       "All bowlers MUST be checked in at least one-half hour prior to squad times, and averages verified by coaches.",
       "Dress attire must be neat, clean and proper fitting. Collared shirts and slacks, walking shorts, capris, or skorts are suggested. No hats, denim with holes, spandex, leggings, or sweats will be allowed. Youth participants will not wear apparel or use bowling equipment depicting alcohol, gambling, an illegal substance or use inappropriate language/gestures during competition (USBC Rule 301b). Tournament Director must approve any/all exceptions. The Tournament Director’s decision is final.",
-      "If the tournament, or squads in the tournament, is cancelled due to unforeseen circumstances, the entry fees for bowlers scheduled in the cancelled squad(s) will be refunded."
+      "If the tournament, or squads in the tournament, is cancelled due to unforeseen circumstances, the entry fees for bowlers scheduled in the cancelled squad(s) will be refunded.",
+      [
+        {
+          "t": "Ties:",
+          "bold": true
+        },
+        {
+          "t": " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
+        }
+      ]
     ],
     "footer": "Mail Entries to: Tina Blough, P.O. Box 112, Deer Park, WA 99006-0112. Make Checks Payable to: SCUSBC ($25 will be charged for any returned checks)"
   },

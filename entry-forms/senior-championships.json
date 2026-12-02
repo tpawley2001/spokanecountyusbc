@@ -573,7 +573,16 @@
       "It shall be each bowler’s responsibility to verify the accuracy of their average in handicap or classified tournaments, whether originally submitted by the bowler, their team captain, or others. Failure to use the proper average or make a correction by the completion of the first game of a series shall disqualify score if submitted average is lower than actual or base prize winnings on submitted average if it is higher per USBC Rule 319a3.",
       "The maximum handicap game score is capped at 300(Rule 327d)",
       "Paid entries must be received by October 10, 2026 to guarantee your requested squad time(s) in this tournament.",
-      "Suggested attire should be neat, clean and proper fitting."
+      "Suggested attire should be neat, clean and proper fitting.",
+      [
+        {
+          "t": "Ties:",
+          "bold": true
+        },
+        {
+          "t": " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
+        }
+      ]
     ],
     "footer": "If the tournament, or squads in the tournament, are cancelled due to unforeseen circumstances, the entry fees for bowlers scheduled in the cancelled squad(s) will be refunded. Mail Entries to: Tina Blough, PO Box 112, Deer Park, WA 99006-0112. Make Checks Payable to: SCUSBC ($25 will be charged for any returned checks)"
   },

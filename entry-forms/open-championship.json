@@ -1496,6 +1496,15 @@
      "bold": true
     }
    ],
+   [
+    {
+     "t": "Ties:",
+     "bold": true
+    },
+    {
+     "t": " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
+    }
+   ],
    {
     "text": [
      {

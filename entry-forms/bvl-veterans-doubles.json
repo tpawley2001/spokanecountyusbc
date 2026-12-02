@@ -191,7 +191,16 @@
       "Any bowler who has only a certified average from a non-standard league will have their average rerated based on the USBC Challenge/Sport Conversion chart.",
       "Walk-ins will be allowed if lanes are available.",
       "Brackets will be offered and paid to the winners.",
-      "The Tournament Director’s decisions are final."
+      "The Tournament Director’s decisions are final.",
+      [
+        {
+          "t": "Ties:",
+          "bold": true
+        },
+        {
+          "t": " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
+        }
+      ]
     ],
     "footer": "Mail entries to: Spokane County USBC, PO Box 112, Deer Park, WA 99006 OR Email to Spokaneusbc.assoc.manager@gmail.com"
   },

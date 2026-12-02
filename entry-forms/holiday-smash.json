@@ -414,7 +414,16 @@
       "Participants will not wear apparel or use bowling equipment depicting alcohol, tobacco, gambling, an illegal substance or use inappropriate language/gestures during competition.",
       "Poor sportsmanship will not be tolerated. Undue displays of temper and the disturbing of other bowlers will not be allowed. Poor conduct or abuse of bowling center equipment may result in disqualification by the Tournament Director.",
       "Walk-ins will be allowed if lanes are available.",
-      "Suggested Dress Code: Attire must be neat, clean and proper fitting. Collared shirts/Bowling Jerseys with slacks, walking shorts, capris, or skorts are encouraged. Sleeveless shirts, muscle shirts and tank tops will not be permitted. Denim jeans are allowed provided they are free of holes, tears or stains. Only holiday related hats are allowed (such as Santa hats). Holiday related attire is allowed (i.e. ugly sweaters/shirts). The Tournament Director must approve any/all exceptions. The Tournament Director’s decisions are final."
+      "Suggested Dress Code: Attire must be neat, clean and proper fitting. Collared shirts/Bowling Jerseys with slacks, walking shorts, capris, or skorts are encouraged. Sleeveless shirts, muscle shirts and tank tops will not be permitted. Denim jeans are allowed provided they are free of holes, tears or stains. Only holiday related hats are allowed (such as Santa hats). Holiday related attire is allowed (i.e. ugly sweaters/shirts). The Tournament Director must approve any/all exceptions. The Tournament Director’s decisions are final.",
+      [
+        {
+          "t": "Ties:",
+          "bold": true
+        },
+        {
+          "t": " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
+        }
+      ]
     ],
     "footer": "Mail entries to: Tina Blough, P.O. Box 112, Deer Park, WA 99006-0112. Make Checks Payable to SCUSBC ($25 will be charged for any returned checks)"
   },
