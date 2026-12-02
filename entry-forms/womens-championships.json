@@ -331,17 +331,112 @@
   "checks": "Or mail a check payable to SCUSBC to P.O. Box 112, Deer Park, WA 99006-0112. ($25 will be charged for any returned checks.)"
  },
  "rules": {
-  "title": "Tournament Rules",
+  "title": "Spokane County USBC Women’s Championship Rules",
   "items": [
+   [
+    "This tournament will have two divisions. The Tournament shall consist of a doubles event and a singles event. Three consecutive games shall be bowled in each event, and total pins shall decide the winners. (Averages for Singles of 180 and over, Doubles of 360 and over will be in the ‘A’ division. Averages for Singles of 179 or less, Doubles of 359 or less will be in the ‘B’ division.) Handicaps for both divisions will be 90% from 220. There will not be separate divisions for Scratch."
+   ],
+   [
+    "There will be at least one prize for each four entries in each event. Champions in each event will be recognized for their achievements at the Association Awards Banquet."
+   ],
+   [
+    {
+     "t": "Entry Fee:",
+     "bold": true
+    },
+    " $45 per person per event. No entry fees will be returned after acceptance of assigned schedule time. ",
+    {
+     "t": "Incomplete entries and not received by March 28, 2027, will be treated as walk in entries. And will only be accepted if there is lane availability.",
+     "bold": true
+    }
+   ],
+   [
+    "All bowlers must be ",
+    {
+     "t": "adult female",
+     "bold": true
+    },
+    " members of the United States Bowling Congress (USBC). ",
+    {
+     "t": "Members from another association must pay local membership dues ($10) and provide verified averages from their association.",
+     "bold": true
+    },
+    " Non-USBC persons may establish eligibility by purchasing a USBC membership."
+   ],
+   [
+    "In case of emergency after a game has started, a substitute, if one is available, shall be allowed. The combined scores are to count in that event. If no substitute is available, only the actual score of the frames bowled shall count. A substitute shall take the place of the original entrant in the lineup."
+   ],
+   [
+    {
+     "t": "The closing date of entries is March 28, 2027. All entry fees must accompany the entry form. Walk in reservations will be accepted up to the start of the last squad subject to lane availability.",
+     "red": true
+    }
+   ],
+   [
+    {
+     "t": "Average:",
+     "bold": true
+    },
+    " Bowlers will use their highest certified league average, 21 games or more, for the 2025-26 season ",
+    {
+     "t": "(Rule 319a1a).",
+     "bold": true
+    },
+    " If no average last year, use the highest certified league average for the 2024-25 season based on a minimum of 21 games. If no winter league average for the 2025-26 or 2024-25 seasons, use the highest certified league average, 21 games or more as of January 1, 2027. A 2026 summer league average will be accepted only if no other average is available. All others will use an assigned average of 180."
+   ],
+   [
+    "Any bowler who has only a certified average from a non-standard league will have their average rerated based on the USBC Sport/Challenge league adjustment chart. ",
+    {
+     "t": "If the bowler has both a nonstandard average and a standard league average, and their re-rated average is higher than their standard average, the bowler must use the re-rated average.",
+     "red": true
+    }
+   ],
+   [
+    "It shall be each bowler’s responsibility to verify the accuracy of their average in handicap or classified tournaments, whether originally submitted by the bowler, their team captain, or others. Failure to use the proper average or make a correction by the completion of the first game of a series shall disqualify a score if the submitted average is lower than actual or base prize winnings on submitted average if it is higher per USBC Rule 319a3."
+   ],
+   [
+    "The Tournament Director or an authorized representative may adjust an entrant’s average upward prior to bowling. The entrant will be notified of any rerating and if the entrant chooses not to bowl with the adjusted average, their entry fee will be refunded. Such adjustment may be appealed to the USBC within 15 days of the date of bowling or prior to the payment of prizes, whichever comes first. ",
+    {
+     "t": "(Rule 319c)",
+     "bold": true
+    }
+   ],
+   [
+    "USBC Rule 319e (1&2) does not apply. (Average Adjustment rule) ",
+    {
+     "t": "All other USBC rules shall apply.",
+     "bold": true
+    }
+   ],
+   [
+    "The maximum handicap game score is capped at 300 (Rule 327d)."
+   ],
+   [
+    "Paid Entries must be received by March 28, 2027 to guarantee your requested roster spot in this tournament."
+   ],
+   [
+    "Suggested attire should be neat, clean and proper fitting."
+   ],
    [
     {
      "t": "Ties:",
      "bold": true
     },
-    {
-     "t": " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
-    }
-   ]
+    " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
+   ],
+   {
+    "text": [
+     {
+      "t": "If the tournament, or squads in the tournament, are cancelled due to unforeseen circumstances, the entry fees for bowlers scheduled in the cancelled squad(s) will be refunded.",
+      "bold": true
+     }
+    ]
+   }
+  ],
+  "footer": [
+   "Mail entries to: SCUSBC, P.O. Box 112, Deer Park, WA 99006",
+   "Make checks payable to SCUSBC. $25 fee will be assessed for any returned check.",
+   "Email entries to: spokaneusbc.assoc.manager@gmail.com"
   ]
  }
 }
