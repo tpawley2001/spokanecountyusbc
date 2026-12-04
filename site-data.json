@@ -202,7 +202,8 @@
       "center": "Lilac Lanes",
       "type": "Kings",
       "type_color": "blue",
-      "entry_form": ""
+      "entry_form": "forms/kings-tournament-entry.pdf",
+      "online_form": "kings-tournament"
     }
   ],
   "honor_scores": [],

@@ -1,0 +1,67 @@
+{
+ "source": "kings-tournament-entry.pdf",
+ "fields": [
+  {
+   "page": 0,
+   "name": "contact_name",
+   "label": "Name",
+   "type": "text",
+   "rect": [
+    95.9,
+    380.5,
+    343.9,
+    395.0
+   ]
+  },
+  {
+   "page": 0,
+   "name": "average",
+   "label": "2026-27 Average",
+   "type": "text",
+   "rect": [
+    209.2,
+    403.5,
+    287.2,
+    418.0
+   ],
+   "maxlen": 5
+  },
+  {
+   "page": 0,
+   "name": "usbc_number",
+   "label": "USBC#",
+   "type": "text",
+   "rect": [
+    104.3,
+    426.5,
+    282.3,
+    441.0
+   ],
+   "maxlen": 20
+  },
+  {
+   "page": 0,
+   "name": "contact_address",
+   "label": "Address",
+   "type": "text",
+   "rect": [
+    133.2,
+    449.5,
+    571.2,
+    464.0
+   ]
+  },
+  {
+   "page": 0,
+   "name": "contact_phone",
+   "label": "Phone #",
+   "type": "text",
+   "rect": [
+    123.7,
+    472.5,
+    331.7,
+    487.0
+   ]
+  }
+ ]
+}

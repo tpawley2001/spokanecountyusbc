@@ -1,0 +1,183 @@
+{
+  "tournament": "SCUSBC Kings Tournament (formerly Masters)",
+  "pdf": "forms/kings-tournament-entry.pdf",
+  "fee_per_person": 120,
+  "fee_people_fields": [
+    "contact_name"
+  ],
+  "fields": {
+    "contact_name": {
+      "label": "Name",
+      "required": true,
+      "max": 60
+    },
+    "average": {
+      "label": "2026-27 Average",
+      "type": "average",
+      "required": true
+    },
+    "usbc_number": {
+      "label": "USBC#",
+      "required": true,
+      "max": 20
+    },
+    "contact_address": {
+      "label": "Address",
+      "required": true,
+      "max": 100
+    },
+    "contact_phone": {
+      "label": "Phone #",
+      "type": "tel",
+      "required": true,
+      "max": 20
+    },
+    "contact_email": {
+      "label": "Email",
+      "type": "email",
+      "required": true,
+      "max": 100
+    }
+  },
+  "sheet": [
+    {
+      "logos": [
+        {
+          "src": "images/entry/kings-crown.png",
+          "alt": "Kings crown"
+        }
+      ]
+    },
+    {
+      "title": [
+        "2nd Annual SCUSBC Kings Tournament"
+      ]
+    },
+    {
+      "subtitle": [
+        "Hosted by Lilac Lanes and Casino",
+        "1112 E Magnesium Rd",
+        "Spokane, WA 99208"
+      ]
+    },
+    {
+      "text": [
+        {
+          "t": "Saturday & Sunday, May 15 & 16, 2027",
+          "red": true
+        }
+      ],
+      "size": "lg"
+    },
+    {
+      "text": [
+        {
+          "t": "$120 entry fee. ($20 Lineage, $100 Prize fund)"
+        }
+      ],
+      "size": "lg"
+    },
+    {
+      "text": [
+        {
+          "t": "GUARANTEE $1200 FOR 1ST PLACE, BASED ON 80 ENTRIES",
+          "red": true
+        }
+      ],
+      "size": "lg"
+    },
+    {
+      "row": [
+        {
+          "label": "NAME",
+          "field": "contact_name"
+        }
+      ]
+    },
+    {
+      "row": [
+        {
+          "label": "2026-27 AVERAGE",
+          "field": "average"
+        }
+      ]
+    },
+    {
+      "row": [
+        {
+          "label": "USBC#",
+          "field": "usbc_number"
+        }
+      ]
+    },
+    {
+      "row": [
+        {
+          "label": "ADDRESS",
+          "field": "contact_address"
+        }
+      ]
+    },
+    {
+      "row": [
+        {
+          "label": "PHONE #",
+          "field": "contact_phone",
+          "grow": 2
+        },
+        {
+          "label": "EMAIL",
+          "field": "contact_email",
+          "grow": 3
+        }
+      ]
+    },
+    {
+      "text": [
+        {
+          "t": "The tournament winner will receive cash prize, trophy, and a paid entry into the 2028 Seattle Masters Tournament."
+        }
+      ],
+      "size": "lg"
+    }
+  ],
+  "rules": {
+    "title": "2nd ANNUAL KINGS TOURNAMENT RULES",
+    "items": [
+      "This is an individual scratch tournament open to all current USBC members.",
+      "The 2027 Kings Champion will receive money, a trophy, and a paid entry into the 2028 Seattle Masters Tournament.",
+      "Entry fee shall be $120 ($20 for lineage, $100 for the prize fund). Entries will close 30 minutes prior to the start time of the tournament.",
+      "Check-In time will be at 8 a.m. on Saturday, May 15, 2027.",
+      "The tournament will begin on Saturday, May 15, 2027 at 9:00 a.m. You will draw your lane assignment at check-in.",
+      "You will bowl two 5 game blocks with a 1 hour break for re-oiling. There will be 3 different patterns for this tournament (3rd pattern will be for Match Play).",
+      "The top 16 will make the first cut---and return to bowl on Sunday, May 16, 2027. Check-in at 8 a.m., bowling at 9 a.m. With payout being 1 in 4 of the field.",
+      "Total pins will carry over to Match Play. Each Match Play win will get 30 bonus pins.",
+      "You will then have 8 games of match play to determine the Stepladder Finals.",
+      "We will then cut to the top 5 for Stepladder Finals.",
+      "If a tie exists, a 9th & 10th frame roll-off shall immediately be held. Failure of any contestant to remain available in case of a tie will constitute a forfeit. A 9th and 10th frame will be rolled until the tie is broken.",
+      "Youth bowlers, who have not attained the age of 18, must furnish written authorization signed by a parent or guardian. Written authorization must be filed with the entry form unless a parent or guardian will accompany the student to check in, where consent form may be filed.",
+      "We will issue a check to the Smart Account for any youth bowler that cashes.",
+      "All other USBC rules will apply.",
+      "Prize fund will be returned 100 percent.",
+      "Bowl at your own risk.",
+      "Tournament Director makes the final decisions on all disputes.",
+      [
+        {
+          "t": "Ties:",
+          "bold": true
+        },
+        {
+          "t": " Unless these rules state another way to break a tie (such as a roll-off), ties will be decided as follows. In handicap events, the tie goes to the entry with the higher scratch score. In scratch events, or when a handicap tie is also tied on scratch, the tied entries split equally the prizes for the positions they occupy. For example, if two entries tie for 3rd place, they split the 3rd and 4th place prizes equally and the next entry receives the 5th place prize."
+        }
+      ]
+    ],
+    "footer": "Contact Information--- Spokane Co USBC, PO Box 112, Deer Park, WA 99006 (509) 795-1845 spokaneusbc.assoc.manager@gmail.com"
+  },
+  "payment": {
+    "paypal": "SCUSBC",
+    "venmo": "Spokane-USBC",
+    "paypal_qr": "images/pay/paypal-qr.svg",
+    "venmo_qr": "images/pay/venmo-qr.svg",
+    "checks": "Or mail a check payable to SCUSBC to P.O. Box 112, Deer Park, WA 99006-0112. ($25 will be charged for any returned checks.)"
+  }
+}
