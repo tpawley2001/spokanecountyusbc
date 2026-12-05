@@ -571,7 +571,12 @@ require('./bvl').mount(app);
 require('./checkin').mount(app);
 require('./scholarship').mount(app);
 
-app.use((req, res) => res.status(404).type('text').send('Not found'));
+// Anything else: a real page with a way back (phones got a bare "Not found" in tiny desktop text)
+const NOT_FOUND_FILE = path.join(__dirname, 'pages', '404.html');
+app.use((req, res) => {
+  if (req.path.includes('/api/') || req.method !== 'GET' || !req.accepts('html')) return res.status(404).type('text').send('Not found');
+  res.status(404).sendFile(NOT_FOUND_FILE);
+});
 
 app.listen(PORT, () => {
   console.log(`\n🎳 Spokane County USBC — http://localhost:${PORT}`);

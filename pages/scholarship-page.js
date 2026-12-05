@@ -313,6 +313,7 @@
     const btn = e.target;
     await flush();
     if (current.dirty) return setState('Your latest changes are not saved yet. Check your connection and try again.', true);
+    if (!current.app.updated && !(current.app.files || []).length) { setState('Fill in the application first.', true); return alert('Fill in the application first.'); }
     if (!confirm('Submit your application now? After you submit, you can\'t make changes.')) return;
     btn.disabled = true; btn.textContent = 'Submitting…';
     const r = await api('POST', `/app/${current.form.slug}/submit`);

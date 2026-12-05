@@ -401,7 +401,10 @@ function applicantName(form, app) {
 // ── Routes ────────────────────────────────────────────────────────
 function mount(app) {
   const live = () => process.env.SCHOLARSHIP_LIVE === '1';
-  const visible = (req, res, next) => (live() || !viaCloudflare(req)) ? next() : res.status(404).type('text').send('Not found');
+  // While dark, the public gets the site's normal "page not found" page (API calls get plain text)
+  const visible = (req, res, next) => (live() || !viaCloudflare(req)) ? next()
+    : req.path.includes('/api/') || req.method !== 'GET' ? res.status(404).type('text').send('Not found')
+    : res.status(404).sendFile(path.join(__dirname, 'pages', '404.html'));
   const noStore = (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); };
   // State changes need this header: a plain cross-site form post can't send it
   const xhr = (req, res, next) => req.get('x-scholarship') === '1' ? next() : res.status(403).json({ error: 'Bad request' });

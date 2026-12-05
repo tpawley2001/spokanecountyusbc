@@ -23,6 +23,11 @@
     const attrs = { id: `f-${name}`, name, type, maxlength: f.type === 'average' ? 3 : (f.max || 100), 'aria-label': f.label, required: !!f.required };
     if (f.type === 'average') Object.assign(attrs, { inputmode: 'numeric', pattern: '\\d{1,3}' });
     if (type === 'email') attrs.autocomplete = 'email';
+    // the person filling in the form: let the phone offer their saved name/address
+    const auto = { contact_name: 'name', contact_address: 'street-address', contact_city: 'address-level2',
+      contact_state: 'address-level1', contact_zip: 'postal-code' }[name];
+    if (auto && type === 'text') attrs.autocomplete = auto;
+    if (/(^|_)(zip|age)$/.test(name) && type === 'text') attrs.inputmode = 'numeric';
     if (type === 'tel') attrs.autocomplete = 'tel';
     return el('input', attrs);
   }
@@ -199,7 +204,11 @@
             document.getElementById(`e-${n}`).textContent = msg; formEl.elements[n].classList.add('es-invalid');
           }
           status.textContent = j.error || 'Something went wrong. Please try again.';
-          submit.disabled = false; return;
+          submit.disabled = false;
+          // the field can be far up the page on a phone: take them to it
+          const first = formEl.querySelector('.es-invalid');
+          if (first) { first.scrollIntoView({ block: 'center' }); first.focus({ preventScroll: true }); }
+          return;
         }
         done(form, j, data);
       } catch {

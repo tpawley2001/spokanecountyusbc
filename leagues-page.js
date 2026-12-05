@@ -6,7 +6,7 @@
       <h3 style="color:var(--navy);margin-top:1.5rem;margin-bottom:0.25rem;">${escapeHtml(center.name)}</h3>
       <p class="section-meta" style="margin-bottom:0.5rem;">${escapeHtml(center.address)}</p>
       <div class="table-wrap">
-        <table>
+        <table class="table-stack">
           <thead><tr><th>League</th><th>Day &amp; Time</th><th>Season</th><th>Type</th><th></th></tr></thead>
           <tbody>
             ${center.leagues.map(l => `

@@ -17,6 +17,7 @@ body {
   color: var(--text);
   background: var(--white);
   line-height: 1.6;
+  overflow-wrap: break-word;   /* long emails/URLs wrap instead of widening the page on phones */
 }
 
 /* ── Nav ── */
@@ -163,7 +164,7 @@ nav {
 .card-icon { font-size: 2rem; margin-bottom: 0.75rem; }
 .card h3 { color: var(--navy); margin-bottom: 0.5rem; font-size: 1.1rem; }
 .card p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
-.card a { color: var(--red); font-weight: 600; text-decoration: none; font-size: 0.9rem; }
+.card a { color: var(--red); font-weight: 600; text-decoration: none; font-size: 0.9rem; display: inline-block; padding: 0.45rem 0; }
 .card a:hover { text-decoration: underline; }
 
 /* ── Section ── */
@@ -287,6 +288,32 @@ footer {
   .hero { padding: 2.5rem 1rem; }
   .page { padding: 2rem 1rem; }
   .footer-bottom { flex-direction: column; text-align: center; }
+  .contact-block a { padding: 0.4rem 0; margin-bottom: 0.1rem; }
+  /* finger-sized footer links */
+  .footer-grid { gap: 1.25rem; }
+  .footer-grid li { margin-bottom: 0; }
+  .footer-grid a { display: inline-block; padding: 0.5rem 0; font-size: 0.95rem; }
+  /* tables: tighter cells so more columns fit */
+  th { padding: 0.65rem 0.55rem; font-size: 0.78rem; letter-spacing: 0; }
+  td { padding: 0.6rem 0.55rem; }
+}
+/* site.js adds this under a table that is still wider than the screen */
+.swipe-hint { font-size: 0.8rem; color: var(--muted); text-align: right; margin: 0.3rem 0.2rem 0; }
+/* list tables (tournament schedule, league directory) become one card per row on phones;
+   site.js copies each column heading into data-label */
+@media (max-width: 640px) {
+  .table-stack thead { display: none; }
+  .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; width: 100%; }
+  .table-stack tr { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+  .table-stack tr:last-child { border-bottom: 0; }
+  .table-stack tr:nth-child(even) { background: #f8fafc; }
+  .table-stack tr td, .table-stack tr:nth-child(even) td { background: transparent; }
+  .table-stack td { border: 0; padding: 0.12rem 0; }
+  .table-stack td:first-child { font-size: 1rem; padding-bottom: 0.3rem; }
+  .table-stack td:not(:first-child)[data-label]:not([data-label=''])::before { content: attr(data-label) ': '; color: var(--muted); font-size: 0.82rem; }
+  .table-stack td:empty { display: none; }
+  .table-stack td .btn, .table-stack td > a { margin-top: 0.4rem; display: inline-flex; padding: 0.55rem 1rem !important; font-size: 0.9rem !important; }
+  .table-stack td > a:not(.btn) { padding: 0.45rem 0 !important; }
 }
 
 /* League picker on leagues.html */
@@ -337,6 +364,10 @@ footer {
   .entry-sheet { padding: 1.25rem 1rem; }
   .es-title { font-size: 1.5rem; } .es-subtitle { font-size: 1.25rem; } .es-heading { font-size: 1.4rem; }
   .es-total { font-size: 1.4rem; } .es-field { min-width: 100%; }
+  .es-label { white-space: normal; }
+  .es-field.es-check .es-label { flex: 1 1 auto; min-width: 0; }
+  .es-field input:not([type=checkbox]) { min-height: 2.5rem; }
+  .es-field.es-check { padding: 0.35rem 0; flex: 1 1 100% !important; }
 }
 .es-pay { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .es-pay-opts { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin: 1rem 0; }
@@ -420,7 +451,9 @@ footer {
   .es-table td.es-td-check { display: flex; align-items: center; justify-content: space-between; }
   .es-table td.es-td-check::before { display: inline; font-size: 0.9rem; color: #000; }
   .es-table td.es-td-check .es-err { flex-basis: 100%; }
-  .es-table td.es-td-check { flex-wrap: wrap; }
+  .es-table td.es-td-check { flex-wrap: wrap; min-height: 2.6rem; }
+  .es-table input:not([type=checkbox]) { min-height: 2.4rem; }
+  .es-table td.es-td-check input[type=checkbox] { width: 1.4rem; height: 1.4rem; }
   .es-fees { padding: 0.6rem; font-size: 0.92rem; }
   .es-fee-amt { min-width: 3.6rem; }
   .es-fee-check { min-width: 4.3rem; }
@@ -587,6 +620,6 @@ a.bvl-btn { display: inline-flex; align-items: center; justify-content: center; 
 @media (max-width: 600px) {
   .avg-table { font-size: 0.82rem; }
   .avg-table th, .avg-table td { padding: 0.45rem 0.4rem; }
-  .avg-table th { font-size: 0.72rem; letter-spacing: 0; }
+  .avg-table th { font-size: 0.75rem; letter-spacing: 0; }
   .avg-table td:nth-child(n+2) { white-space: nowrap; }
 }
