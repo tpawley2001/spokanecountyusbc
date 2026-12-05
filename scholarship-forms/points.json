@@ -4,17 +4,18 @@
   "title": "Spokane County USBC Points Scholarship",
   "season": "2026-27",
   "amount": "$1,000 SMART scholarship",
-  "deadline": "2027-02-01",
-  "deadline_text": "February 1, 2027",
+  "deadline": "2027-03-31",
+  "deadline_text": "March 31, 2027",
   "open": true,
-  "source": "Transcribed from the 2021-22 paper form (Tina's April 2026 email). Amount and deadline to be confirmed against her updated form.",
+  "source": "Follows Tina's blank forms from her Dec 5, 2026 email (\"Scholarships\"): the 2024-25 Points form rolled forward to 2026-27 at Tyson's direction, with the deadline moved to this season's March 31.",
   "summary": "For youth bowlers in grades 9-12. Earn points for grades, leagues, tournaments and volunteering; points add up from year to year, and the season's top-scoring senior wins.",
   "intro": [
     "Applicants must be current members bowling in a league certified by the Spokane County USBC.",
     "Youth bowlers in grades 9-12 may apply every year and their points add up, but the scholarship is only awarded to high school seniors. The money goes to the winner's USBC SMART account, and they can use it once they enroll.",
     "The season's top-scoring senior receives a $1,000 SMART scholarship for a two- or four-year college program (online courses count), or a business, trade, technical or vocational school. More scholarships may be awarded if funds allow.",
     "Underclassmen earn \"roll-over\" points just for applying: 9th grade 5 points, 10th grade 10 points, 11th grade 15 points.",
-    "Categories that can't be verified count as zero points. If there's a tie at the end of the year, the applicants meet with a four-person panel of two SCUSBC board members."
+    "Categories that can't be verified count as zero points. If there's a tie at the end of the year, the applicants meet with a four-person panel of two SCUSBC board members.",
+    "Questions? Call Cindie Snyder at (509) 953-7032."
   ],
   "after_submit": "The scholarship committee will review your points and verification, and contact you if anything is missing.",
   "sections": [
@@ -57,12 +58,12 @@
           "columns": [{"name": "what", "label": "Level (league, sectional, state) and date", "max": 100}, {"name": "points", "label": "Points", "max": 6}]},
         {"name": "jbt", "label": "Junior Bowling Tournaments (JBTs): 10 points for the first, 5 for each one after. Includes Spokane JBTs, PNW JBT and the Washington JBT", "type": "rows", "min_rows": 2, "max_rows": 25,
           "columns": [{"name": "when", "label": "Date", "max": 30}, {"name": "where", "label": "Location", "max": 80}, {"name": "points", "label": "Points", "max": 6}]},
-        {"name": "tournaments", "label": "Tournaments (5 points each): WSUSBC Youth Championships, PNW Youth Invitational, Washington Youth Bowlers Tour, Storm Youth Championships, Jr. Gold and any others", "type": "rows", "min_rows": 2, "max_rows": 25,
+        {"name": "tournaments", "label": "Tournaments (5 points each, plus 5 for each level you advance): WSUSBC Youth Championships (April 2027), PNW Youth Invitational (March 2027), Washington Youth Bowlers Tour, Storm Youth Championships and any others", "type": "rows", "min_rows": 2, "max_rows": 25,
           "columns": [{"name": "what", "label": "Tournament", "max": 100}, {"name": "when", "label": "Date / location", "max": 80}, {"name": "points", "label": "Points", "max": 6}]},
-        {"name": "jr_gold", "label": "Jr. Gold participation (10 points)", "type": "text", "max": 120, "placeholder": "Year(s) and event"},
+        {"name": "jr_gold", "label": "Jr. Gold participation (10 points). The 2027 Jr. Gold Championships are July 10-17 in Indianapolis, IN", "type": "text", "max": 120, "placeholder": "Year(s) and event"},
         {"name": "volunteer", "label": "Association board director, committee member, volunteer, or coaching clinic (5-30 points, verified by the SCUSBC board president)", "type": "rows", "min_rows": 1, "max_rows": 10,
           "columns": [{"name": "what", "label": "Position or activity", "max": 100}, {"name": "when", "label": "When", "max": 60}, {"name": "points", "label": "Points", "max": 6}]},
-        {"name": "total_points", "label": "Total points earned this season", "type": "number", "max": 4, "width": "third"}
+        {"name": "total_points", "label": "Total points earned for the 2026-2027 season", "type": "number", "max": 4, "width": "third"}
       ]
     },
     {

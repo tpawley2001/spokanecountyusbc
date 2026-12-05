@@ -4,15 +4,16 @@
   "title": "Spokane County USBC Youth Leadership Scholarship",
   "season": "2026-27",
   "amount": "$1,000 SMART scholarship",
-  "deadline": "2027-02-01",
-  "deadline_text": "February 1, 2027",
+  "deadline": "2027-04-30",
+  "deadline_text": "April 30, 2027",
   "open": true,
-  "source": "Transcribed from the 2021-22 paper form (Tina's April 2026 email). Amount and deadline to be confirmed against her updated form.",
+  "source": "Follows Tina's blank forms from her Dec 5, 2026 email (\"Scholarships\"): the Youth Leadership form rolled forward to 2026-27 at Tyson's direction, with the deadline moved to this season's April 30 (the form said \"April 31\").",
   "summary": "For a youth bowler taking part in leadership activities in youth bowling: team captain, Youth Committee, youth director, tournament help and more.",
   "intro": [
     "The Spokane County USBC is offering a $1,000 scholarship to a youth bowler taking part in leadership activities in youth bowling.",
     "Applicants must be current members bowling in a league certified by the Spokane County USBC. The award is deposited into the winner's USBC SMART account.",
-    "Leadership activities include, but are not limited to: team captain, Youth Committee member, youth director, youth tournament help, and State Level Youth Committee member."
+    "Leadership activities include, but are not limited to: team captain, Youth Committee member, youth director, youth tournament help, and State Level Youth Committee member.",
+    "Questions? Contact the Spokane County USBC at (509) 795-1845 or Spokaneusbc.assoc.manager@gmail.com."
   ],
   "after_submit": "The scholarship committee will review your application and contact you if anything is missing.",
   "require_one": [
