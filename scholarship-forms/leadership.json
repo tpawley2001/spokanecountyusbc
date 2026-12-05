@@ -1,0 +1,62 @@
+{
+  "slug": "leadership",
+  "order": 2,
+  "title": "Spokane County USBC Youth Leadership Scholarship",
+  "season": "2026-27",
+  "amount": "$1,000 SMART scholarship",
+  "deadline": "2027-02-01",
+  "deadline_text": "February 1, 2027",
+  "open": true,
+  "source": "Transcribed from the 2021-22 paper form (Tina's April 2026 email). Amount and deadline to be confirmed against her updated form.",
+  "summary": "For a youth bowler taking part in leadership activities in youth bowling: team captain, Youth Committee, youth director, tournament help and more.",
+  "intro": [
+    "The Spokane County USBC is offering a $1,000 scholarship to a youth bowler taking part in leadership activities in youth bowling.",
+    "Applicants must be current members bowling in a league certified by the Spokane County USBC. The award is deposited into the winner's USBC SMART account.",
+    "Leadership activities include, but are not limited to: team captain, Youth Committee member, youth director, youth tournament help, and State Level Youth Committee member."
+  ],
+  "after_submit": "The scholarship committee will review your application and contact you if anything is missing.",
+  "require_one": [
+    {"fields": ["essay_file", "essay_text"], "error": "Upload your essay, or type it in the box below."}
+  ],
+  "sections": [
+    {
+      "title": "About you",
+      "fields": [
+        {"name": "first_name", "label": "First name", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "last_name", "label": "Last name", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "address", "label": "Street address", "type": "text", "required": true, "max": 100},
+        {"name": "city", "label": "City", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "state", "label": "State", "type": "text", "required": true, "max": 2, "width": "sixth", "placeholder": "WA"},
+        {"name": "zip", "label": "ZIP", "type": "text", "required": true, "max": 10, "width": "third"},
+        {"name": "phone", "label": "Phone", "type": "tel", "required": true, "max": 20, "width": "half"},
+        {"name": "email", "label": "Email", "type": "email", "required": true, "max": 120, "width": "half"},
+        {"name": "usbc_id", "label": "USBC ID #", "type": "text", "max": 20, "width": "half", "placeholder": "e.g. 11-12345"},
+        {"name": "school", "label": "High school", "type": "text", "required": true, "max": 80, "width": "half"},
+        {"name": "graduation_year", "label": "Graduation year", "type": "text", "required": true, "max": 4, "width": "third", "pattern": "^20\\d\\d$", "pattern_error": "Enter the year, e.g. 2027"}
+      ]
+    },
+    {
+      "title": "A. Leadership activities",
+      "intro": "Leadership activities you have taken part in while a USBC member: team captain, Youth Committee, league officer, tournament management help, Jamboree, State Level Youth Committee, and anything else that builds leadership skills.",
+      "fields": [
+        {"name": "activities", "label": "Leadership activities", "type": "rows", "required": true, "min_rows": 5, "max_rows": 20,
+          "columns": [{"name": "what", "label": "Activity", "max": 160}, {"name": "when", "label": "When", "max": 40}]}
+      ]
+    },
+    {
+      "title": "B. Future education plans",
+      "fields": [
+        {"name": "education_plans", "label": "Describe your future education plans", "type": "textarea", "required": true, "max": 3000, "rows": 6}
+      ]
+    },
+    {
+      "title": "C. Essay",
+      "intro": "A full one-page typed essay (12 pt font) telling the Scholarship Committee about the leadership activities you have been involved with or experienced, and how they have been and will be valuable to you. Upload it, or type it in the box.",
+      "fields": [
+        {"name": "essay_file", "label": "Essay file (PDF or Word)", "type": "upload", "max_files": 2},
+        {"name": "essay_text", "label": "Or type your essay here", "type": "textarea", "max": 8000, "rows": 14},
+        {"name": "other_files", "label": "Anything else you'd like the committee to see (optional)", "type": "upload", "max_files": 6}
+      ]
+    }
+  ]
+}

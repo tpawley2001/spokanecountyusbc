@@ -1,0 +1,76 @@
+{
+  "slug": "points",
+  "order": 1,
+  "title": "Spokane County USBC Points Scholarship",
+  "season": "2026-27",
+  "amount": "$1,000 SMART scholarship",
+  "deadline": "2027-02-01",
+  "deadline_text": "February 1, 2027",
+  "open": true,
+  "source": "Transcribed from the 2021-22 paper form (Tina's April 2026 email). Amount and deadline to be confirmed against her updated form.",
+  "summary": "For youth bowlers in grades 9-12. Earn points for grades, leagues, tournaments and volunteering; points add up from year to year, and the season's top-scoring senior wins.",
+  "intro": [
+    "Applicants must be current members bowling in a league certified by the Spokane County USBC.",
+    "Youth bowlers in grades 9-12 may apply every year and their points add up, but the scholarship is only awarded to high school seniors. The money goes to the winner's USBC SMART account, and they can use it once they enroll.",
+    "The season's top-scoring senior receives a $1,000 SMART scholarship for a two- or four-year college program (online courses count), or a business, trade, technical or vocational school. More scholarships may be awarded if funds allow.",
+    "Underclassmen earn \"roll-over\" points just for applying: 9th grade 5 points, 10th grade 10 points, 11th grade 15 points.",
+    "Categories that can't be verified count as zero points. If there's a tie at the end of the year, the applicants meet with a four-person panel of two SCUSBC board members."
+  ],
+  "after_submit": "The scholarship committee will review your points and verification, and contact you if anything is missing.",
+  "sections": [
+    {
+      "title": "About you",
+      "fields": [
+        {"name": "first_name", "label": "First name", "type": "text", "required": true, "max": 40, "width": "third"},
+        {"name": "middle_initial", "label": "Middle initial", "type": "text", "max": 2, "width": "sixth"},
+        {"name": "last_name", "label": "Last name", "type": "text", "required": true, "max": 40, "width": "third"},
+        {"name": "usbc_id", "label": "USBC ID #", "type": "text", "required": true, "max": 20, "width": "third", "placeholder": "e.g. 11-12345"},
+        {"name": "age", "label": "Age", "type": "number", "required": true, "max": 2, "width": "sixth"},
+        {"name": "gender", "label": "Gender", "type": "select", "options": ["Male", "Female"], "width": "sixth"},
+        {"name": "address", "label": "Street address", "type": "text", "required": true, "max": 100},
+        {"name": "city", "label": "City", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "state", "label": "State", "type": "text", "required": true, "max": 2, "width": "sixth", "placeholder": "WA"},
+        {"name": "zip", "label": "ZIP", "type": "text", "required": true, "max": 10, "width": "third"},
+        {"name": "phone", "label": "Phone", "type": "tel", "required": true, "max": 20, "width": "half"},
+        {"name": "evening_phone", "label": "Evening phone", "type": "tel", "max": 20, "width": "half"},
+        {"name": "email", "label": "Email", "type": "email", "required": true, "max": 120},
+        {"name": "bowling_center", "label": "Primary bowling center", "type": "text", "required": true, "max": 60}
+      ]
+    },
+    {
+      "title": "School",
+      "fields": [
+        {"name": "school", "label": "Current school", "type": "text", "required": true, "max": 80, "width": "half"},
+        {"name": "grade", "label": "Grade this school year", "type": "select", "required": true, "options": ["9th", "10th", "11th", "12th (senior)"], "width": "half"},
+        {"name": "gpa", "label": "Cumulative grade point average (GPA)", "type": "text", "required": true, "max": 40, "width": "half", "placeholder": "e.g. 3.45 unweighted"},
+        {"name": "note_gpa", "type": "note", "text": "GPA points: 3.8-4.0 = 40, 3.5-3.79 = 25, 3.0-3.49 = 15, 2.5-2.99 = 10, 2.0-2.49 = 5."},
+        {"name": "report_card", "label": "Most recent report card, or a GPA verification signed by your counselor", "type": "upload", "required": true, "max_files": 4}
+      ]
+    },
+    {
+      "title": "Point information",
+      "intro": "List everything you did this season. Add a line for each league, tournament or event. The Points column is optional: the committee checks the points against your verification.",
+      "fields": [
+        {"name": "leagues", "label": "Leagues (10 points each; you must bowl 2/3 of each league)", "type": "rows", "required": true, "min_rows": 2, "max_rows": 10,
+          "columns": [{"name": "what", "label": "League and bowling center", "max": 100}, {"name": "games", "label": "Games bowled", "max": 10}, {"name": "points", "label": "Points", "max": 6}]},
+        {"name": "pepsi", "label": "Pepsi Tournament (5 points, plus 5 for each level you advanced)", "type": "rows", "min_rows": 1, "max_rows": 6,
+          "columns": [{"name": "what", "label": "Level (league, sectional, state) and date", "max": 100}, {"name": "points", "label": "Points", "max": 6}]},
+        {"name": "jbt", "label": "Junior Bowling Tournaments (JBTs): 10 points for the first, 5 for each one after. Includes Spokane JBTs, PNW JBT and the Washington JBT", "type": "rows", "min_rows": 2, "max_rows": 25,
+          "columns": [{"name": "when", "label": "Date", "max": 30}, {"name": "where", "label": "Location", "max": 80}, {"name": "points", "label": "Points", "max": 6}]},
+        {"name": "tournaments", "label": "Tournaments (5 points each): WSUSBC Youth Championships, PNW Youth Invitational, Washington Youth Bowlers Tour, Storm Youth Championships, Jr. Gold and any others", "type": "rows", "min_rows": 2, "max_rows": 25,
+          "columns": [{"name": "what", "label": "Tournament", "max": 100}, {"name": "when", "label": "Date / location", "max": 80}, {"name": "points", "label": "Points", "max": 6}]},
+        {"name": "jr_gold", "label": "Jr. Gold participation (10 points)", "type": "text", "max": 120, "placeholder": "Year(s) and event"},
+        {"name": "volunteer", "label": "Association board director, committee member, volunteer, or coaching clinic (5-30 points, verified by the SCUSBC board president)", "type": "rows", "min_rows": 1, "max_rows": 10,
+          "columns": [{"name": "what", "label": "Position or activity", "max": 100}, {"name": "when", "label": "When", "max": 60}, {"name": "points", "label": "Points", "max": 6}]},
+        {"name": "total_points", "label": "Total points earned this season", "type": "number", "max": 4, "width": "third"}
+      ]
+    },
+    {
+      "title": "Verification",
+      "intro": "Points only count if they can be checked. Photos taken with your phone are fine.",
+      "fields": [
+        {"name": "verification", "label": "League standing sheets (showing games bowled), tournament recap sheets, or sheets where the tournament director wrote your scores and signed with their name and date", "type": "upload", "required": true, "max_files": 15}
+      ]
+    }
+  ]
+}

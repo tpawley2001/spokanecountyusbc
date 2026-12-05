@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Scholarship applications (review) | Spokane County USBC</title>
+  <link rel="stylesheet" href="/style.css?v=11">
+  <style>
+    .sa { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
+    .sa table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .sa th, .sa td { border: 1px solid var(--border); padding: .45rem .55rem; text-align: left; vertical-align: top; }
+    .sa th { background: var(--light-bg); }
+    .sa .sub { color: #17653a; font-weight: 700; } .sa .draft { color: #7a5a00; }
+    .sa ul { margin: 0; padding-left: 1rem; }
+    .sa button { font: inherit; font-size: .85rem; cursor: pointer; }
+    .sa .note { color: var(--muted); font-size: .9rem; margin: .4rem 0 1rem; }
+  </style>
+</head>
+<body>
+<div class="sa">
+  <h1 style="color:var(--navy)">Scholarship applications</h1>
+  <p class="note" id="sa-live"></p>
+  <div id="sa-root">Loading…</div>
+</div>
+<script src="/api/scholarship/admin.js"></script>
+</body>
+</html>
