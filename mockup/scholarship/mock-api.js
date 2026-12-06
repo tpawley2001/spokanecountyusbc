@@ -8,7 +8,7 @@
   'use strict';
   const KEY = 'scusbc-scholarship-mock-v1';
   const CODE = '123456';
-  const SLUGS = ['points', 'leadership'];
+  const SLUGS = ['points', 'leadership', 'jarvis'];
   const FORMS_URL = slug => `../../scholarship-forms/${slug}.json`;
   const MAX_FILE = 10 * 1024 * 1024;
   const KEEP_BYTES = 1.5 * 1024 * 1024;   // bigger uploads keep their name only (localStorage is small)

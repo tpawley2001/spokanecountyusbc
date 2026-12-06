@@ -1,0 +1,87 @@
+{
+  "slug": "jarvis",
+  "order": 3,
+  "title": "Jarvis Memorial Scholarship",
+  "season": "2026-27",
+  "deadline": "2027-05-01",
+  "deadline_text": "May 1, 2027",
+  "open": true,
+  "source": "Follows the Jarvis Memorial Scholarship Word form Cheryl Gould shared with tyson.usbc on Dec 6, 2026 (Google Doc \"Jarvis Memorial Scholarship\"). The form gives no dollar amount, so none is shown; \"May 1st of current year\" = May 1, 2027. Typos fixed: \"Javis\", \"wayward\" (award), \"Tina Bough\".",
+  "summary": "For a graduating high school senior who bowls in a Spokane County league, honoring both bowling and academic achievement. Paid toward college, junior college or vocational school tuition.",
+  "intro": [
+    "This scholarship is designed to benefit a youth bowler in the Spokane County area. It was created by the Jarvis family with the intent to honor both bowling and academic achievement annually. Active supporters of the sport for many decades, the Jarvis family also holds further education in high esteem.",
+    "Applicants must be a graduating high school senior the year the application is made, with an academic record sufficient to be accepted by an accredited college, junior college or vocational school, and an active member of an organized bowling league in Spokane County.",
+    "Selection criteria: character, scholastic achievement, bowling achievement and leadership potential.",
+    "Recipients may attend any institution of higher learning of their choice. The scholarship is applied to tuition/fees and is transferred to the school once the recipient has chosen one. It is void if the recipient is not enrolled in an accredited institution within one year from October 1st of the year it is awarded, and any unused portion is returned to the Jarvis Memorial Scholarship Fund if the recipient leaves school.",
+    "The Scholarship Committee reviews applications after the application period closes and selects the recipient before June 1st. The recipient is notified, with copies to the local USBC association, and the scholarship is presented by members of the Scholarship Committee.",
+    "Questions? Contact the Spokane County USBC at (509) 795-1845 or Spokaneusbc.assoc.manager@gmail.com."
+  ],
+  "after_submit": "The Scholarship Committee will review applications after the May 1 deadline and select the recipient before June 1. They will contact you if anything is missing.",
+  "require_one": [
+    {"fields": ["statement_file", "statement_text"], "error": "Upload your personal statement, or type it in the box below."}
+  ],
+  "sections": [
+    {
+      "title": "About you",
+      "fields": [
+        {"name": "first_name", "label": "First name", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "last_name", "label": "Last name", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "address", "label": "Permanent address", "type": "text", "required": true, "max": 100},
+        {"name": "city", "label": "City", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "state", "label": "State", "type": "text", "required": true, "max": 2, "width": "sixth", "placeholder": "WA"},
+        {"name": "zip", "label": "ZIP", "type": "text", "required": true, "max": 10, "width": "third"},
+        {"name": "phone", "label": "Phone (include area code)", "type": "tel", "required": true, "max": 20, "width": "half"},
+        {"name": "email", "label": "Email", "type": "email", "required": true, "max": 120, "width": "half"},
+        {"name": "league", "label": "Bowling league you are active in", "type": "text", "required": true, "max": 100, "width": "half"},
+        {"name": "bowling_center", "label": "Bowling center", "type": "text", "max": 80, "width": "half"}
+      ]
+    },
+    {
+      "title": "School",
+      "fields": [
+        {"name": "school", "label": "High school", "type": "text", "required": true, "max": 80, "width": "half"},
+        {"name": "school_contact", "label": "High school contact person", "type": "text", "required": true, "max": 80, "width": "half"},
+        {"name": "school_address", "label": "School address", "type": "text", "required": true, "max": 100},
+        {"name": "school_city", "label": "City", "type": "text", "required": true, "max": 40, "width": "half"},
+        {"name": "school_state", "label": "State", "type": "text", "required": true, "max": 2, "width": "sixth", "placeholder": "WA"},
+        {"name": "school_zip", "label": "ZIP", "type": "text", "required": true, "max": 10, "width": "third"},
+        {"name": "gpa", "label": "Cumulative grade point average", "type": "text", "required": true, "max": 10, "width": "third", "placeholder": "e.g. 3.65"},
+        {"name": "college", "label": "College/university/school you plan to attend", "type": "text", "required": true, "max": 100},
+        {"name": "major", "label": "Major course of study", "type": "text", "required": true, "max": 100}
+      ]
+    },
+    {
+      "title": "Honors, leadership and activities",
+      "fields": [
+        {"name": "honors", "label": "Honors & awards (academic/bowling)", "type": "textarea", "required": true, "max": 3000, "rows": 5},
+        {"name": "leadership", "label": "Offices/positions of leadership held", "type": "textarea", "required": true, "max": 3000, "rows": 5},
+        {"name": "activities", "label": "School/community activities", "type": "textarea", "required": true, "max": 3000, "rows": 5}
+      ]
+    },
+    {
+      "title": "Personal statement",
+      "intro": "Please write a personal statement which demonstrates your career goals, personal philosophy and need for financial assistance. Also include any other information which you think would be of interest to the selection committee. Upload it, or type it in the box.",
+      "fields": [
+        {"name": "statement_file", "label": "Personal statement file (PDF or Word)", "type": "upload", "max_files": 2},
+        {"name": "statement_text", "label": "Or type your personal statement here", "type": "textarea", "max": 8000, "rows": 14}
+      ]
+    },
+    {
+      "title": "Transcript and letters of recommendation",
+      "intro": "Attach your academic transcript (it does not need to be official) and three letters of recommendation. If a recommender would rather send their letter privately, they can email it to Spokaneusbc.assoc.manager@gmail.com or mail it to Spokane County USBC, Attn: Jarvis Scholarship Application, PO Box 112, Deer Park, WA 99006.",
+      "fields": [
+        {"name": "transcript", "label": "Academic transcript", "type": "upload", "required": true, "max_files": 3},
+        {"name": "letter_bowling", "label": "Letter of recommendation: bowling league coach/administrator", "type": "upload", "max_files": 2},
+        {"name": "letter_school", "label": "Letter of recommendation: school official", "type": "upload", "max_files": 2},
+        {"name": "letter_personal", "label": "Letter of recommendation: personal reference (no relatives)", "type": "upload", "max_files": 2},
+        {"name": "other_files", "label": "Anything else you'd like the committee to see (optional)", "type": "upload", "max_files": 6}
+      ]
+    },
+    {
+      "title": "Declaration",
+      "fields": [
+        {"name": "declare", "label": "I declare that the information herein is true, correct and complete.", "type": "check", "required": true, "error": "Check the box to confirm your information is true, correct and complete."}
+      ]
+    }
+  ]
+}
