@@ -114,9 +114,9 @@
       }
     };
     draw(note);
-    show(
-      h('p', {}, 'Spokane County USBC offers two local scholarships for youth bowlers. Apply online: sign in with your email, fill in the application at your own pace (it saves as you go), upload your report card, recap sheets and essay, and submit when you\'re ready.'),
-      scholarshipCards(false), box,
+    show(box,
+      h('p', { style: 'margin-top:1.5rem' }, 'Spokane County USBC offers two local scholarships for youth bowlers. Apply online: sign in with your email, fill in the application at your own pace (it saves as you go), upload your report card, recap sheets and essay, and submit when you\'re ready.'),
+      scholarshipCards(false),
       h('p', { class: 'sc-meta', style: 'color:var(--muted);font-size:.9rem' }, 'Questions? Contact the Association Manager at ',
         h('a', { href: 'mailto:spokaneusbc.assoc.manager@gmail.com' }, 'spokaneusbc.assoc.manager@gmail.com'), ' or ', h('a', { href: 'tel:5097951845' }, '509-795-1845'), '.'));
   }
