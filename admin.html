@@ -152,6 +152,20 @@
     .ann-preview.alert-event        { background:#d1e7dd; border-color:#198754; color:#0f5132; }
     .ann-preview.alert-congrats     { background:#f3e8ff; border-color:#8b5cf6; color:#4c1d95; }
     .ann-preview.alert-info         { background:#eef2f6; border-color:#6c7a89; color:#2f3b48; }
+    /* visitors */
+    .v-badge { margin-left:auto; background:var(--accent); color:#fff; border-radius:999px; font-size:.7rem; font-weight:700; padding:.05rem .45rem; }
+    .v-badge:empty { display:none; }
+    .v-stats { display:flex; flex-wrap:wrap; gap:.75rem; margin-bottom:1.25rem; }
+    .v-stat { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:.8rem 1.1rem; min-width:130px; }
+    .v-stat b { display:block; font-size:1.8rem; line-height:1.1; }
+    .v-stat span { color:var(--muted); font-size:.78rem; }
+    .v-stat.live b { color:var(--accent); }
+    .v-h { font-size:.95rem; font-weight:700; margin:1.25rem 0 .5rem; }
+    .v-table { width:100%; border-collapse:collapse; font-size:.85rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+    .v-table th, .v-table td { text-align:left; padding:.5rem .75rem; border-bottom:1px solid var(--border); }
+    .v-table th { color:var(--muted); font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; }
+    .v-table tr:last-child td { border-bottom:none; }
+    .v-empty { color:var(--muted); font-size:.85rem; padding:.75rem 0; }
   </style>
 </head>
 <body>
@@ -200,6 +214,10 @@
       <div class="nav-section">Settings</div>
       <div class="nav-item" data-section="contact" data-action="switchSection" data-args="contact" data-self>
         <span class="icon">📞</span><span>Contact Info</span>
+      </div>
+      <div class="nav-section">Stats</div>
+      <div class="nav-item" data-section="visitors" data-action="switchSection" data-args="visitors" data-self>
+        <span class="icon">📈</span><span>Visitors</span><span class="v-badge" id="v-badge"></span>
       </div>
     </nav>
 
@@ -365,6 +383,26 @@
           <input type="url" id="c-fb" placeholder="https://www.facebook.com/...">
         </div>
         <button class="btn btn-success" data-action="saveSection" data-args="contact">💾 Publish to All Pages</button>
+      </div>
+
+      <!-- VISITORS -->
+      <div class="section-panel" id="s-visitors">
+        <div class="page-title">📈 Visitors</div>
+        <p class="page-sub">Who is on the public site right now. Updates every 15 seconds. Counts reset each night at 4 AM, when the server restarts.
+          For history (past days and weeks), use Cloudflare Web Analytics.</p>
+        <div class="v-stats">
+          <div class="v-stat live"><b id="v-now">–</b><span>on the site now</span></div>
+          <div class="v-stat"><b id="v-today">–</b><span>visitors today</span></div>
+          <div class="v-stat"><b id="v-views">–</b><span>pages viewed today</span></div>
+          <div class="v-stat"><b id="v-phones">–</b><span>today on phones</span></div>
+        </div>
+        <div class="v-h">On the site now</div>
+        <div id="v-active"></div>
+        <div class="v-h">Most viewed today</div>
+        <div id="v-pages"></div>
+        <div class="v-h">Came from (today)</div>
+        <div id="v-refs"></div>
+        <p class="page-sub" id="v-since" style="margin-top:1rem"></p>
       </div>
 
     </div><!-- /main -->

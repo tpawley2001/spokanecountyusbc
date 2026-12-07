@@ -570,6 +570,7 @@ require('./entries').mount(app, readData);
 require('./bvl').mount(app);
 require('./checkin').mount(app);
 require('./scholarship').mount(app);
+require('./visitors').mount(app, auth);
 
 // Anything else: a real page with a way back (phones got a bare "Not found" in tiny desktop text)
 const NOT_FOUND_FILE = path.join(__dirname, 'pages', '404.html');

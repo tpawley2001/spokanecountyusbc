@@ -29,3 +29,20 @@ document.querySelectorAll('[data-nav-toggle]').forEach(btn =>
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
   addEventListener('resize', later);
 })();
+
+// Visitor counter (admin → Visitors): one ping when the page loads and one a minute while
+// the tab is visible. No cookies; the server keeps only a salted hash, in memory.
+(function () {
+  function ping(view) {
+    try {
+      fetch('/api/ping', {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: location.pathname + location.search, title: document.title,
+                               ref: view ? document.referrer : '', view: view }),
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  ping(true);
+  setInterval(function () { if (document.visibilityState === 'visible') ping(false); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') ping(false); });
+})();

@@ -41,6 +41,7 @@
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').style.display = 'flex';
     populateAll();
+    loadVisitors();
   }
 
   // ── Section switching ─────────────────────────────────────────
@@ -49,6 +50,7 @@
     document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
     document.getElementById('s-'+id).classList.add('active');
     el.classList.add('active');
+    if (id === 'visitors') loadVisitors();
   }
 
   // ── Populate all sections from siteData ───────────────────────
@@ -387,6 +389,51 @@
   document.addEventListener('keydown', e => {
     if(e.key==='Escape') document.querySelectorAll('.overlay.open').forEach(ov=>ov.classList.remove('open'));
   });
+
+  // ── Visitors (live counter from /api/visitors) ───────────────
+  const PAGE_NAMES = { '/': 'Home' };
+  function pageName(page, title) {
+    if (PAGE_NAMES[page]) return PAGE_NAMES[page];
+    let detail = '';
+    try { detail = [...new URLSearchParams(page.split('?')[1] || '').values()].join(' · '); } catch {}
+    const base = title || page.replace(/^\//, '').replace(/\.html.*$/, '');
+    return detail && !base.includes(detail) ? `${base} — ${detail}` : base;
+  }
+  function ago(sec) {
+    if (sec < 60) return 'just now';
+    const m = Math.round(sec / 60);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  }
+  const DEVICE_ICONS = { phone: '📱 Phone', tablet: '📱 Tablet', computer: '💻 Computer' };
+  function vTable(heads, rows, empty) {
+    if (!rows.length) return `<div class="v-empty">${empty}</div>`;
+    return `<table class="v-table"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  }
+  let visitorTimer = null;
+  async function loadVisitors() {
+    clearTimeout(visitorTimer);
+    if (!token) return;
+    try {
+      const res = await fetch('/api/visitors', { headers: { 'x-admin-token': token } });
+      if (res.status === 401) return;
+      const d = await res.json();
+      document.getElementById('v-badge').textContent = d.now || '';
+      document.getElementById('v-now').textContent = d.now;
+      document.getElementById('v-today').textContent = d.today.visitors;
+      document.getElementById('v-views').textContent = d.today.views;
+      document.getElementById('v-phones').textContent = d.today.visitors ? Math.round(100 * d.today.phones / d.today.visitors) + '%' : '–';
+      document.getElementById('v-active').innerHTML = vTable(['Looking at', 'Device', 'On site', 'Pages', 'Came from'],
+        d.active.map(v => [esc(pageName(v.page, v.title)), DEVICE_ICONS[v.device] || '', ago(v.onSiteSec), v.views, esc(v.ref || '—')]),
+        'Nobody on the site right now.');
+      document.getElementById('v-pages').innerHTML = vTable(['Page', 'Views'],
+        d.today.topPages.map(p => [esc(pageName(p.page, p.title)), p.views]), 'No page views yet today.');
+      document.getElementById('v-refs').innerHTML = vTable(['Website', 'Visits'],
+        d.today.referrers.map(r => [esc(r.host), r.visits]), 'No visits from other websites yet today (Google, Facebook, …).');
+      document.getElementById('v-since').textContent = 'Counting since ' + new Date(d.countingSince).toLocaleString() + '.';
+    } catch {}
+    visitorTimer = setTimeout(loadVisitors, 15000);
+  }
 
   // ── Auto-login ────────────────────────────────────────────────
   const saved = sessionStorage.getItem('tok');
