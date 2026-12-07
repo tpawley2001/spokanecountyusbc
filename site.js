@@ -35,7 +35,7 @@ document.querySelectorAll('[data-nav-toggle]').forEach(btn =>
 (function () {
   function ping(view) {
     try {
-      fetch('/api/ping', {
+      fetch('/hello', {
         method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ page: location.pathname + location.search, title: document.title,
                                ref: view ? document.referrer : '', view: view }),

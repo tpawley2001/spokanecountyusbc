@@ -1,7 +1,8 @@
 // Live visitor counter (admin → Visitors).
 //
-// Public pages (site.js) POST /api/ping when they load and once a minute while the tab
-// is visible. Bots rarely run page scripts, so pings ≈ real people. Everything lives in
+// Public pages (site.js) POST /hello when they load and once a minute while the tab
+// is visible (/hello, not /api/*: Cloudflare Access gates /api/* for the public, and
+// ad blockers drop names like /track or /collect). Bots rarely run page scripts, so pings ≈ real people. Everything lives in
 // memory only: it resets on a restart and at the 04:00 nightly reboot, and history is
 // Cloudflare Web Analytics' job. Visitors are keyed by a hash of IP + browser with a
 // random per-process salt; raw IPs are never stored, and there are no cookies.
@@ -54,7 +55,7 @@ function prune(now) {
 }
 
 function mount(app, auth) {
-  app.post('/api/ping', (req, res) => {
+  app.post('/hello', (req, res) => {
     res.status(204).end();
     const ua = str(req.headers['user-agent'], 300);
     if (!ua || BOT_UA.test(ua)) return;
