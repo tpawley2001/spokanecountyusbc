@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T14:02:06.705869+00:00",
+  "generated_at": "2026-12-07T05:02:26.124824+00:00",
   "league": {
     "id": 59869,
     "name": "Mens Northwest League",
@@ -9,49 +9,32 @@
     "scoring": "handicap",
     "source": "League Secretary / BLS recap sheets",
     "header": {
-      "week": 11,
-      "date": "11/19/2026",
+      "week": 12,
+      "date": "12/3/2026",
       "messages": [
-        "*** No league play last week! ***",
+        "Position Round and Winter Break",
         "View Standings on the Web",
-        "Visit LeagueSecretary.com - This league's ID number is 59869",
-        "View standings, bowler history, statistics and more. Also check out the Mobile App.",
-        "Sponsor Fee",
-        "Position Round"
+        "Visit LeagueSecretary.com - This league's ID number is 59869"
       ],
       "notes": [
         {
-          "title": "*** No league play last week! ***",
+          "title": "Position Round and Winter Break",
           "lines": [
-            "es 4"
+            "The 1st Half Championship Position Round will take place during our first week back",
+            "following the winter break.",
+            "The winter break dates are:",
+            "December 24th and December 31st, 2026.",
+            "NO SUBS or NO NEW BOWLERS on January 7th, 2027.",
+            "The 1st place 1st half winner will bowl in the",
+            "Roll-Off against the 1st place 2nd half winner."
           ]
         },
         {
           "title": "View Standings on the Web",
-          "lines": [
-            "Reminder each team owes $25.00 for their sponsor fee.",
-            "If your team has not paid please pay."
-          ]
+          "lines": []
         },
         {
           "title": "Visit LeagueSecretary.com - This league's ID number is 59869",
-          "lines": [
-            "The 1st Half Championship Position Round will take place during our first week back",
-            "following the winter break. The winter break dates are December 24th and December 31st,",
-            "2026.NO SUBS NO NEW BOWLERS on January 7th, 2027.The 1st place 1st half",
-            "winner will bowl in the Roll-Off against the 2nd half winner."
-          ]
-        },
-        {
-          "title": "View standings, bowler history, statistics and more. Also check out the Mobile App.",
-          "lines": []
-        },
-        {
-          "title": "Sponsor Fee",
-          "lines": []
-        },
-        {
-          "title": "Position Round",
           "lines": []
         }
       ],
@@ -77,6 +60,10 @@
       ]
     },
     "recap_sheets": [
+      {
+        "week": 12,
+        "url": "leagues/sheets/mens-northwest-week-12.pdf"
+      },
       {
         "week": 11,
         "url": "leagues/sheets/mens-northwest-week-11.pdf"
