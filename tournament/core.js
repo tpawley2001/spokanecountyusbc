@@ -1,0 +1,180 @@
+// SCUSBC tournament system: scoring math shared by the public results page and the board desk.
+// Grew out of the mockup (mockup/tournament/mock.js). Handicap is never stored with a score:
+// every standing is figured here from the raw games, the entering averages and the rules.
+(function () {
+  'use strict';
+
+  // Per-game handicap for one average. cfg = {base, pct, max}. null when the average is unknown.
+  function hdcp(avg, cfg) {
+    if (avg == null || avg === '' || !cfg || !cfg.pct) return avg == null || avg === '' ? null : 0;
+    if (avg > cfg.base && cfg.negPct > 0) {
+      // negative handicap for bowlers over the base (e.g. the 2025 Open: 90%, no floor); fractions dropped
+      let n = -Math.floor((avg - cfg.base) * cfg.negPct / 100);
+      if (cfg.min != null && cfg.min !== '') n = Math.max(n, cfg.min);
+      return n === 0 ? 0 : n;
+    }
+    let h = Math.max(0, Math.floor((cfg.base - avg) * cfg.pct / 100));
+    if (cfg.max > 0) h = Math.min(h, cfg.max);
+    return h;
+  }
+
+  const PAIR = '*';
+  // Handicap for one game, under a "maximum score with handicap" rule (cfg.maxScore, 0 = none)
+  function capped(h, game, cfg) { return cfg && cfg.maxScore > 0 && h > 0 ? Math.max(0, Math.min(h, cfg.maxScore - game)) : h; }
+  const evOf = (s, id) => s.tournament.events.find(e => e.id === id) || { id, name: id, size: 1, games: 3 };
+  const nGames = (s, ev) => evOf(s, ev).games || 3;
+  const evHdcp = (s, ev) => evOf(s, ev).hdcp || s.tournament.hdcp || { base: 220, pct: 0, max: 0 };
+  const isScratchEvent = (s, ev) => evOf(s, ev).div === 'scratch';
+
+  // An entry may carry its own entering average for a bowler (e.avg[bowlerId]); TournamentBowl
+  // kept one per entry, e.g. a re-rate between a 10 AM and a 1 PM Holiday Smash entry.
+  function avgIn(s, e, m) { return e && e.avg && e.avg[m] != null ? e.avg[m] : bowler(s, m).avg; }
+  function bowler(s, id) { return s.bowlers.find(b => b.id === id) || { id, name: '?', avg: null }; }
+  function squad(s, id) { return s.tournament.squads.find(q => q.id === id) || { id, label: id || 'No squad', events: [] }; }
+  function blank(n) { return Array.from({ length: n }, () => null); }
+  function games(s, ev, e, m) { return s.scores[ev + ':' + e.id + ':' + m] || blank(nGames(s, ev)); }
+  function pairGames(s, e) { return s.scores[e.ev + ':' + e.id + ':' + PAIR] || null; }
+
+  // Handicap per game for a whole entry. Team mode (e.g. Holiday Smash: 100% of 440 minus the
+  // team's combined average) figures it once from the combined average; bowler mode adds up
+  // each bowler's own handicap (what TournamentBowl did for the 2026 Seniors).
+  function entryHc(s, e) {
+    if (isScratchEvent(s, e.ev)) return 0;
+    const cfg = evHdcp(s, e.ev);
+    const avgs = e.members.map(m => avgIn(s, e, m));
+    if (avgs.some(a => a == null || a === '')) return e.teamHc != null ? e.teamHc : 0;
+    if (cfg.mode === 'team') return hdcp(avgs.reduce((a, x) => a + x, 0), { base: cfg.base * e.members.length, pct: cfg.pct, max: cfg.max });
+    return avgs.reduce((a, x) => a + hdcp(x, cfg), 0);
+  }
+  function memberHc(s, e, b) {
+    if (isScratchEvent(s, e.ev)) return 0;
+    const cfg = evHdcp(s, e.ev);
+    return cfg.mode === 'team' ? null : hdcp(avgIn(s, e, b.id), cfg);
+  }
+
+  function entryLine(s, e) {
+    const n = nGames(s, e.ev);
+    const g = blank(n).map(() => 0);
+    let scratch = 0, done = n, any = false;
+    const hcGame = entryHc(s, e);
+    const members = e.members.map(m => {
+      const b0 = bowler(s, m), a = avgIn(s, e, m);
+      const b = a === b0.avg ? b0 : Object.assign({}, b0, { avg: a });
+      const gs = games(s, e.ev, e, m);
+      const h = memberHc(s, e, b);
+      let k = 0;
+      gs.forEach((x, i) => { if (x != null) { g[i] += x; scratch += x; k++; any = true; } });
+      done = Math.min(done, gs.filter(x => x != null).length);
+      return { b, gs, h, scratch: gs.reduce((a, x) => a + (x || 0), 0), n: k };
+    });
+    const pg = pairGames(s, e);
+    if (pg) {
+      const k = pg.filter(x => x != null).length, sc = pg.reduce((a, x) => a + (x || 0), 0);
+      return { e, members, pair: true, games: pg.slice(), scratch: sc, hdcp: hcGame * k, total: sc + hcGame * k, done: k, started: k > 0, hcGame };
+    }
+    const gameCols = g.map((x, i) => (members.some(m => m.gs[i] != null) ? x : null));
+    const played = gameCols.filter(x => x != null).length;
+    if (!any) done = 0;
+    let hc = hcGame * played;
+    const cfg = evHdcp(s, e.ev);
+    if (cfg.mode !== 'team' && !isScratchEvent(s, e.ev)) {
+      // each bowler's handicap counts for the games they've bowled; with a "max score with
+      // handicap" rule (e.g. 300), a game plus handicap never goes over it
+      hc = 0;
+      members.forEach(m => { m.hc = 0; m.gs.forEach(x => { if (x != null) { const k = capped(m.h || 0, x, cfg); m.hc += k; hc += k; } }); });
+    }
+    return { e, members, games: gameCols, scratch, hdcp: hc, total: scratch + hc, done, started: any, hcGame };
+  }
+
+  // SCUSBC tie rule (on every SCUSBC tournament's rules since 2026-12-02): unless the tournament's
+  // rules say another way, a tie on handicap total goes to the higher scratch score; a tie in a
+  // scratch standing, or one still tied on scratch, shares the place (the tied entries split the
+  // prizes for the places they fill). tieRule: 'scusbc' (default) | 'cochamp' (a tie for 1st =
+  // co-champions, e.g. Holiday Smash) | 'rolloff' (ties settled by a roll-off, e.g. Queens) | 'share'
+  // (every tie shares the place, no scratch tiebreak: how TournamentBowl placed results before the rule).
+  function rank(lines, div, t) {
+    const rule = (t && t.tieRule) || 'scusbc';
+    const hd = div !== 'scratch';
+    const key = l => (hd ? l.total : l.scratch);
+    lines.sort((a, b) => (b.started - a.started) || (key(b) - key(a)) || (hd ? b.scratch - a.scratch : 0) || (b.done - a.done));
+    let shared = 0;
+    lines.forEach((l, i) => {
+      if (!l.started) { l.sharedPlace = null; return; }
+      if (i === 0 || key(l) !== key(lines[i - 1])) shared = i + 1;
+      l.sharedPlace = shared;
+    });
+    const byScratch = l => hd && (rule === 'scusbc' || (rule === 'cochamp' && l.sharedPlace !== 1));
+    const tieKey = l => (byScratch(l) ? key(l) + '|' + l.scratch : String(key(l)));
+    const same = (a, b) => b && b.started && tieKey(a) === tieKey(b);
+    let place = 0;
+    lines.forEach((l, i) => {
+      l.tie = l.rolloff = l.onScratch = false;
+      if (!l.started) { l.place = null; return; }
+      if (i === 0 || !same(l, lines[i - 1])) place = i + 1;
+      l.place = place;
+      l.tie = same(l, lines[i - 1]) || same(l, lines[i + 1]);
+      l.rolloff = l.tie && rule === 'rolloff';
+      const near = [lines[i - 1], lines[i + 1]].filter(o => o && o.started && key(o) === key(l));
+      l.onScratch = byScratch(l) && near.some(o => o.scratch !== l.scratch);
+    });
+    return lines;
+  }
+
+  const live = e => !e.withdrawn;
+  function standings(s, ev, div) {
+    const lines = s.entries.filter(e => e.ev === ev && live(e)).map(e => entryLine(s, e));
+    const ratio = evOf(s, ev).prizeRatio || s.tournament.prizeRatio;
+    const cash = ratio ? Math.ceil(lines.length / ratio) : 0;
+    return { lines: rank(lines, isScratchEvent(s, ev) ? 'scratch' : div, s.tournament), cash };
+  }
+
+  function allEvents(s, div) {
+    const lines = s.bowlers.filter(b => b.ae).map(b => {
+      const per = {};
+      let scratch = 0, n = 0, hc = 0, h = null;
+      s.entries.filter(e => live(e) && e.members.includes(b.id)).forEach(e => {
+        const gs = games(s, e.ev, e, b.id).filter(x => x != null);
+        per[e.ev] = gs.length ? gs.reduce((a, x) => a + x, 0) : null;
+        const mh = memberHc(s, e, b) || 0;
+        h = h == null ? mh : h;
+        scratch += gs.reduce((a, x) => a + x, 0); n += gs.length; hc += gs.reduce((a, x) => a + capped(mh, x, evHdcp(s, e.ev)), 0);
+      });
+      return { b, per, scratch, hdcp: hc, total: scratch + hc, done: n, started: n > 0, h: h || 0 };
+    });
+    const cash = Math.ceil(lines.length / (s.tournament.aeRatio || 8));
+    return { lines: rank(lines, div, s.tournament), cash };
+  }
+
+  function squadState(s, id) {
+    if (s.final[id]) return 'final';
+    const any = s.entries.some(e => e.squad === id && live(e) && ((pairGames(s, e) || []).some(x => x != null) ||
+      e.members.some(m => games(s, e.ev, e, m).some(x => x != null))));
+    return any ? 'live' : 'upcoming';
+  }
+  function entryName(s, e) {
+    if (e.name && evOf(s, e.ev).size > 2) return e.name;
+    const names = e.members.map(m => bowler(s, m).name).join(' & ');
+    return e.name && evOf(s, e.ev).size === 2 ? e.name + ' (' + names + ')' : names || e.name || 'Entry';
+  }
+  function feeFor(s, e) {
+    const ev = evOf(s, e.ev);
+    return ev.feePer === 'entry' ? (ev.fee || 0) : (ev.fee || 0) * e.members.length;
+  }
+
+  // Tiny DOM helper: h('td', {class: 'x'}, 'text', childNode)
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      if (attrs[k] == null || attrs[k] === false) continue;
+      if (k === 'class') el.className = attrs[k];
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'value') el.value = attrs[k];
+      else el.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+    }
+    kids.flat().forEach(c => { if (c != null && c !== false) el.append(c.nodeType ? c : String(c)); });
+    return el;
+  }
+
+  window.TM = { PAIR, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
+    bowler, squad, squadState, entryName, feeFor, isScratchEvent, h };
+})();

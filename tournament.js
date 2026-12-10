@@ -1,0 +1,765 @@
+// ── SCUSBC tournament system ──────────────────────────────────────
+// Our own replacement for TournamentBowl: the board desk takes entries (typed in,
+// or flowing in from the site's online entry forms), keys in scores on tournament
+// day, and the public sees live standings at /t/<slug>.
+//
+// Board desk: /api/t/... Cloudflare Access gates every /api path, and like the
+// check-in desk a request that came through Cloudflare must also carry an
+// Access-verified email listed in TOURNAMENT_EMAILS (falls back to CHECKIN_EMAILS;
+// set in a systemd drop-in, never committed: the repo is public). Requests made
+// straight to the box on the LAN (no cf-connecting-ip) are allowed.
+// Public: /t/ (list), /t/<slug> (live results), /t/data/<slug> (public JSON: no
+// contacts, USBC numbers, payments or notes). Not under /api/ on purpose.
+//
+// Data lives in tournament-data/ (gitignored, never served statically):
+//   <slug>.json        one tournament: rules, events, squads, bowlers, entries, scores
+//   <slug>.log.jsonl   every board change, with who made it and the old and new values
+// Standings are figured in the browser (tournament/core.js); handicap is never stored.
+const fs = require('fs');
+const path = require('path');
+const express = require('express');
+
+const DATA_DIR = path.join(__dirname, 'tournament-data');
+const ASSET_DIR = path.join(__dirname, 'tournament');
+const ENTRY_DIR = path.join(__dirname, 'entries');
+const SITE_URL = process.env.SITE_URL || 'https://spokanecountyusbc.org';
+const ALLOWED = (process.env.TOURNAMENT_EMAILS || process.env.CHECKIN_EMAILS || '')
+  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const SLUG = /^[a-z0-9][a-z0-9-]{1,60}$/;
+const ASSETS = { 'core.js': 'application/javascript', 'live.js': 'application/javascript', 'board.js': 'application/javascript',
+  'desk.js': 'application/javascript', 'tm.css': 'text/css' };
+
+function allowed(req) {
+  if (!req.get('cf-connecting-ip')) return true;   // straight to the box on the LAN
+  const email = (req.get('cf-access-authenticated-user-email') || '').toLowerCase();
+  return !!email && ALLOWED.includes(email);
+}
+const who = req => req.get('cf-access-authenticated-user-email') || 'lan';
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clean = (v, max = 100) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// ── storage ────────────────────────────────────────────────────────
+const file = slug => path.join(DATA_DIR, slug + '.json');
+function load(slug) {
+  if (!SLUG.test(slug || '')) return null;
+  try { return JSON.parse(fs.readFileSync(file(slug), 'utf-8')); } catch { return null; }
+}
+function save(slug, s) {
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  s.rev = (s.rev || 0) + 1;
+  s.updated = Date.now();
+  const tmp = file(slug) + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(s), { mode: 0o600 });
+  fs.renameSync(tmp, file(slug));
+}
+function audit(slug, req, entry) {
+  try {
+    fs.appendFileSync(path.join(DATA_DIR, slug + '.log.jsonl'),
+      JSON.stringify({ at: new Date().toISOString(), who: req ? who(req) : 'system', ...entry }) + '\n', { mode: 0o600 });
+  } catch (e) { console.error('tournament log failed:', e.message); }
+}
+function slugs() {
+  try { return fs.readdirSync(DATA_DIR).filter(f => /^[a-z0-9-]+\.json$/.test(f)).map(f => f.slice(0, -5)); } catch { return []; }
+}
+function summary(slug, s) {
+  const t = s.tournament;
+  const live = s.entries.filter(e => !e.withdrawn);
+  return { slug, name: t.name, dates: t.dates, start: t.start || '', center: t.center, status: t.status, public: !!t.public,
+    entries: live.length, unpaid: live.filter(e => !e.paid).length,
+    holds: (s.inbox || []).filter(i => i.status === 'hold').length, tb: t.tb ? t.tb.id : null };
+}
+function blankTournament(name) {
+  return {
+    rev: 0, updated: Date.now(),
+    tournament: { name, season: '', center: '', dates: '', start: '', status: 'draft', public: false, showRoster: false,
+      hdcp: { base: 220, pct: 90, max: 0, mode: 'bowler' }, prizeRatio: 4, aeRatio: 8, allEvents: false,
+      award: 'cash', tieRule: 'scusbc', form: '', formSince: '', formMap: {}, events: [], squads: [], notes: '' },
+    bowlers: [], entries: [], scores: {}, final: {}, checkin: {}, inbox: [],
+  };
+}
+
+// What the public may see: names, averages, entries, lanes, scores. No contact
+// details, USBC numbers, payments, notes, check-ins or form submissions.
+function publicState(s) {
+  const t = s.tournament;
+  const started = Object.keys(s.scores).length > 0;
+  const show = t.showRoster || started;
+  const entries = show ? s.entries.filter(e => !e.withdrawn).map(e => ({ id: e.id, ev: e.ev, squad: e.squad,
+    lane: t.showLanes === false ? '' : e.lane, name: e.name, members: e.members, teamAvg: e.teamAvg, teamHc: e.teamHc })) : [];
+  const used = new Set(entries.flatMap(e => e.members));
+  const keep = ['name', 'season', 'center', 'dates', 'start', 'status', 'hdcp', 'prizeRatio', 'aeRatio', 'allEvents',
+    'award', 'tieRule', 'events', 'squads', 'publicNote', 'showRoster'];
+  const pt = {};
+  for (const k of keep) if (k in t) pt[k] = t[k];
+  pt.entryCount = s.entries.filter(e => !e.withdrawn).length;
+  return { rev: s.rev, updated: s.updated, tournament: pt,
+    bowlers: s.bowlers.filter(b => used.has(b.id)).map(b => ({ id: b.id, name: b.name, avg: b.avg, ae: !!b.ae })),
+    entries, scores: show ? s.scores : {}, final: s.final };
+}
+
+// ── bowlers + entries ──────────────────────────────────────────────
+const normName = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
+const realUsbc = u => /^\d{1,5}-\d{1,8}$/.test(String(u || '').trim());
+function avgOf(v) {
+  if (v === '' || v == null) return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 300 ? n : undefined;
+}
+
+// Find the bowler in this tournament (by id, real USBC #, or same name), or add them.
+function upsertBowler(s, m) {
+  let b = m.id && s.bowlers.find(x => x.id === m.id);
+  const usbc = clean(m.usbc, 20);
+  if (!b && realUsbc(usbc)) b = s.bowlers.find(x => x.usbc === usbc);
+  if (!b && m.name) b = s.bowlers.find(x => normName(x.name) === normName(m.name) && (!x.usbc || !realUsbc(usbc) || x.usbc === usbc));
+  const avg = avgOf(m.avg);
+  if (!b) {
+    b = { id: newId('b'), name: clean(m.name, 60), usbc, avg: avg ?? null, ae: !!m.ae };
+    if (m.gender) b.gender = m.gender;
+    s.bowlers.push(b);
+  } else {
+    if (b.avg == null && avg != null) b.avg = avg;
+    if (!b.usbc && usbc) b.usbc = usbc;
+    if (m.ae) b.ae = true;
+  }
+  return b;
+}
+
+function addEntry(s, body, src, by) {
+  const t = s.tournament;
+  const ev = t.events.find(e => e.id === body.ev);
+  if (!ev) return { error: 'Pick an event.' };
+  const ms = Array.isArray(body.members) ? body.members.filter(m => m && (m.id || clean(m.name))) : [];
+  if (ms.length !== ev.size) return { error: `${ev.name} needs ${ev.size} bowler${ev.size > 1 ? 's' : ''}.` };
+  for (const [i, m] of ms.entries()) {
+    const a = avgOf(m.avg);
+    if (a === undefined) return { error: `Bowler ${i + 1}: the average must be a whole number from 0 to 300.` };
+    if (!m.id && !clean(m.name)) return { error: `Bowler ${i + 1} needs a name.` };
+    if (!m.id && a == null && ev.div !== 'scratch' && !body.allowNoAvg) return { error: `Bowler ${i + 1} needs an average (this event is handicap).` };
+  }
+  const squads = t.squads.filter(q => (q.events || []).includes(ev.id));
+  let sq = body.squad;
+  if (!sq && squads.length === 1) sq = squads[0].id;
+  if (sq && !t.squads.some(q => q.id === sq)) return { error: 'Unknown squad.' };
+  const own = {};
+  const members = ms.map(m => {
+    const b = upsertBowler(s, m), a = avgOf(m.avg);
+    if (a != null && b.avg != null && a !== b.avg) own[b.id] = a;   // a different average for this entry only
+    return b.id;
+  });
+  if (new Set(members).size !== members.length) return { error: 'The same bowler is in this entry twice.' };
+  const dupe = s.entries.find(x => !x.withdrawn && x.ev === ev.id && x.members.length === members.length && members.every(m => x.members.includes(m)));
+  if (dupe && !body.allowDupe) return { error: `That ${ev.name} entry already exists.`, dupe: dupe.id };
+  const e = { id: newId('e'), ev: ev.id, squad: sq || '', lane: clean(body.lane, 8), name: clean(body.name, 60), members,
+    paid: !!body.paid, method: clean(body.method, 20), src, note: clean(body.note, 300),
+    contact: body.contact ? { name: clean(body.contact.name, 60), email: clean(body.contact.email, 100), phone: clean(body.contact.phone, 30) } : undefined,
+    created: new Date().toISOString(), by };
+  if (body.formAt) e.formAt = body.formAt;
+  if (Object.keys(own).length) e.avg = own;
+  s.entries.push(e);
+  return { entry: e };
+}
+
+// ── online entry forms → entries ───────────────────────────────────
+// Each mapper turns one submission into planned entries: {key, members, name, squadHint}.
+// The tournament's formMap points each key at one of its events. Anything the rules
+// can't settle is held for the board (never guessed), like the TournamentBowl sync did.
+class Hold extends Error {}
+const one = (name, usbc, avg, extra) => ({ name: clean(name, 60), usbc: clean(usbc, 20), avg: clean(avg, 3), ...extra });
+const firstAvg = (...vs) => vs.map(v => clean(v, 3)).find(v => /^\d{1,3}$/.test(v)) || '';
+function needAvg(ms) { for (const m of ms) if (!/^\d{1,3}$/.test(m.avg)) throw new Hold(`${m.name}: no average on the form`); }
+function seniorBracket(age, name) {
+  if (!/^\d+$/.test(String(age).trim())) throw new Hold(`${name}: age "${age}" is not a number`);
+  const a = +age;
+  if (a < 50) throw new Hold(`${name}: age ${a} is under 50`);
+  return a >= 65 ? '65+' : '50-64';
+}
+function mf(v, name) {
+  const g = String(v || '').trim().toUpperCase()[0];
+  if (g !== 'M' && g !== 'F') throw new Hold(`${name}: M/F is "${v || ''}"`);
+  return g;
+}
+const MAPPERS = {
+  'holiday-smash': (v, rules) => {
+    const ms = [one(v.youth_name, v.youth_id, firstAvg(v.youth_avg, v.youth_prev_avg)), one(v.adult_name, v.adult_id, firstAvg(v.adult_avg, v.adult_prev_avg))];
+    needAvg(ms);
+    const team = ms.reduce((a, m) => a + +m.avg, 0);
+    const hint = v.squad_10am && !v.squad_1pm ? '10:00 AM' : v.squad_1pm && !v.squad_10am ? '1:00 PM' : '';
+    return [{ key: team >= (rules.div_a_min || 350) ? 'doubles_A' : 'doubles_B', members: ms, squadHint: hint,
+      squadNote: v.squad_10am && v.squad_1pm ? 'either time' : '' }];
+  },
+  'senior-championships': (v, rules) => {
+    const out = [], people = [];
+    for (const n of [1, 2]) {
+      if (!v[`bowler${n}_name`]) continue;
+      const b = one(v[`bowler${n}_name`], v[`bowler${n}_id`], firstAvg(v[`bowler${n}_avg`], v[`bowler${n}_jan_avg`]));
+      b.g = mf(v[`bowler${n}_mf`], b.name); b.bracket = seniorBracket(v[`bowler${n}_age`], b.name);
+      b.singles = !!v[`bowler${n}_singles`]; b.doubles = !!v[`bowler${n}_doubles`];
+      people.push(b);
+    }
+    for (const b of people) if (b.singles) out.push({ key: `singles_${b.g}_${b.bracket}`, members: [b] });
+    const dbl = people.filter(b => b.doubles);
+    if (dbl.length) {
+      if (dbl.length !== 2) throw new Hold('doubles is ticked for only one bowler');
+      const g = dbl[0].g === dbl[1].g ? dbl[0].g : rules.doubles_mixed_gender;
+      if (!g) throw new Hold('mixed men/women doubles pair (division rule not set)');
+      const br = new Set(dbl.map(b => b.bracket));
+      const bracket = br.size === 1 ? [...br][0] : rules.doubles_mixed_age === 'younger' ? '50-64' : null;
+      if (!bracket) throw new Hold('doubles pair spans 50-64 and 65+ (bracket rule not set)');
+      out.push({ key: `doubles_${g}_${bracket}`, members: dbl });
+    }
+    out.forEach(p => { p.squadHint = v.reserved_time || ''; });
+    return out;
+  },
+  'womens-championships': (v, rules) => {
+    const out = [];
+    if (v.doubles1_name || v.doubles2_name) {
+      const pair = [1, 2].map(n => one(v[`doubles${n}_name`], v[`doubles${n}_usbc`], v[`doubles${n}_avg`]));
+      needAvg(pair);
+      const tot = pair.reduce((a, m) => a + +m.avg, 0);
+      out.push({ key: tot >= (rules.doubles_div_a_min || 360) ? 'hdcp_doubles_A' : 'hdcp_doubles_B', members: pair });
+    }
+    for (const n of [1, 2]) {
+      if (!v[`singles${n}_name`]) continue;
+      const b = one(v[`singles${n}_name`], v[`singles${n}_usbc`], v[`singles${n}_avg`]);
+      needAvg([b]);
+      out.push({ key: +b.avg >= (rules.singles_div_a_min || 180) ? 'hdcp_singles_A' : 'hdcp_singles_B', members: [b] });
+    }
+    return out;
+  },
+  'bvl-veterans-doubles': v => [{ key: 'doubles', name: v.team_name, members: [1, 2].map(n => one(v[`bowler${n}_name`], '', v[`bowler${n}_avg`])) }],
+  'queens-tournament': v => [{ key: 'singles', members: [one(v.contact_name, v.usbc_number, '')] }],
+  'kings-tournament': v => [{ key: 'singles', members: [one(v.contact_name, v.usbc_number, v.average)] }],
+  'youth-championships': (v, rules) => {
+    const b = one(v.bowler1_name, v.bowler1_id, firstAvg(v.bowler1_avg, v.bowler1_cur_avg));
+    const div = /^\d+$/.test(b.avg) ? (+b.avg >= (rules.div_a_min || 160) ? 'A' : 'B') : '';
+    const out = [];
+    if (v.bowler1_hdcp) { needAvg([b]); out.push({ key: `hdcp_${div}`, members: [b], squadHint: v.reserved_time || '' }); }
+    if (v.bowler1_scratch) out.push({ key: 'scratch', members: [b], squadHint: v.reserved_time || '' });
+    return out;
+  },
+  'open-championship': v => {
+    const out = [];
+    const team = [1, 2, 3, 4].filter(n => v[`team${n}_name`]).map(n => one(v[`team${n}_name`], v[`team${n}_usbc`], firstAvg(v[`team${n}_avg`], v[`team${n}_jan_avg`]),
+      { ae: !!(v[`team${n}_hdcp_ae`] || v[`team${n}_scratch_ae`]) }));
+    if (team.length) {
+      if (v.team_handicap) out.push({ key: 'team_hdcp', name: v.team_name, members: team });
+      if (v.team_scratch) out.push({ key: 'team_scratch', name: v.team_name, members: team });
+    }
+    const ds = n => one(v[`ds${n}_name`], v[`ds${n}_usbc`], firstAvg(v[`ds${n}_avg`], v[`ds${n}_jan_avg`]));
+    for (const [a, b] of [[1, 2], [3, 4]]) {
+      if (!v[`ds${a}_name`] && !v[`ds${b}_name`]) continue;
+      for (const [k, key] of [['hdcp_dbls', 'doubles_hdcp'], ['scratch_dbls', 'doubles_scratch']]) {
+        if (v[`ds${a}_${k}`] || v[`ds${b}_${k}`]) {
+          if (!v[`ds${a}_name`] || !v[`ds${b}_name`]) throw new Hold(`doubles ticked for D/S bowler ${v[`ds${a}_name`] ? a : b} with no partner`);
+          out.push({ key, members: [ds(a), ds(b)] });
+        }
+      }
+    }
+    for (const n of [1, 2, 3, 4]) {
+      if (!v[`ds${n}_name`]) continue;
+      if (v[`ds${n}_hdcp_sgls`]) out.push({ key: 'singles_hdcp', members: [ds(n)] });
+      if (v[`ds${n}_scratch_sgls`]) out.push({ key: 'singles_scratch', members: [ds(n)] });
+    }
+    return out;
+  },
+};
+
+// What each form's entries can be, for the Setup tab's "goes in event" table
+const FORM_KEYS = {
+  'holiday-smash': ['doubles_A:Doubles, team average 350 and up (Div A)', 'doubles_B:Doubles, team average 349 and under (Div B)'],
+  'senior-championships': ['singles_M_50-64:Men\'s singles 50-64', 'singles_M_65+:Men\'s singles 65+', 'singles_F_50-64:Women\'s singles 50-64', 'singles_F_65+:Women\'s singles 65+',
+    'doubles_M_50-64:Men\'s/mixed doubles 50-64', 'doubles_M_65+:Men\'s/mixed doubles 65+', 'doubles_F_50-64:Women\'s doubles 50-64', 'doubles_F_65+:Women\'s doubles 65+'],
+  'womens-championships': ['hdcp_doubles_A:Doubles Div A (360+)', 'hdcp_doubles_B:Doubles Div B', 'hdcp_singles_A:Singles Div A (180+)', 'hdcp_singles_B:Singles Div B'],
+  'bvl-veterans-doubles': ['doubles:Doubles'],
+  'queens-tournament': ['singles:Singles'],
+  'kings-tournament': ['singles:Singles'],
+  'youth-championships': ['hdcp_A:Handicap singles Div A (160+)', 'hdcp_B:Handicap singles Div B', 'scratch:Scratch singles'],
+  'open-championship': ['team_hdcp:Team, handicap', 'team_scratch:Team, scratch', 'doubles_hdcp:Doubles, handicap', 'doubles_scratch:Doubles, scratch',
+    'singles_hdcp:Singles, handicap', 'singles_scratch:Singles, scratch'],
+};
+function formList() {
+  const out = {};
+  let files = [];
+  try { files = fs.readdirSync(path.join(__dirname, 'entry-forms')).filter(f => f.endsWith('.json')); } catch {}
+  for (const f of files) {
+    const slug = f.slice(0, -5);
+    let name = slug;
+    try { name = JSON.parse(fs.readFileSync(path.join(__dirname, 'entry-forms', f), 'utf-8')).tournament || slug; } catch {}
+    out[slug] = { name, keys: (FORM_KEYS[slug] || []).map(k => ({ key: k.split(':')[0], label: k.slice(k.indexOf(':') + 1) })) };
+  }
+  return out;
+}
+
+function pickSquad(t, evId, hint) {
+  const squads = t.squads.filter(q => (q.events || []).includes(evId));
+  if (squads.length === 1) return squads[0].id;
+  const m = String(hint || '').toLowerCase().replace(/\./g, '').match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+  if (!m) throw new Hold(`${squads.length} squads and no time on the form to pick one`);
+  const re = new RegExp(`\\b${+m[1]}:${m[2] || '00'}\\s*${m[3] || ''}`, 'i');
+  const hits = squads.filter(q => re.test(q.label));
+  if (hits.length !== 1) throw new Hold(`time "${hint}" matches ${hits.length} of ${squads.length} squads`);
+  return hits[0].id;
+}
+
+function readSubmissions(form) {
+  try {
+    return fs.readFileSync(path.join(ENTRY_DIR, form + '.jsonl'), 'utf-8').split('\n').filter(Boolean)
+      .map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x && x.at && x.values);
+  } catch { return []; }
+}
+
+// Bring in any new online-form submissions. Returns true when the tournament changed.
+function intake(slug, s, onlyAt) {
+  const t = s.tournament;
+  if (!t.form || !MAPPERS[t.form] || t.status === 'final') return false;
+  s.inbox = s.inbox || [];
+  let changed = false;
+  for (const sub of readSubmissions(t.form)) {
+    if (t.formSince && sub.at < t.formSince) continue;
+    const seen = s.inbox.find(i => i.at === sub.at);
+    if (seen && !(onlyAt === sub.at && seen.status === 'hold')) continue;
+    const v = sub.values;
+    const item = { at: sub.at, status: 'added', reason: '', entries: [], who: clean(v.contact_name, 60) || clean(v.team_name, 60),
+      contact: { name: clean(v.contact_name, 60), email: clean(v.contact_email, 100), phone: clean(v.contact_phone, 30) }, values: v };
+    try {
+      const plans = MAPPERS[t.form](v, t.formRules || {});
+      if (!plans.length) throw new Hold('the entry has no events ticked');
+      const ready = plans.map(p => {
+        const ev = t.formMap && t.formMap[p.key];
+        if (!ev || !t.events.some(e => e.id === ev)) throw new Hold(`no event set up for "${p.key}" (Setup → online form)`);
+        const evDef = t.events.find(e => e.id === ev);
+        if (evDef.div !== 'scratch') needAvg(p.members);
+        return { ...p, ev, squad: pickSquad(t, ev, p.squadHint) };
+      });
+      // Already typed in by hand (same bowlers in the same event)? Then don't add it twice.
+      const dupes = ready.filter(p => s.entries.some(e => !e.withdrawn && e.ev === p.ev &&
+        p.members.every(m => e.members.some(id => normName((s.bowlers.find(b => b.id === id) || {}).name) === normName(m.name)))));
+      if (dupes.length === ready.length) { item.status = 'dupe'; item.reason = 'already entered by hand'; }
+      else if (dupes.length) throw new Hold('some of its events are already entered by hand');
+      else if (t.formReviewBefore && sub.at < t.formReviewBefore) throw new Hold('sent before the move from TournamentBowl, and not on TournamentBowl: add it if it belongs');
+      else {
+        const due = sub.due != null ? ` Online form: $${sub.due} due.` : '';
+        for (const p of ready) {
+          const r = addEntry(s, { ev: p.ev, squad: p.squad, name: p.name, members: p.members, paid: false, formAt: sub.at,
+            note: (p.squadNote ? `Form says ${p.squadNote}.` : '') + due, contact: item.contact, allowNoAvg: true }, 'online', 'online form');
+          if (r.error) throw new Hold(r.error);
+          item.entries.push(r.entry.id);
+        }
+      }
+    } catch (e) {
+      if (!(e instanceof Hold)) console.error('tournament intake:', e);
+      // roll back any entries this submission added before it hit the hold
+      if (item.entries.length) s.entries = s.entries.filter(x => !item.entries.includes(x.id));
+      item.status = 'hold'; item.reason = e.message; item.entries = [];
+    }
+    if (seen) Object.assign(seen, item); else s.inbox.push(item);
+    audit(slug, null, { op: 'intake', at_form: sub.at, status: item.status, reason: item.reason, entries: item.entries });
+    changed = true;
+  }
+  return changed;
+}
+
+// ── board operations ───────────────────────────────────────────────
+const EVENT_FIELDS = ['name', 'size', 'games', 'fee', 'feePer', 'div', 'prizeRatio'];
+const T_FIELDS = { name: 80, season: 20, center: 60, dates: 60, start: 10, status: 10, tieRule: 10, award: 10, form: 60, formSince: 30,
+  notes: 2000, publicNote: 600 };
+
+function score(v, max) {
+  if (v === '' || v == null) return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= max ? n : undefined;
+}
+
+const OPS = {
+  'entry.add': (s, b, req) => {
+    const r = addEntry(s, b, 'board', who(req));
+    return r.error ? r : { log: { after: r.entry }, result: { id: r.entry.id } };
+  },
+  'entry.update': (s, b) => {
+    const e = s.entries.find(x => x.id === b.id);
+    if (!e) return { error: 'That entry is gone.' };
+    const before = { ...e };
+    const set = b.set || {};
+    if ('lane' in set) e.lane = clean(set.lane, 8);
+    if ('paid' in set) e.paid = !!set.paid;
+    if ('method' in set) e.method = clean(set.method, 20);
+    if ('note' in set) e.note = clean(set.note, 300);
+    if ('name' in set) e.name = clean(set.name, 60);
+    if (set.avg && typeof set.avg === 'object') {   // per-entry average for one bowler: {bowlerId: avg|null}
+      e.avg = e.avg || {};
+      for (const [m, v] of Object.entries(set.avg)) {
+        if (!e.members.includes(m)) return { error: 'That bowler is not in this entry.' };
+        const a = avgOf(v);
+        if (a === undefined) return { error: 'The average must be a whole number from 0 to 300.' };
+        if (a == null) delete e.avg[m]; else e.avg[m] = a;
+      }
+      if (!Object.keys(e.avg).length) delete e.avg;
+    }
+    if ('squad' in set) {
+      if (set.squad && !s.tournament.squads.some(q => q.id === set.squad)) return { error: 'Unknown squad.' };
+      e.squad = set.squad;
+    }
+    if ('ev' in set && set.ev !== e.ev) {
+      const ev = s.tournament.events.find(x => x.id === set.ev);
+      if (!ev || ev.size !== e.members.length) return { error: 'It can only move to an event with the same number of bowlers.' };
+      if (Object.keys(s.scores).some(k => k.split(':')[1] === e.id)) return { error: 'It has scores; clear them before moving it.' };
+      e.ev = set.ev;
+    }
+    return { log: { id: e.id, before, after: { ...e } } };
+  },
+  'entry.withdraw': (s, b) => {
+    const e = s.entries.find(x => x.id === b.id);
+    if (!e) return { error: 'That entry is gone.' };
+    e.withdrawn = b.undo ? undefined : new Date().toISOString();
+    return { log: { id: e.id, withdrawn: !b.undo } };
+  },
+  // Swap one bowler in an entry for another (a replacement before bowling).
+  'entry.replace': (s, b) => {
+    const e = s.entries.find(x => x.id === b.id);
+    if (!e || !(b.index >= 0 && b.index < e.members.length)) return { error: 'That entry is gone.' };
+    const old = e.members[b.index];
+    if (Object.keys(s.scores).some(k => k.endsWith(':' + e.id + ':' + old) && s.scores[k].some(x => x != null))) return { error: 'That bowler already has scores in this entry.' };
+    if (avgOf(b.member && b.member.avg) === undefined) return { error: 'The average must be a whole number from 0 to 300.' };
+    const nb = upsertBowler(s, b.member || {});
+    if (e.members.includes(nb.id)) return { error: 'That bowler is already in this entry.' };
+    e.members[b.index] = nb.id;
+    return { log: { id: e.id, out: old, in: nb.id } };
+  },
+  'bowler.update': (s, b) => {
+    const bw = s.bowlers.find(x => x.id === b.id);
+    if (!bw) return { error: 'Unknown bowler.' };
+    const before = { ...bw };
+    const set = b.set || {};
+    if ('name' in set && clean(set.name)) bw.name = clean(set.name, 60);
+    if ('usbc' in set) bw.usbc = clean(set.usbc, 20);
+    if ('avg' in set) { const a = avgOf(set.avg); if (a === undefined) return { error: 'The average must be a whole number from 0 to 300.' }; bw.avg = a; }
+    if ('ae' in set) bw.ae = !!set.ae;
+    if ('gender' in set) bw.gender = /^[MF]$/.test(set.gender) ? set.gender : undefined;
+    return { log: { id: bw.id, before, after: { ...bw } } };
+  },
+  // One game. member is a bowler id, or '*' for a pair/team total (houses that only report totals).
+  'score': (s, b) => {
+    const e = s.entries.find(x => x.id === b.entry);
+    if (!e) return { error: 'That entry is gone.' };
+    if (s.final[e.squad]) return { error: 'This squad is marked final. Reopen it to change scores.' };
+    const ev = s.tournament.events.find(x => x.id === e.ev) || { games: 3 };
+    const n = ev.games || 3;
+    if (!(Number.isInteger(b.game) && b.game >= 0 && b.game < n)) return { error: 'Unknown game.' };
+    const pair = b.member === '*';
+    if (!pair && !e.members.includes(b.member)) return { error: 'That bowler is not in this entry.' };
+    const v = score(b.value, pair ? 300 * e.members.length : 300);
+    if (v === undefined) return { error: `Scores are whole numbers from 0 to ${pair ? 300 * e.members.length : 300}.` };
+    const k = `${e.ev}:${e.id}:${b.member}`;
+    const gs = (s.scores[k] || Array(n).fill(null)).slice();
+    const before = gs[b.game];
+    gs[b.game] = v;
+    if (gs.every(x => x == null)) delete s.scores[k]; else s.scores[k] = gs;
+    return { log: { key: k, game: b.game + 1, before, after: v } };
+  },
+  'squad.final': (s, b) => {
+    if (!s.tournament.squads.some(q => q.id === b.id)) return { error: 'Unknown squad.' };
+    if (b.final) s.final[b.id] = true; else delete s.final[b.id];
+    return { log: { squad: b.id, final: !!b.final } };
+  },
+  'checkin': (s, b) => {
+    if (!s.bowlers.some(x => x.id === b.bowler)) return { error: 'Unknown bowler.' };
+    s.checkin = s.checkin || {};
+    if (b.in) s.checkin[b.bowler] = new Date().toISOString(); else delete s.checkin[b.bowler];
+    return { log: { bowler: b.bowler, in: !!b.in } };
+  },
+  'settings': (s, b) => {
+    const t = s.tournament, set = b.set || {};
+    const before = JSON.parse(JSON.stringify(t));
+    for (const [k, max] of Object.entries(T_FIELDS)) if (k in set) t[k] = clean(set[k], max);
+    if (t.status && !['draft', 'open', 'live', 'final'].includes(t.status)) t.status = 'draft';
+    for (const k of ['public', 'showRoster', 'allEvents', 'showLanes']) if (k in set) t[k] = !!set[k];
+    for (const k of ['prizeRatio', 'aeRatio']) if (k in set) t[k] = Math.max(0, Math.min(50, parseInt(set[k], 10) || 0));
+    if (set.hdcp) t.hdcp = hdcpCfg(set.hdcp, t.hdcp);
+    if (set.formMap && typeof set.formMap === 'object') t.formMap = Object.fromEntries(Object.entries(set.formMap).map(([k, v]) => [clean(k, 40), clean(v, 40)]).filter(([, v]) => v));
+    if (set.formRules && typeof set.formRules === 'object') t.formRules = set.formRules;
+    return { log: { before, after: t } };
+  },
+  'event.save': (s, b) => {
+    const t = s.tournament, x = b.event || {};
+    let ev = x.id && t.events.find(e => e.id === x.id);
+    const name = clean(x.name, 60);
+    if (!name) return { error: 'Give the event a name.' };
+    const size = parseInt(x.size, 10), games = parseInt(x.games, 10);
+    if (!(size >= 1 && size <= 6) || !(games >= 1 && games <= 20)) return { error: 'Bowlers per entry 1–6, games 1–20.' };
+    if (ev && ev.size !== size && s.entries.some(e => e.ev === ev.id)) return { error: 'It has entries, so the number of bowlers can\'t change.' };
+    const before = ev ? { ...ev } : null;
+    if (!ev) { ev = { id: newId('ev') }; t.events.push(ev); }
+    Object.assign(ev, { name, size, games, fee: Math.max(0, Number(x.fee) || 0), feePer: x.feePer === 'entry' ? 'entry' : 'bowler',
+      div: ['hdcp', 'scratch'].includes(x.div) ? x.div : 'hdcp', prizeRatio: parseInt(x.prizeRatio, 10) || undefined });
+    // an event's own handicap rules (imported from TB where events differ) stay unless the caller sends new ones or null
+    if (x.hdcp) ev.hdcp = hdcpCfg(x.hdcp, ev.hdcp || t.hdcp); else if (x.hdcp === null) delete ev.hdcp;
+    return { log: { before, after: ev }, result: { id: ev.id } };
+  },
+  'event.remove': (s, b) => {
+    if (s.entries.some(e => e.ev === b.id && !e.withdrawn)) return { error: 'It still has entries.' };
+    s.tournament.events = s.tournament.events.filter(e => e.id !== b.id);
+    s.tournament.squads.forEach(q => { q.events = (q.events || []).filter(x => x !== b.id); });
+    return { log: { removed: b.id } };
+  },
+  'squad.save': (s, b) => {
+    const t = s.tournament, x = b.squad || {};
+    const label = clean(x.label, 60);
+    if (!label) return { error: 'Give the squad a date and time, e.g. "Sun 12/20 · 10:00 AM".' };
+    let q = x.id && t.squads.find(y => y.id === x.id);
+    const before = q ? { ...q } : null;
+    if (!q) { q = { id: newId('sq') }; t.squads.push(q); }
+    q.label = label;
+    q.events = (Array.isArray(x.events) ? x.events : []).filter(id => t.events.some(e => e.id === id));
+    return { log: { before, after: q }, result: { id: q.id } };
+  },
+  'squad.remove': (s, b) => {
+    if (s.entries.some(e => e.squad === b.id && !e.withdrawn)) return { error: 'It still has entries.' };
+    s.tournament.squads = s.tournament.squads.filter(q => q.id !== b.id);
+    return { log: { removed: b.id } };
+  },
+  'inbox.dismiss': (s, b) => {
+    const i = (s.inbox || []).find(x => x.at === b.at);
+    if (!i) return { error: 'Not found.' };
+    i.status = b.undo ? 'hold' : 'dismissed';
+    return { log: { at_form: b.at, status: i.status } };
+  },
+};
+function hdcpCfg(x, prev) {
+  const p = prev || { base: 220, pct: 90, max: 0, mode: 'bowler' };
+  const n = (v, d, lo, hi) => { const k = parseInt(v, 10); return Number.isInteger(k) && k >= lo && k <= hi ? k : d; };
+  return { base: n(x.base, p.base, 0, 300), pct: n(x.pct, p.pct, 0, 100), max: n(x.max, p.max, 0, 300), maxScore: n(x.maxScore, p.maxScore || 0, 0, 900), negPct: n(x.negPct, p.negPct || 0, 0, 100),
+    min: x.min === '' || x.min == null ? (x.min === '' ? null : (p.min ?? null)) : n(x.min, p.min ?? null, -300, 0), mode: x.mode === 'team' ? 'team' : 'bowler' };
+}
+
+// ── CSV export ─────────────────────────────────────────────────────
+function csv(s) {
+  const q = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const ev = id => (s.tournament.events.find(e => e.id === id) || {}).name || id;
+  const sq = id => (s.tournament.squads.find(e => e.id === id) || {}).label || '';
+  const rows = [['Event', 'Squad', 'Lane', 'Team', 'Bowler', 'USBC #', 'Average', 'All-events', 'Paid', 'Method', 'Source', 'Contact', 'Email', 'Phone', 'Note', 'Withdrawn']];
+  for (const e of s.entries) for (const m of e.members) {
+    const b = s.bowlers.find(x => x.id === m) || {};
+    rows.push([ev(e.ev), sq(e.squad), e.lane, e.name, b.name, b.usbc, b.avg, b.ae ? 'yes' : '', e.paid ? 'yes' : 'no', e.method, e.src,
+      e.contact && e.contact.name, e.contact && e.contact.email, e.contact && e.contact.phone, e.note, e.withdrawn ? 'yes' : '']);
+  }
+  return rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+
+// ── public list page ───────────────────────────────────────────────
+function listPage(head) {
+  const all = slugs().map(sl => { const s = load(sl); return s && s.tournament.public ? summary(sl, s) : null; }).filter(Boolean);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  const upcoming = all.filter(t => t.status !== 'final' && (!t.start || t.start >= today)).sort((a, b) => (a.start || '9').localeCompare(b.start || '9'));
+  const done = all.filter(t => !upcoming.includes(t)).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+  const row = t => `<tr><td><a href="/t/${esc(t.slug)}"><strong>${esc(t.name)}</strong></a></td><td>${esc(t.dates)}</td><td>${esc(t.center)}</td>` +
+    `<td><a class="btn btn-navy" style="padding:0.3rem 0.8rem;font-size:0.82rem;white-space:nowrap" href="/t/${esc(t.slug)}">${t.status === 'final' ? 'Results' : t.status === 'live' ? 'Live scores' : 'Entries &amp; results'}</a></td></tr>`;
+  const table = (title, list) => list.length ? `<h2>${title}</h2><div class="divider"></div><div class="table-wrap"><table><thead><tr><th>Tournament</th><th>Dates</th><th>Center</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : '';
+  return head + `<main class="tm-wrap"><section class="section" style="border-top:none;padding-top:0">
+  ${table('Upcoming &amp; live', upcoming) || '<h2>Upcoming &amp; live</h2><div class="divider"></div><p>No tournament is open right now. See the <a href="/tournaments.html">tournament schedule</a>.</p>'}
+  <div style="height:1.5rem"></div>${table('Results', done)}
+  <p class="tm-note" style="margin-top:1rem">Standings are figured live from each game as it is entered. Results are unofficial until the tournament is marked final.</p>
+  </section></main>`;
+}
+
+function shell(title, canonical, desc) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>${esc(title)} | Spokane County USBC</title>
+  <meta name="description" content="${esc(desc)}">
+  <link rel="canonical" href="${esc(SITE_URL + canonical)}">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/t/assets/tm.css">
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="/">🎳 <span>Spokane County</span> USBC</a>
+    <button class="nav-toggle" aria-label="Toggle menu" data-nav-toggle>☰</button>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/tournaments.html">Tournaments</a></li>
+      <li><a href="/t/" class="active">Results</a></li>
+      <li><a href="/leagues.html">Leagues</a></li>
+      <li><a href="/contact.html">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+`;
+}
+const LIVE_BODY = `<main class="tm-wrap" id="tm-app" data-slug="">
+  <div class="tm-head">
+    <div>
+      <div id="tm-live"></div>
+      <h1 id="tm-name">Loading…</h1>
+      <div class="tm-sub" id="tm-sub"></div>
+    </div>
+    <div class="tm-updated" id="tm-updated"></div>
+  </div>
+  <div class="tm-pubnote" id="tm-pubnote" hidden></div>
+  <div class="tm-squads" id="tm-squads"></div>
+  <div class="tm-controls">
+    <div class="tm-tabs" id="tm-events" role="group" aria-label="Event"></div>
+    <div class="tm-seg" id="tm-div" role="group" aria-label="Division">
+      <button type="button" data-div="hdcp" aria-pressed="true">Handicap</button>
+      <button type="button" data-div="scratch" aria-pressed="false">Scratch</button>
+    </div>
+    <select id="tm-squad-filter" aria-label="Squad"></select>
+    <input type="search" id="tm-search" placeholder="Find a bowler or team…" aria-label="Find a bowler or team">
+  </div>
+  <div class="tm-note" id="tm-note"></div>
+  <div class="table-wrap">
+    <table class="tm-table">
+      <thead id="tm-thead"></thead>
+      <tbody id="tm-body"></tbody>
+    </table>
+  </div>
+  <div class="tm-legend"><span>Currently in the money</span><em>Tap a row to see each bowler's games. Standings are unofficial until the tournament is marked final.</em></div>
+  <p class="tm-note" style="margin-top:1.5rem"><a href="/t/">← All tournament results</a></p>
+</main>`;
+const FOOT = '\n<script src="/site.js"></script>\n</body>\n</html>\n';
+
+function mount(app) {
+  // ── public ──
+  const pub = express.Router();
+  pub.get('/assets/:f', (req, res) => {
+    const type = ASSETS[req.params.f];
+    if (!type || req.params.f === 'board.js' || req.params.f === 'desk.js') return res.status(404).type('text').send('Not found');
+    res.set('Cache-Control', 'public, max-age=300').type(type).sendFile(path.join(ASSET_DIR, req.params.f));
+  });
+  pub.get('/', (req, res) => {
+    if (!req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, '/t/');
+    res.type('html').send(listPage(shell('Tournament Results', '/t/', 'Live scores and results for Spokane County USBC tournaments.')) + FOOT);
+  });
+  pub.get('/data/:slug', (req, res) => {
+    const s = load(req.params.slug);
+    if (!s || !s.tournament.public) return res.status(404).json({ error: 'Not found' });
+    res.set('Cache-Control', 'no-store');
+    if (String(s.rev) === req.query.since) return res.json({ rev: s.rev });
+    res.json(publicState(s));
+  });
+  pub.get('/:slug', (req, res, next) => {
+    const s = load(req.params.slug);
+    if (!s || !s.tournament.public) return next();
+    const t = s.tournament;
+    res.type('html').send(shell(t.name, '/t/' + req.params.slug, `${t.name}: ${t.dates || ''} at ${t.center || ''}. Live standings and results.`) +
+      LIVE_BODY.replace('data-slug=""', `data-slug="${esc(req.params.slug)}"`) +
+      '\n<script src="/t/assets/core.js"></script>\n<script src="/t/assets/live.js"></script>' + FOOT);
+  });
+  app.use('/t', pub);
+
+  // ── board desk ──
+  const board = express.Router();
+  board.use((req, res, next) => {
+    if (!allowed(req)) return res.status(404).type('text').send('Not found');
+    res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    next();
+  });
+  board.get('/', (req, res) => {
+    if (!req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, req.originalUrl.replace(/(\?|$)/, '/$1'));
+    res.type('html').sendFile(path.join(ASSET_DIR, 'desk.html'));
+  });
+  board.get('/assets/:f', (req, res) => {
+    const type = ASSETS[req.params.f];
+    if (!type) return res.status(404).type('text').send('Not found');
+    res.type(type).sendFile(path.join(ASSET_DIR, req.params.f));
+  });
+  board.get('/list', (req, res) => {
+    res.json({ who: who(req), tournaments: slugs().map(sl => { const s = load(sl); return s ? summary(sl, s) : null; }).filter(Boolean)
+      .sort((a, b) => (b.start || '').localeCompare(a.start || '')) });
+  });
+  board.post('/new', (req, res) => {
+    const name = clean((req.body || {}).name, 80);
+    let slug = clean((req.body || {}).slug, 60).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!name) return res.status(400).json({ error: 'Give the tournament a name.' });
+    if (!slug) slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+    if (!SLUG.test(slug)) return res.status(400).json({ error: 'The web address may use a-z, 0-9 and dashes.' });
+    if (load(slug)) return res.status(409).json({ error: `/t/${slug} is taken. Pick another web address.` });
+    const s = blankTournament(name);
+    const from = req.body.copyFrom && load(req.body.copyFrom);
+    if (from) {   // copy the setup (events, squads, rules, online form) from another tournament, not its entries
+      const keep = JSON.parse(JSON.stringify(from.tournament));
+      delete keep.tb;
+      Object.assign(s.tournament, keep, { name, status: 'draft', public: false, dates: '', start: '', formSince: new Date().toISOString().slice(0, 10) });
+      s.tournament.squads = [];
+    }
+    save(slug, s);
+    audit(slug, req, { op: 'create', name, copyFrom: from ? req.body.copyFrom : null });
+    res.json({ success: true, slug });
+  });
+  board.get('/guide', (req, res) => res.type('html').sendFile(path.join(ASSET_DIR, 'guide.html')));
+  board.get('/forms', (req, res) => res.json({ forms: formList() }));
+  // Look a bowler up by USBC # or name across every tournament in the system (newest wins)
+  board.get('/bowler', (req, res) => {
+    const u = clean(req.query.usbc, 20), n = normName(req.query.name);
+    if (!u && n.length < 3) return res.json({ hits: [] });
+    const hits = [];
+    for (const sl of slugs()) {
+      const s = load(sl);
+      if (!s) continue;
+      for (const b of s.bowlers) {
+        if ((u && b.usbc === u) || (!u && normName(b.name).includes(n))) hits.push({ name: b.name, usbc: b.usbc, avg: b.avg, tournament: s.tournament.name, start: s.tournament.start || '' });
+      }
+    }
+    hits.sort((a, b) => b.start.localeCompare(a.start));
+    res.json({ hits: hits.slice(0, 12) });
+  });
+  board.get('/:slug/', (req, res, next) => {
+    if (!load(req.params.slug)) return next();
+    res.type('html').sendFile(path.join(ASSET_DIR, 'board.html'));
+  });
+  board.get('/:slug', (req, res, next) => load(req.params.slug) ? res.redirect(301, req.originalUrl.replace(/(\?|$)/, '/$1')) : next());
+  board.get('/:slug/state', (req, res) => {
+    const slug = req.params.slug;
+    const s = load(slug);
+    if (!s) return res.status(404).json({ error: 'Not found' });
+    if (intake(slug, s)) save(slug, s);
+    if (String(s.rev) === req.query.since) return res.json({ rev: s.rev });
+    res.json(s);
+  });
+  board.get('/:slug/log', (req, res) => {
+    if (!SLUG.test(req.params.slug)) return res.status(404).json({ error: 'Not found' });
+    let lines = [];
+    try { lines = fs.readFileSync(path.join(DATA_DIR, req.params.slug + '.log.jsonl'), 'utf-8').split('\n').filter(Boolean).slice(-400); } catch {}
+    res.json({ log: lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).reverse() });
+  });
+  board.get('/:slug/entries.csv', (req, res) => {
+    const s = load(req.params.slug);
+    if (!s) return res.status(404).type('text').send('Not found');
+    res.set('Content-Disposition', `attachment; filename="${req.params.slug}-entries.csv"`).type('text/csv').send(csv(s));
+  });
+  board.post('/:slug/op', (req, res) => {
+    const slug = req.params.slug;
+    const s = load(slug);
+    if (!s) return res.status(404).json({ error: 'Not found' });
+    const b = req.body || {};
+    if (b.op === 'inbox.retry') {
+      intake(slug, s, b.at);
+      save(slug, s);
+      return res.json({ success: true, state: s });
+    }
+    const fn = OPS[b.op];
+    if (!fn) return res.status(400).json({ error: 'Unknown change.' });
+    const r = fn(s, b, req) || {};
+    if (r.error) return res.status(400).json({ error: r.error, dupe: r.dupe });
+    save(slug, s);
+    audit(slug, req, { op: b.op, ...r.log });
+    res.json({ success: true, state: s, result: r.result });
+  });
+  app.use('/api/t', board);
+
+  // Pick up online entries even when nobody has the desk open.
+  setInterval(() => {
+    for (const sl of slugs()) {
+      const s = load(sl);
+      try { if (s && intake(sl, s)) save(sl, s); } catch (e) { console.error('tournament intake', sl, e.message); }
+    }
+  }, 120000).unref();
+}
+
+module.exports = { mount, publicState, MAPPERS, intake, OPS, blankTournament };

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Board Desk | Spokane County USBC</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="../assets/tm.css">
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="/">🎳 <span>Spokane County</span> USBC</a>
+    <button class="nav-toggle" aria-label="Toggle menu" data-nav-toggle>☰</button>
+    <ul class="nav-links">
+      <li><a href="../">All tournaments</a></li>
+      <li><a id="bd-public" href="/t/" target="_blank" rel="noopener">Public page ↗</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="tm-wrap">
+  <div class="tm-head">
+    <div>
+      <h1 id="bd-name">Board Desk</h1>
+      <div class="tm-sub" id="bd-sub"></div>
+    </div>
+    <div class="tm-updated" id="bd-updated"></div>
+  </div>
+  <div class="bd-gate">
+    <span id="bd-who">🔒 Board desk. Every change is saved at once and logged with who made it.</span>
+    <span id="bd-status"></span>
+  </div>
+
+  <div class="tm-controls">
+    <div class="tm-tabs" id="bd-tabs" role="group" aria-label="Section">
+      <button type="button" class="tm-tab" data-tab="entries" aria-pressed="true">Entries</button>
+      <button type="button" class="tm-tab" data-tab="inbox" aria-pressed="false">Online forms <span class="bd-count" id="inbox-count"></span></button>
+      <button type="button" class="tm-tab" data-tab="lanes" aria-pressed="false">Squads, Lanes &amp; Check-in</button>
+      <button type="button" class="tm-tab" data-tab="scores" aria-pressed="false">Scores</button>
+      <button type="button" class="tm-tab" data-tab="settings" aria-pressed="false">Setup</button>
+      <button type="button" class="tm-tab" data-tab="log" aria-pressed="false">Change log</button>
+    </div>
+  </div>
+
+  <!-- Entries -->
+  <section class="bd-panel on" id="p-entries">
+    <div class="bd-grid">
+      <form class="bd-card" id="bd-form" autocomplete="off">
+        <h3>Add an entry</h3>
+        <label class="bd-field"><span>Event</span><select id="f-ev"></select></label>
+        <label class="bd-field" id="f-team-wrap"><span>Team name <small>(optional for doubles)</small></span><input id="f-team" maxlength="60"></label>
+        <div id="f-bowlers"></div>
+        <label class="bd-field"><span>Squad</span><select id="f-squad"></select></label>
+        <label class="bd-field"><span>Lane <small>(optional)</small></span><input id="f-lane" maxlength="8"></label>
+        <label class="bd-check"><input type="checkbox" id="f-ae"> Also enter all-events (each bowler)</label>
+        <label class="bd-check"><input type="checkbox" id="f-paid"> Paid <select id="f-method"><option></option><option>Cash</option><option>Check</option><option>Card</option><option>PayPal/Venmo</option></select></label>
+        <label class="bd-field"><span>Note <small>(board only)</small></span><input id="f-note" maxlength="300"></label>
+        <div class="bd-mini" id="f-fee"></div>
+        <button type="submit" class="bd-btn primary">Add entry</button>
+        <div class="bd-mini" id="f-msg"></div>
+      </form>
+      <div>
+        <div class="tm-controls">
+          <div class="tm-seg" id="e-filter" role="group" aria-label="Event filter"></div>
+          <input type="search" id="e-search" placeholder="Search name, team or USBC #…" aria-label="Search entries">
+          <label class="bd-check" style="margin:0"><input type="checkbox" id="e-unpaid"> Unpaid only</label>
+          <label class="bd-check" style="margin:0"><input type="checkbox" id="e-gone"> Show withdrawn</label>
+          <a class="bd-btn small" id="e-csv" href="entries.csv">Download CSV</a>
+        </div>
+        <div class="bd-totals" id="e-totals"></div>
+        <div class="table-wrap">
+          <table class="tm-table">
+            <thead><tr><th>Entry</th><th>Event</th><th class="hide-sm">Squad</th><th>Source</th><th>Paid</th><th></th></tr></thead>
+            <tbody id="e-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Online form inbox -->
+  <section class="bd-panel" id="p-inbox">
+    <p class="tm-note" id="i-help"></p>
+    <div id="i-list"></div>
+  </section>
+
+  <!-- Lanes + check-in -->
+  <section class="bd-panel" id="p-lanes">
+    <div class="tm-controls">
+      <select id="l-squad" aria-label="Squad"></select>
+      <input type="search" id="l-search" placeholder="Find a bowler…" aria-label="Find a bowler">
+      <button type="button" class="bd-btn" id="l-auto">Auto-assign lanes</button>
+      <button type="button" class="bd-btn" id="l-print">Print lane sheet</button>
+    </div>
+    <div class="bd-totals" id="l-totals"></div>
+    <p class="tm-note">Type a lane and press Tab; it saves. Tick each bowler as they arrive. Auto-assign fills only the lanes that are blank, two entries a lane for singles/doubles and one for teams, starting at the lane you give.</p>
+    <div class="table-wrap">
+      <table class="tm-table">
+        <thead><tr><th>Lane</th><th>Entry</th><th>Event</th><th>Checked in</th><th>Paid</th></tr></thead>
+        <tbody id="l-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Scores -->
+  <section class="bd-panel" id="p-scores">
+    <div class="tm-controls">
+      <select id="s-squad" aria-label="Squad"></select>
+      <div class="tm-seg" id="s-ev" role="group" aria-label="Event"></div>
+      <button type="button" class="bd-btn" id="s-final">Mark squad final</button>
+    </div>
+    <p class="tm-note">Type each game as the lane finishes it and press Tab or Enter. It saves at once and shows on the public page within a few seconds. A house that reports only pair/team totals: use "Totals only" on that entry. Marking the squad final locks its scores.</p>
+    <div class="bd-lanes" id="s-lanes"></div>
+  </section>
+
+  <!-- Setup -->
+  <section class="bd-panel" id="p-settings">
+    <div class="bd-card">
+      <h3>Tournament</h3>
+      <div class="bd-set">
+        <label>Name<input id="c-name" maxlength="80"></label>
+        <label>Bowling center<input id="c-center" list="centers" maxlength="60"></label>
+        <label>Dates <small>as shown, e.g. "Sunday, December 20, 2026"</small><input id="c-dates" maxlength="60"></label>
+        <label>First day <small>for sorting</small><input id="c-start" type="date"></label>
+        <label>Season<input id="c-season" maxlength="20" placeholder="2026-27"></label>
+        <label>Status<select id="c-status"><option value="draft">Draft (being set up)</option><option value="open">Open for entries</option><option value="live">Bowling now</option><option value="final">Final (results official)</option></select></label>
+        <label>Prizes paid as <small>youth prizes are SMART scholarship money, never cash</small><select id="c-award"><option value="cash">Cash</option><option value="smart">SMART scholarship money</option></select></label>
+        <label>Ties<select id="c-ties"><option value="scusbc">SCUSBC rule: handicap ties go to higher scratch, then split</option><option value="cochamp">Tie for 1st = co-champions (e.g. Holiday Smash)</option><option value="rolloff">Roll-off (e.g. Queens, Kings)</option><option value="share">Every tie shares the place (no scratch tiebreak; past TournamentBowl results)</option></select></label>
+      </div>
+      <datalist id="centers"><option>Lilac Lanes</option><option>North Bowl</option><option>Players &amp; Spectators</option><option>Valley Bowl</option></datalist>
+      <div class="bd-set" style="margin-top:0.8rem">
+        <label class="bd-check"><input type="checkbox" id="c-public"> Show on the public results page (/t/)</label>
+        <label class="bd-check"><input type="checkbox" id="c-roster"> Show the entry list to the public before bowling starts</label>
+        <label class="bd-check"><input type="checkbox" id="c-ae"> All-events standings</label>
+      </div>
+      <label class="bd-field" style="margin-top:0.8rem"><span>Note shown on the public page <small>(optional)</small></span><input id="c-pubnote" maxlength="600"></label>
+      <label class="bd-field"><span>Board notes <small>(never public)</small></span><input id="c-notes" maxlength="2000"></label>
+    </div>
+    <div class="bd-card" style="margin-top:1rem">
+      <h3>Rules</h3>
+      <div class="bd-set">
+        <label>Handicap base <small>per bowler, e.g. 220</small><input type="number" id="c-base" min="0" max="300"></label>
+        <label>Handicap % <small>e.g. 90 or 100; 0 = scratch</small><input type="number" id="c-pct" min="0" max="100"></label>
+        <label>Handicap max per game <small>0 = no cap</small><input type="number" id="c-max" min="0" max="300"></label>
+        <label>Max score with handicap <small>a game + handicap never goes over this, e.g. 300; 0 = no cap</small><input type="number" id="c-maxscore" min="0" max="900"></label>
+        <label>Negative handicap % <small>for averages over the base; 0 = none</small><input type="number" id="c-negpct" min="0" max="100"></label>
+        <label>Lowest handicap <small>e.g. -10; blank = no limit</small><input type="number" id="c-min" min="-300" max="0"></label>
+        <label>Handicap figured from<select id="c-mode"><option value="bowler">Each bowler's average (added up)</option><option value="team">The team's combined average (e.g. Holiday Smash)</option></select></label>
+        <label>Prize ratio, events <small>1 in N entries cash</small><input type="number" id="c-ratio" min="0" max="50"></label>
+        <label>Prize ratio, all-events<input type="number" id="c-aeratio" min="0" max="50"></label>
+      </div>
+      <p class="tm-note" style="margin-top:0.8rem">Changing a rule re-figures every standing right away; scores never have handicap baked in.</p>
+    </div>
+    <div class="bd-card" style="margin-top:1rem">
+      <h3>Events</h3>
+      <div class="table-wrap"><table class="tm-table"><thead><tr><th>Event</th><th>Bowlers</th><th>Games</th><th>Fee</th><th>Type</th><th>Ratio</th><th></th></tr></thead><tbody id="c-events"></tbody></table></div>
+      <form id="c-evform" class="bd-set" style="margin-top:0.8rem" autocomplete="off">
+        <input type="hidden" id="ce-id">
+        <label>Event name<input id="ce-name" maxlength="60" placeholder="e.g. Doubles Div A"></label>
+        <label>Bowlers per entry<input id="ce-size" type="number" min="1" max="6" value="1"></label>
+        <label>Games<input id="ce-games" type="number" min="1" max="20" value="3"></label>
+        <label>Fee ($)<input id="ce-fee" type="number" min="0" step="0.01" value="0"></label>
+        <label>Fee is per<select id="ce-feeper"><option value="bowler">bowler</option><option value="entry">entry (team/pair)</option></select></label>
+        <label>Type<select id="ce-div"><option value="hdcp">Handicap</option><option value="scratch">Scratch</option></select></label>
+        <label>Prize ratio <small>blank = tournament's</small><input id="ce-ratio" type="number" min="0" max="50"></label>
+        <label>&nbsp;<span><button type="submit" class="bd-btn primary" id="ce-save">Add event</button> <button type="button" class="bd-btn" id="ce-cancel" hidden>Cancel</button></span></label>
+      </form>
+    </div>
+    <div class="bd-card" style="margin-top:1rem">
+      <h3>Squads</h3>
+      <div class="table-wrap"><table class="tm-table"><thead><tr><th>Squad</th><th>Events bowled</th><th>Status</th><th></th></tr></thead><tbody id="c-squads"></tbody></table></div>
+      <form id="c-sqform" class="bd-set" style="margin-top:0.8rem" autocomplete="off">
+        <input type="hidden" id="cs-id">
+        <label>Date and time<input id="cs-label" maxlength="60" placeholder="Sun 12/20 · 10:00 AM"></label>
+        <div id="cs-events"></div>
+        <label>&nbsp;<span><button type="submit" class="bd-btn primary" id="cs-save">Add squad</button> <button type="button" class="bd-btn" id="cs-cancel" hidden>Cancel</button></span></label>
+      </form>
+    </div>
+    <div class="bd-card" style="margin-top:1rem">
+      <h3>Online entry form</h3>
+      <p class="tm-note">Entries sent from the site's online form for this tournament come in by themselves, as unpaid entries marked "Online form". Pick the form, the first day to take entries from, and which event each kind of entry goes in. Anything that doesn't fit waits on the Online forms tab.</p>
+      <div class="bd-set">
+        <label>Form<select id="c-form"><option value="">None</option></select></label>
+        <label>Take entries sent on or after<input id="c-since" type="date"></label>
+      </div>
+      <div class="table-wrap" style="margin-top:0.6rem"><table class="tm-table"><thead><tr><th>Kind of entry on the form</th><th>Goes in event</th></tr></thead><tbody id="c-map"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- Log -->
+  <section class="bd-panel" id="p-log">
+    <p class="tm-note">Newest first. Every change anyone makes on this desk, and every online entry brought in.</p>
+    <div class="table-wrap"><table class="tm-table bd-log"><thead><tr><th>When</th><th>Who</th><th>Change</th></tr></thead><tbody id="g-body"></tbody></table></div>
+  </section>
+</main>
+<div class="bd-toast" id="bd-toast" role="status"></div>
+
+<script src="/site.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/board.js"></script>
+</body>
+</html>

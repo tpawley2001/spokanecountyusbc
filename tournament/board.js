@@ -1,0 +1,450 @@
+// Board desk for one tournament (/api/t/<slug>/). Every change is one POST to ./op; the server
+// applies it, logs it, and answers with the whole new state. Other desks pick changes up by
+// polling ./state?since=<rev> every 4 seconds.
+(function () {
+  'use strict';
+  const { h } = TM;
+  const $ = id => document.getElementById(id);
+  const slug = decodeURIComponent(location.pathname.replace(/\/+$/, '').split('/').pop());
+  let s = null, forms = {};
+  const ui = { openEdit: new Set(), tab: 'entries', filter: 'all', q: '', unpaid: false, gone: false, squad: '', sev: '', lsquad: '', lq: '' };
+  const SRC = { online: ['Online form', 'badge-blue'], paper: ['Paper form', 'badge-gold'], board: ['Board', 'badge-green'],
+    tb: ['TournamentBowl', 'badge-blue'], walkin: ['Walk-in', 'badge-gold'] };
+  const money = n => '$' + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0 });
+
+  function toast(msg, bad) {
+    const t = $('bd-toast'); t.textContent = msg; t.style.background = bad ? 'var(--red)' : ''; t.classList.add('on');
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), bad ? 4000 : 1800);
+  }
+  async function op(body, okMsg) {
+    try {
+      const r = await fetch('op', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { toast(d.error || 'Not saved (' + r.status + ')', true); return null; }
+      s = d.state; if (okMsg) toast(okMsg);
+      render();
+      return d;
+    } catch (e) { toast('Not saved: no connection. Try again.', true); return null; }
+  }
+  const evName = id => TM.evOf(s, id).name;
+  const active = () => s.entries.filter(e => !e.withdrawn);
+
+  // ---------- tabs ----------
+  $('bd-tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    ui.tab = b.dataset.tab;
+    $('bd-tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('.bd-panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + ui.tab));
+    render(true);
+  });
+
+  // ---------- add-entry form ----------
+  function formEvent() { return s.tournament.events.find(e => e.id === $('f-ev').value); }
+  function buildForm(keep) {
+    const t = s.tournament;
+    const cur = $('f-ev').value;
+    $('f-ev').replaceChildren(...t.events.map(e => h('option', { value: e.id, selected: e.id === cur }, e.name + (e.size > 1 ? ' (' + e.size + ' bowlers)' : ''))));
+    if (!keep || cur !== $('f-ev').value) onEventChange();
+  }
+  function onEventChange(prefill) {
+    const ev = formEvent();
+    if (!ev) { $('f-bowlers').replaceChildren(h('p', { class: 'tm-note' }, 'Add events on the Setup tab first.')); return; }
+    $('f-team-wrap').style.display = ev.size > 1 ? '' : 'none';
+    $('f-bowlers').replaceChildren(...Array.from({ length: ev.size }, (_, i) => bowlerBox(i, prefill && prefill.members && prefill.members[i])));
+    const sqs = s.tournament.squads.filter(q => (q.events || []).includes(ev.id));
+    $('f-squad').replaceChildren(...(sqs.length === 1 ? [] : [h('option', { value: '' }, sqs.length ? 'Pick a squad…' : 'No squad yet')]),
+      ...sqs.map(q => h('option', { value: q.id }, q.label)));
+    fee();
+  }
+  function bowlerBox(i, pre) {
+    pre = pre || {};
+    const msg = h('div', { class: 'bd-mini' });
+    const usbc = h('input', { placeholder: 'USBC # (1234-56789)', 'data-k': 'usbc', value: pre.usbc || '' });
+    const name = h('input', { placeholder: 'First Last', 'data-k': 'name', value: pre.name || '' });
+    const avg = h('input', { type: 'number', min: 0, max: 300, placeholder: 'Avg', 'data-k': 'avg', value: pre.avg || '' });
+    const look = h('button', { type: 'button', class: 'bd-btn small', onclick: () => lookup(usbc, name, avg, msg) }, 'Look up');
+    return h('div', { class: 'bd-bowler' }, h('div', { class: 'bd-bowler-h' }, 'Bowler ' + (i + 1)),
+      h('div', { class: 'bd-row three' }, usbc, avg, look), h('div', { class: 'bd-row', style: 'grid-template-columns:1fr' }, name), msg);
+  }
+  // Looks the bowler up in every tournament already in the system (by USBC #, else by name).
+  async function lookup(usbc, name, avg, msg) {
+    const u = usbc.value.trim(), n = name.value.trim();
+    if (!u && n.length < 3) { msg.className = 'bd-mini warn'; msg.textContent = 'Type a USBC # or at least part of a name.'; return; }
+    msg.className = 'bd-mini'; msg.textContent = 'Looking…';
+    try {
+      const r = await fetch('../bowler?' + (u ? 'usbc=' + encodeURIComponent(u) : 'name=' + encodeURIComponent(n)));
+      const d = await r.json();
+      if (!d.hits || !d.hits.length) { msg.className = 'bd-mini warn'; msg.textContent = 'Not in any tournament here yet. Type the name and average from bowl.com or the entry form.'; return; }
+      const hit = d.hits[0];
+      if (u || d.hits.length === 1) {
+        name.value = hit.name; if (!usbc.value) usbc.value = hit.usbc || ''; if (!avg.value && hit.avg != null) avg.value = hit.avg;
+        msg.className = 'bd-mini ok'; msg.textContent = 'Found in ' + hit.tournament + ' (avg ' + (hit.avg ?? '?') + '). Check the average is the one this tournament uses.';
+      } else {
+        msg.className = 'bd-mini'; msg.replaceChildren('Pick: ', ...d.hits.slice(0, 6).map(x => h('button', { type: 'button', class: 'bd-btn small', style: 'margin:0.1rem',
+          onclick: () => { name.value = x.name; usbc.value = x.usbc || ''; avg.value = x.avg ?? ''; msg.className = 'bd-mini ok'; msg.textContent = 'From ' + x.tournament + '.'; } },
+          x.name + (x.usbc ? ' · ' + x.usbc : '') + ' · ' + (x.avg ?? '?'))));
+      }
+    } catch (e) { msg.className = 'bd-mini warn'; msg.textContent = 'Lookup failed.'; }
+  }
+  function fee() {
+    const ev = formEvent(); if (!ev) return;
+    const f = ev.fee || 0;
+    const total = ev.feePer === 'entry' ? f : f * ev.size;
+    $('f-fee').textContent = f ? 'Fee: ' + money(total) + (ev.feePer === 'entry' ? ' per entry' : ' (' + ev.size + ' × ' + money(f) + ')') : '';
+  }
+  $('f-ev').addEventListener('change', () => onEventChange());
+  $('bd-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const ev = formEvent(); if (!ev) return;
+    const msg = $('f-msg');
+    const members = [...$('f-bowlers').children].map(b => ({ usbc: b.querySelector('[data-k=usbc]').value.trim(),
+      name: b.querySelector('[data-k=name]').value.trim(), avg: b.querySelector('[data-k=avg]').value.trim(), ae: $('f-ae').checked }));
+    const d = await op({ op: 'entry.add', ev: ev.id, squad: $('f-squad').value, lane: $('f-lane').value, name: $('f-team').value,
+      members, paid: $('f-paid').checked, method: $('f-method').value, note: $('f-note').value, formAt: $('bd-form').dataset.formAt || undefined });
+    if (!d) { msg.className = 'bd-mini warn'; msg.textContent = 'Not added. See the message at the bottom.'; return; }
+    msg.className = 'bd-mini ok';
+    msg.textContent = 'Added. ' + active().filter(x => x.ev === ev.id).length + ' ' + ev.name + ' entries now.';
+    $('bd-form').reset(); delete $('bd-form').dataset.formAt; buildForm(); onEventChange();
+  });
+
+  // ---------- entries list ----------
+  function entryRow(e) {
+    const t = s.tournament;
+    const paid = h('input', { type: 'checkbox', checked: e.paid, 'aria-label': 'Paid', onchange: ev => op({ op: 'entry.update', id: e.id, set: { paid: ev.target.checked } }, ev.target.checked ? 'Marked paid' : 'Marked unpaid') });
+    const edit = h('details', { class: 'bd-edit', open: ui.openEdit.has(e.id), ontoggle: ev => { ev.target.open ? ui.openEdit.add(e.id) : ui.openEdit.delete(e.id); } }, h('summary', null, 'Edit'),
+      ...e.members.map((m, i) => {
+        const b = TM.bowler(s, m);
+        const nm = h('input', { value: b.name, 'aria-label': 'Name' }), us = h('input', { value: b.usbc || '', placeholder: 'USBC #', 'aria-label': 'USBC #' });
+        const own = e.avg && e.avg[m] != null;
+        const av = h('input', { type: 'number', value: TM.avgIn(s, e, m) ?? '', placeholder: 'avg', 'aria-label': 'Average', title: own ? 'Average for this entry only' : 'Average (all their entries)' });
+        return h('div', { class: 'bd-row' }, nm, us, av, h('button', { type: 'button', class: 'bd-btn small', onclick: async () => {
+          const set = { name: nm.value, usbc: us.value };
+          if (!own) set.avg = av.value;
+          const ok = await op({ op: 'bowler.update', id: b.id, set }, 'Bowler saved');
+          if (ok && own) op({ op: 'entry.update', id: e.id, set: { avg: { [m]: av.value } } }, 'Saved (average for this entry)');
+        } }, 'Save'),
+          h('button', { type: 'button', class: 'bd-btn small', onclick: () => replace(e, i) }, 'Replace…'));
+      }),
+      h('div', { class: 'bd-row' },
+        h('select', { 'aria-label': 'Squad', onchange: ev => op({ op: 'entry.update', id: e.id, set: { squad: ev.target.value } }, 'Squad changed') },
+          h('option', { value: '' }, 'No squad'), ...t.squads.filter(q => (q.events || []).includes(e.ev)).map(q => h('option', { value: q.id, selected: q.id === e.squad }, q.label))),
+        h('select', { 'aria-label': 'Event', onchange: ev => op({ op: 'entry.update', id: e.id, set: { ev: ev.target.value } }, 'Moved') },
+          ...t.events.filter(x => x.size === e.members.length).map(x => h('option', { value: x.id, selected: x.id === e.ev }, x.name)))),
+      h('div', { class: 'bd-row' },
+        h('input', { value: e.name || '', placeholder: 'Team name', 'aria-label': 'Team name', onchange: ev => op({ op: 'entry.update', id: e.id, set: { name: ev.target.value } }, 'Saved') }),
+        h('select', { 'aria-label': 'Paid by', onchange: ev => op({ op: 'entry.update', id: e.id, set: { method: ev.target.value } }, 'Saved') },
+          ...['', 'Cash', 'Check', 'Card', 'PayPal/Venmo'].map(x => h('option', { value: x, selected: x === (e.method || '') }, x || 'Paid by…')))),
+      h('div', { class: 'bd-row', style: 'grid-template-columns:1fr' },
+        h('input', { value: e.note || '', placeholder: 'Board note', 'aria-label': 'Note', onchange: ev => op({ op: 'entry.update', id: e.id, set: { note: ev.target.value } }, 'Note saved') })),
+      e.contact && (e.contact.name || e.contact.email) ? h('div', { class: 'bd-mini' }, 'Contact: ' + [e.contact.name, e.contact.email, e.contact.phone].filter(Boolean).join(' · ')) : null);
+    return h('tr', { class: e.withdrawn ? 'bd-withdrawn' : '' },
+      h('td', null, h('strong', null, TM.entryName(s, e)), h('span', { class: 'tm-mem' }, e.members.map(m => {
+        const b = TM.bowler(s, m), a = TM.avgIn(s, e, m); return b.name.split(' ')[0] + ': ' + (b.usbc || 'no USBC #') + ' · ' + (a == null ? 'avg ?' : 'avg ' + a + (a !== b.avg ? ' (this entry)' : '')) + (b.ae ? ' · A/E' : '');
+      }).join(' / ')), e.note ? h('span', { class: 'tm-mem' }, '📝 ' + e.note) : null, e.withdrawn ? null : edit),
+      h('td', null, evName(e.ev)),
+      h('td', { class: 'hide-sm' }, (e.squad ? TM.squad(s, e.squad).label : h('span', { class: 'badge badge-red' }, 'no squad')), e.lane ? ' · L' + e.lane : ''),
+      h('td', null, h('span', { class: 'badge ' + (SRC[e.src] || SRC.board)[1] }, (SRC[e.src] || SRC.board)[0])),
+      h('td', null, e.withdrawn ? '' : paid, e.paid && e.method ? h('span', { class: 'tm-mem' }, e.method) : null),
+      h('td', null, h('button', { type: 'button', class: 'bd-btn small', onclick: () => {
+        if (!e.withdrawn && !confirm('Withdraw ' + TM.entryName(s, e) + ' from ' + evName(e.ev) + '? It drops off the standings (you can undo this).')) return;
+        op({ op: 'entry.withdraw', id: e.id, undo: !!e.withdrawn }, e.withdrawn ? 'Entry put back' : 'Entry withdrawn');
+      } }, e.withdrawn ? 'Undo withdraw' : 'Withdraw')));
+  }
+  function replace(e, i) {
+    const old = TM.bowler(s, e.members[i]);
+    const name = prompt('Replace ' + old.name + ' in this entry. New bowler\'s name (First Last):');
+    if (!name) return;
+    const usbc = prompt('USBC # for ' + name + ' (leave blank if unknown):') || '';
+    const avg = prompt('Entering average for ' + name + ':') || '';
+    op({ op: 'entry.replace', id: e.id, index: i, member: { name, usbc, avg } }, old.name + ' replaced by ' + name);
+  }
+  function renderEntries() {
+    const opts = [['all', 'All']].concat(s.tournament.events.map(e => [e.id, e.name]));
+    $('e-filter').replaceChildren(...opts.map(([id, n]) => h('button', { type: 'button', 'aria-pressed': String(ui.filter === id),
+      onclick: () => { ui.filter = id; renderEntries(); } }, n)));
+    const q = ui.q.toLowerCase();
+    const list = s.entries.filter(e => (ui.gone || !e.withdrawn) && (ui.filter === 'all' || e.ev === ui.filter) && (!ui.unpaid || !e.paid) &&
+      (!q || TM.entryName(s, e).toLowerCase().includes(q) || (e.name || '').toLowerCase().includes(q) || e.members.some(m => (TM.bowler(s, m).usbc || '').includes(q))));
+    const act = active();
+    const owed = act.reduce((a, e) => a + TM.feeFor(s, e), 0);
+    const paid = act.filter(e => e.paid).reduce((a, e) => a + TM.feeFor(s, e), 0);
+    const bowlers = new Set(act.flatMap(e => e.members)).size;
+    $('e-totals').replaceChildren(
+      h('span', null, h('b', null, act.length), ' entries'), h('span', null, h('b', null, bowlers), ' bowlers'),
+      h('span', null, h('b', null, act.filter(e => !e.paid).length), ' unpaid'),
+      owed ? h('span', null, 'Fees ', h('b', null, money(paid)), ' of ' + money(owed) + ' paid') : null,
+      ...s.tournament.events.map(ev => h('span', null, ev.name + ' ', h('b', null, act.filter(e => e.ev === ev.id).length))));
+    $('e-body').replaceChildren(...list.slice().reverse().map(entryRow));
+    if (!list.length) $('e-body').replaceChildren(h('tr', null, h('td', { colspan: 6 }, s.entries.length ? 'No entries match.' : 'No entries yet.')));
+  }
+  $('e-search').addEventListener('input', e => { ui.q = e.target.value.trim(); renderEntries(); });
+  $('e-unpaid').addEventListener('change', e => { ui.unpaid = e.target.checked; renderEntries(); });
+  $('e-gone').addEventListener('change', e => { ui.gone = e.target.checked; renderEntries(); });
+
+  // ---------- online-form inbox ----------
+  function renderInbox() {
+    const items = (s.inbox || []).slice().reverse();
+    const holds = items.filter(i => i.status === 'hold');
+    $('inbox-count').textContent = holds.length || '';
+    if (ui.tab !== 'inbox') return;
+    const t = s.tournament;
+    $('i-help').textContent = t.form ? 'Entries sent on the site\'s "' + ((forms[t.form] || {}).name || t.form) + '" online form' + (t.formSince ? ' since ' + t.formSince : '') +
+      '. Most go straight in as unpaid entries. One that needs a person (no average, a squad the form doesn\'t say, a rule the board hasn\'t set) waits here: add it with "Fill the add form", or set the rule and "Try again".' :
+      'No online form is linked to this tournament (Setup → Online entry form).';
+    if (!items.length) { $('i-list').replaceChildren(h('p', { class: 'tm-note' }, 'Nothing from the online form yet.')); return; }
+    const raw = v => Object.entries(v || {}).filter(([, x]) => x).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + x).join(' · ');
+    $('i-list').replaceChildren(...items.map(i => h('div', { class: 'bd-inbox' + (i.status === 'hold' ? ' hold' : '') },
+      h('div', null, h('strong', null, i.who || 'Entry'), ' · sent ' + new Date(i.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' · ',
+        i.status === 'added' ? h('span', { class: 'badge badge-green' }, 'Added') : i.status === 'dupe' ? h('span', { class: 'badge badge-blue' }, 'Already entered by hand') :
+          i.status === 'dismissed' ? h('span', { class: 'badge badge-gold' }, 'Dismissed') : h('span', { class: 'badge badge-red' }, 'Waiting: ' + i.reason)),
+      i.entries && i.entries.length ? h('div', { class: 'bd-mini' }, i.entries.map(id => { const e = s.entries.find(x => x.id === id); return e ? evName(e.ev) + ': ' + TM.entryName(s, e) + (e.withdrawn ? ' (withdrawn)' : '') : ''; }).join(' · ')) : null,
+      h('div', { class: 'bd-raw' }, raw(i.values)),
+      i.status === 'hold' || i.status === 'dismissed' ? h('div', { class: 'bd-actions' },
+        i.status === 'hold' ? h('button', { type: 'button', class: 'bd-btn small primary', onclick: () => prefill(i) }, 'Fill the add form') : null,
+        i.status === 'hold' ? h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'inbox.retry', at: i.at }, 'Tried again') }, 'Try again') : null,
+        h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'inbox.dismiss', at: i.at, undo: i.status === 'dismissed' }, 'Saved') },
+          i.status === 'dismissed' ? 'Undo dismiss' : 'Dismiss (entered another way)')) : null)));
+  }
+  // Copy what the form says into the add-entry form, so a person can finish the entry.
+  function prefill(i) {
+    const v = i.values || {};
+    const names = Object.keys(v).filter(k => /_name$/.test(k) && k !== 'contact_name' && k !== 'team_name' && v[k]);
+    const base = k => k.replace(/_name$/, '');
+    const pick = (b, ...ks) => ks.map(k => v[b + '_' + k]).find(x => x) || '';
+    let members = names.map(k => ({ name: v[k], usbc: pick(base(k), 'id', 'usbc'), avg: pick(base(k), 'avg', 'prev_avg', 'cur_avg', 'jan_avg') }));
+    if (!members.length && v.contact_name) members = [{ name: v.contact_name, usbc: v.usbc_number || '', avg: v.average || '' }];
+    document.querySelector('[data-tab=entries]').click();
+    const ev = s.tournament.events.find(e => e.size === members.length) || formEvent();
+    if (ev) $('f-ev').value = ev.id;
+    onEventChange({ members });
+    $('f-team').value = v.team_name || '';
+    $('f-note').value = 'Online form ' + new Date(i.at).toLocaleDateString() + (v.contact_name ? ', from ' + v.contact_name : '') + (v.contact_phone ? ' ' + v.contact_phone : '');
+    $('bd-form').dataset.formAt = i.at;
+    $('f-msg').className = 'bd-mini warn'; $('f-msg').textContent = 'Filled from the online form (' + i.reason + '). Check the event, squad and averages, then Add.';
+    $('bd-form').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ---------- squads, lanes, check-in ----------
+  function squadOptions(sel, cur) {
+    sel.replaceChildren(...s.tournament.squads.map(q => h('option', { value: q.id, selected: q.id === cur }, q.label + ' — ' + TM.squadState(s, q.id))),
+      ...(s.entries.some(e => !e.squad && !e.withdrawn) ? [h('option', { value: '', selected: cur === '' }, 'No squad')] : []));
+  }
+  function renderLanes() {
+    if (!ui.lsquad && s.tournament.squads.length) ui.lsquad = s.tournament.squads[0].id;
+    squadOptions($('l-squad'), ui.lsquad);
+    const ck = s.checkin || {};
+    const q = ui.lq.toLowerCase();
+    const list = active().filter(e => e.squad === ui.lsquad && (!q || TM.entryName(s, e).toLowerCase().includes(q)))
+      .sort((a, b) => (parseInt(a.lane, 10) || 999) - (parseInt(b.lane, 10) || 999) || a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b)));
+    const inSquad = active().filter(e => e.squad === ui.lsquad);
+    const people = [...new Set(inSquad.flatMap(e => e.members))];
+    $('l-totals').replaceChildren(h('span', null, h('b', null, inSquad.length), ' entries'),
+      h('span', null, h('b', null, people.filter(p => ck[p]).length), ' of ' + people.length + ' bowlers checked in'),
+      h('span', null, h('b', null, inSquad.filter(e => !e.paid).length), ' unpaid'),
+      h('span', null, h('b', null, inSquad.filter(e => !e.lane).length), ' without a lane'));
+    $('l-body').replaceChildren(...list.map(e => h('tr', null,
+      h('td', null, h('input', { class: 'bd-lane-input', value: e.lane || '', maxlength: 8, 'aria-label': 'Lane', onchange: ev => op({ op: 'entry.update', id: e.id, set: { lane: ev.target.value } }, 'Lane saved') })),
+      h('td', null, h('strong', null, TM.entryName(s, e))), h('td', null, evName(e.ev)),
+      h('td', null, ...e.members.map(m => h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: !!ck[m],
+        onchange: ev => op({ op: 'checkin', bowler: m, in: ev.target.checked }, ev.target.checked ? 'Checked in' : 'Check-in removed') }), TM.bowler(s, m).name))),
+      h('td', null, h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: e.paid, onchange: ev => op({ op: 'entry.update', id: e.id, set: { paid: ev.target.checked } }, ev.target.checked ? 'Marked paid' : 'Marked unpaid') }),
+        e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e))))))));
+    if (!list.length) $('l-body').replaceChildren(h('tr', null, h('td', { colspan: 5 }, 'No entries in this squad.')));
+  }
+  $('l-squad').addEventListener('change', e => { ui.lsquad = e.target.value; renderLanes(); });
+  $('l-search').addEventListener('input', e => { ui.lq = e.target.value.trim(); renderLanes(); });
+  $('l-auto').addEventListener('click', async () => {
+    const sq = TM.squad(s, ui.lsquad);
+    const first = parseInt(prompt('Start at lane number:', '1'), 10);
+    if (!first) return;
+    const evs = sq.events || [];
+    const lead = evs.map(id => TM.evOf(s, id)).sort((a, b) => b.size - a.size)[0];
+    if (!lead) return;
+    const list = active().filter(e => e.squad === ui.lsquad && e.ev === lead.id);
+    const taken = new Set(list.map(e => e.lane).filter(Boolean));
+    let lane = first, n = 0;
+    const perLane = lead.size >= 3 ? 1 : 2;
+    for (const e of list.filter(e => !e.lane)) {
+      while (taken.has(String(lane))) lane++;
+      await op({ op: 'entry.update', id: e.id, set: { lane: String(lane) } });
+      if (++n % perLane === 0) lane++;
+    }
+    // other events in the squad follow the lane of an entry that shares a bowler
+    for (const e of active().filter(e => e.squad === ui.lsquad && e.ev !== lead.id && !e.lane)) {
+      const m = list.find(x => x.lane && e.members.some(b => x.members.includes(b)));
+      if (m) await op({ op: 'entry.update', id: e.id, set: { lane: m.lane } });
+    }
+    toast('Lanes assigned');
+  });
+  $('l-print').addEventListener('click', () => window.print());
+
+  // ---------- scores ----------
+  function renderScores() {
+    const t = s.tournament;
+    if (!ui.squad && t.squads.length) ui.squad = (t.squads.find(q => TM.squadState(s, q.id) === 'live') || t.squads[0]).id;
+    squadOptions($('s-squad'), ui.squad);
+    const sq = TM.squad(s, ui.squad);
+    const evs = ui.squad ? (sq.events || []) : t.events.map(e => e.id);
+    if (!evs.includes(ui.sev)) ui.sev = evs[0];
+    $('s-ev').replaceChildren(...evs.map(id => h('button', { type: 'button', 'aria-pressed': String(id === ui.sev), onclick: () => { ui.sev = id; renderScores(); } }, evName(id))));
+    const fin = !!s.final[ui.squad];
+    $('s-final').textContent = fin ? 'Reopen squad' : 'Mark squad final';
+    $('s-final').disabled = !ui.squad;
+    const entries = active().filter(e => e.squad === ui.squad && e.ev === ui.sev);
+    const lanes = new Map();
+    entries.forEach(e => { const k = e.lane || '?'; if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(e); });
+    const order = [...lanes.keys()].sort((a, b) => (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999));
+    $('s-lanes').replaceChildren(...order.map(k => h('div', { class: 'bd-lane' },
+      h('div', { class: 'bd-lane-h' }, h('span', null, k === '?' ? 'Lane not recorded' : 'Lane ' + k), h('span', null, lanes.get(k).length + ' entr' + (lanes.get(k).length === 1 ? 'y' : 'ies'))),
+      ...lanes.get(k).sort((a, b) => TM.entryName(s, a).localeCompare(TM.entryName(s, b))).map(e => scoreEntry(e, fin)))));
+    if (!entries.length) $('s-lanes').replaceChildren(h('p', { class: 'tm-note' }, 'No entries in this squad for this event.'));
+  }
+  function scoreGrid(n) { return 'grid-template-columns: 1fr repeat(' + n + ', 3.3rem) 3.6rem'; }
+  function scoreEntry(e, fin) {
+    const line = TM.entryLine(s, e);
+    const n = TM.nGames(s, e.ev);
+    const gi = Array.from({ length: n }, (_, i) => i);
+    const wrap = h('div', { class: 'bd-entry' }, e.members.length > 1 ? h('div', { class: 'bd-entry-name' }, TM.entryName(s, e)) : null,
+      h('div', { class: 'bd-score hd', style: scoreGrid(n) }, h('span'), ...gi.map(i => h('span', null, 'G' + (i + 1))), h('span', null, 'Total')));
+    const input = (val, label, member, i) => h('input', { inputmode: 'numeric', value: val == null ? '' : val, disabled: fin, 'aria-label': label,
+      onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } },
+      onchange: ev => setScore(e, member, i, ev.target) });
+    if (line.pair) {
+      wrap.append(h('div', { class: 'bd-score', style: scoreGrid(n) }, h('span', { class: 'nm' }, 'Totals', h('small', null, 'hdcp ' + line.hcGame + '/game')),
+        ...gi.map(i => input(line.games[i], 'Total game ' + (i + 1), TM.PAIR, i)), h('span', { class: 't' }, line.started ? line.total : '–')));
+      return wrap;
+    }
+    line.members.forEach(m => {
+      wrap.append(h('div', { class: 'bd-score', style: scoreGrid(n) }, h('span', { class: 'nm' }, m.b.name, h('small', null, (m.b.avg == null ? 'no avg' : 'avg ' + m.b.avg) + (m.h != null ? ' · hdcp ' + m.h : ''))),
+        ...gi.map(i => input(m.gs[i], m.b.name + ' game ' + (i + 1), m.b.id, i)), h('span', { class: 't' }, m.n ? m.scratch : '–')));
+    });
+    if (e.members.length > 1) wrap.append(h('div', { class: 'bd-mini' }, 'Scratch ' + line.scratch + (line.hcGame ? ' + hdcp ' + line.hdcp + ' = ' + line.total : ''),
+      fin ? null : h('button', { type: 'button', class: 'bd-btn small', style: 'margin-left:0.5rem', onclick: () => {
+        if (confirm('Switch this entry to totals only (one score per game for the whole ' + (e.members.length === 2 ? 'pair' : 'team') + ')? Use this when the house only reports totals.'))
+          op({ op: 'score', entry: e.id, member: TM.PAIR, game: 0, value: line.games[0] ?? 0 }, 'Totals only');
+      } }, 'Totals only')));
+    return wrap;
+  }
+  async function setScore(e, member, i, input) {
+    const raw = input.value.trim();
+    input.classList.remove('bad', 'saved');
+    const d = await op({ op: 'score', entry: e.id, member, game: i, value: raw === '' ? null : Number(raw) }, raw === '' ? 'Score cleared' : 'G' + (i + 1) + ': ' + raw + ' saved');
+    if (!d) input.classList.add('bad');
+  }
+  $('s-squad').addEventListener('change', e => { ui.squad = e.target.value; renderScores(); });
+  $('s-final').addEventListener('click', () => {
+    const fin = !s.final[ui.squad];
+    if (fin && !confirm('Mark ' + TM.squad(s, ui.squad).label + ' final? Its scores lock (you can reopen it).')) return;
+    op({ op: 'squad.final', id: ui.squad, final: fin }, fin ? 'Squad final; scores locked' : 'Squad reopened');
+  });
+
+  // ---------- setup ----------
+  const T = { 'c-name': 'name', 'c-center': 'center', 'c-dates': 'dates', 'c-start': 'start', 'c-season': 'season', 'c-status': 'status',
+    'c-award': 'award', 'c-ties': 'tieRule', 'c-pubnote': 'publicNote', 'c-notes': 'notes', 'c-ratio': 'prizeRatio', 'c-aeratio': 'aeRatio',
+    'c-form': 'form', 'c-since': 'formSince' };
+  const CB = { 'c-public': 'public', 'c-roster': 'showRoster', 'c-ae': 'allEvents' };
+  const HC = { 'c-base': 'base', 'c-pct': 'pct', 'c-max': 'max', 'c-maxscore': 'maxScore', 'c-negpct': 'negPct', 'c-min': 'min', 'c-mode': 'mode' };
+  function renderSettings() {
+    const t = s.tournament;
+    for (const id in T) if (document.activeElement !== $(id)) $(id).value = t[id === 'c-since' ? 'formSince' : T[id]] ?? '';
+    for (const id in CB) $(id).checked = !!t[CB[id]];
+    for (const id in HC) $(id).value = (t.hdcp || {})[HC[id]] ?? '';
+    $('c-events').replaceChildren(...t.events.map(e => h('tr', null, h('td', null, h('strong', null, e.name)), h('td', null, e.size), h('td', null, e.games),
+      h('td', null, e.fee ? money(e.fee) + '/' + (e.feePer === 'entry' ? 'entry' : 'bowler') : '–'), h('td', null, e.div === 'scratch' ? 'Scratch' : 'Handicap'),
+      h('td', null, e.prizeRatio ? '1 in ' + e.prizeRatio : '–'),
+      h('td', null, h('button', { type: 'button', class: 'bd-btn small', onclick: () => editEvent(e) }, 'Edit'), ' ',
+        h('button', { type: 'button', class: 'bd-btn small', onclick: () => confirm('Remove ' + e.name + '?') && op({ op: 'event.remove', id: e.id }, 'Event removed') }, 'Remove')))));
+    $('c-squads').replaceChildren(...t.squads.map(q => h('tr', null, h('td', null, q.label),
+      h('td', null, (q.events || []).map(evName).join(' + ') || h('span', { class: 'badge badge-red' }, 'no events')), h('td', null, TM.squadState(s, q.id)),
+      h('td', null, h('button', { type: 'button', class: 'bd-btn small', onclick: () => editSquad(q) }, 'Edit'), ' ',
+        h('button', { type: 'button', class: 'bd-btn small', onclick: () => confirm('Remove ' + q.label + '?') && op({ op: 'squad.remove', id: q.id }, 'Squad removed') }, 'Remove')))));
+    if (!$('cs-id').value) squadEventBoxes([]);
+    // online form
+    const sel = $('c-form');
+    sel.replaceChildren(h('option', { value: '' }, 'None'), ...Object.entries(forms).map(([k, f]) => h('option', { value: k, selected: k === t.form }, f.name)));
+    const keys = (forms[t.form] || {}).keys || [];
+    $('c-map').replaceChildren(...keys.map(k => h('tr', null, h('td', null, k.label),
+      h('td', null, h('select', { onchange: ev => op({ op: 'settings', set: { formMap: Object.assign({}, t.formMap, { [k.key]: ev.target.value }) } }, 'Saved') },
+        h('option', { value: '' }, '— not taken here (hold) —'), ...t.events.map(e => h('option', { value: e.id, selected: (t.formMap || {})[k.key] === e.id }, e.name)))))));
+    if (!keys.length) $('c-map').replaceChildren(h('tr', null, h('td', { colspan: 2 }, t.form ? 'This form has no automatic mapping; its entries wait on the Online forms tab.' : 'Pick a form above.')));
+  }
+  for (const id in T) $(id).addEventListener('change', e => op({ op: 'settings', set: { [T[id]]: e.target.value } }, 'Saved'));
+  for (const id in CB) $(id).addEventListener('change', e => op({ op: 'settings', set: { [CB[id]]: e.target.checked } }, 'Saved'));
+  for (const id in HC) $(id).addEventListener('change', () => op({ op: 'settings', set: { hdcp: { base: $('c-base').value, pct: $('c-pct').value, max: $('c-max').value, maxScore: $('c-maxscore').value, negPct: $('c-negpct').value, min: $('c-min').value, mode: $('c-mode').value } } }, 'Rules saved; standings re-figured'));
+  function editEvent(e) {
+    $('ce-id').value = e.id; $('ce-name').value = e.name; $('ce-size').value = e.size; $('ce-games').value = e.games; $('ce-fee').value = e.fee || 0;
+    $('ce-feeper').value = e.feePer || 'bowler'; $('ce-div').value = e.div || 'hdcp'; $('ce-ratio').value = e.prizeRatio || '';
+    $('ce-save').textContent = 'Save event'; $('ce-cancel').hidden = false; $('ce-name').focus();
+  }
+  function resetEv() { $('c-evform').reset(); $('ce-id').value = ''; $('ce-save').textContent = 'Add event'; $('ce-cancel').hidden = true; }
+  $('ce-cancel').addEventListener('click', resetEv);
+  $('c-evform').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const d = await op({ op: 'event.save', event: { id: $('ce-id').value || undefined, name: $('ce-name').value, size: $('ce-size').value, games: $('ce-games').value,
+      fee: $('ce-fee').value, feePer: $('ce-feeper').value, div: $('ce-div').value, prizeRatio: $('ce-ratio').value } }, 'Event saved');
+    if (d) { resetEv(); buildForm(); }
+  });
+  function squadEventBoxes(cur) {
+    $('cs-events').replaceChildren(h('span', { class: 'bd-mini' }, 'Events bowled in this squad'),
+      ...s.tournament.events.map(e => h('label', { class: 'bd-check' }, h('input', { type: 'checkbox', value: e.id, checked: cur.includes(e.id) }), e.name)));
+  }
+  function editSquad(q) {
+    $('cs-id').value = q.id; $('cs-label').value = q.label; squadEventBoxes(q.events || []);
+    $('cs-save').textContent = 'Save squad'; $('cs-cancel').hidden = false; $('cs-label').focus();
+  }
+  function resetSq() { $('c-sqform').reset(); $('cs-id').value = ''; squadEventBoxes([]); $('cs-save').textContent = 'Add squad'; $('cs-cancel').hidden = true; }
+  $('cs-cancel').addEventListener('click', resetSq);
+  $('c-sqform').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const events = [...$('cs-events').querySelectorAll('input:checked')].map(x => x.value);
+    const d = await op({ op: 'squad.save', squad: { id: $('cs-id').value || undefined, label: $('cs-label').value, events } }, 'Squad saved');
+    if (d) resetSq();
+  });
+
+  // ---------- log ----------
+  async function renderLog() {
+    const d = await fetch('log').then(r => r.json()).catch(() => ({ log: [] }));
+    const desc = l => {
+      const x = Object.assign({}, l); delete x.at; delete x.who; delete x.op;
+      return l.op + ' ' + JSON.stringify(x).slice(0, 400);
+    };
+    $('g-body').replaceChildren(...d.log.map(l => h('tr', null, h('td', null, new Date(l.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'medium' })),
+      h('td', null, l.who), h('td', null, desc(l)))));
+  }
+
+  // ---------- header + poll ----------
+  function header() {
+    const t = s.tournament;
+    document.title = t.name + ' — Board Desk';
+    $('bd-name').textContent = t.name;
+    $('bd-sub').textContent = [t.dates, t.center, t.tb ? 'imported from TournamentBowl #' + t.tb.id : ''].filter(Boolean).join(' · ');
+    $('bd-public').href = '/t/' + slug;
+    $('bd-public').parentElement.hidden = !t.public;
+    $('bd-status').replaceChildren(h('span', { class: 'bd-pill ' + t.status }, { draft: 'Draft', open: 'Open for entries', live: 'Bowling now', final: 'Final' }[t.status] || t.status),
+      ' ', t.public ? h('span', { class: 'bd-pill open' }, 'Public') : h('span', { class: 'bd-pill' }, 'Not public'));
+    $('bd-updated').textContent = 'Saved ' + new Date(s.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  }
+  function render(tabChange) {
+    if (!s) return;
+    header(); renderInbox();
+    const busy = id => document.activeElement && document.activeElement.closest && document.activeElement.closest(id) && document.activeElement.matches('input:not([type=checkbox]),select');
+    if (ui.tab === 'entries') { if (!busy('#bd-form')) buildForm(true); if (!busy('#e-body')) renderEntries(); }
+    if (ui.tab === 'lanes' && !busy('#l-body')) renderLanes();
+    if (ui.tab === 'scores' && (tabChange || !busy('#s-lanes'))) renderScores();
+    if (ui.tab === 'settings' && (tabChange || !busy('#p-settings'))) renderSettings();
+    if (ui.tab === 'log' && tabChange) renderLog();
+  }
+  let timer;
+  async function poll() {
+    clearTimeout(timer);
+    try {
+      const r = await fetch('state' + (s ? '?since=' + s.rev : ''), { cache: 'no-store' });
+      if (r.ok) { const d = await r.json(); if (d.tournament) { const first = !s; s = d; first ? (buildForm(), render(true)) : render(); } }
+      else if (r.status === 401 || r.status === 403 || r.status === 404) toast('Signed out? Reload the page.', true);
+    } catch (e) { /* try again next tick */ }
+    timer = setTimeout(poll, document.hidden ? 30000 : 4000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  fetch('../forms').then(r => r.json()).then(d => { forms = d.forms || {}; render(); }).catch(() => {});
+  poll();
+})();

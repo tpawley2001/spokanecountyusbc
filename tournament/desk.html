@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Tournaments — Board Desk | Spokane County USBC</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="assets/tm.css">
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="/">🎳 <span>Spokane County</span> USBC</a>
+    <button class="nav-toggle" aria-label="Toggle menu" data-nav-toggle>☰</button>
+    <ul class="nav-links">
+      <li><a href="/t/" target="_blank" rel="noopener">Public results ↗</a></li>
+      <li><a href="/admin.html">Site admin</a></li>
+    </ul>
+  </div>
+</nav>
+<main class="tm-wrap">
+  <div class="tm-head"><div><h1>Tournaments — Board Desk</h1><div class="tm-sub" id="d-who"></div></div></div>
+  <div class="bd-help">Pick a tournament to take entries, check bowlers in, type scores, or change its setup. The guide is on the
+    <a href="/api/t/guide">How to use the tournament system</a> page.</div>
+  <div class="table-wrap">
+    <table class="tm-table bd-list">
+      <thead><tr><th>Tournament</th><th>Dates</th><th>Entries</th><th>Unpaid</th><th>Waiting</th><th>Status</th></tr></thead>
+      <tbody id="d-body"><tr><td colspan="6">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <form class="bd-card" id="d-new" style="margin-top:1.5rem;max-width:640px" autocomplete="off">
+    <h3>New tournament</h3>
+    <label class="bd-field"><span>Name</span><input id="n-name" maxlength="80" placeholder="e.g. 2027 Women's Championships" required></label>
+    <label class="bd-field"><span>Web address <small>(spokanecountyusbc.org/t/…; blank = made from the name)</small></span><input id="n-slug" maxlength="60" placeholder="womens-2027"></label>
+    <label class="bd-field"><span>Copy events, rules and online form from <small>(entries are never copied)</small></span><select id="n-copy"><option value="">Start blank</option></select></label>
+    <button type="submit" class="bd-btn primary">Create</button>
+    <div class="bd-mini" id="n-msg"></div>
+  </form>
+</main>
+<script src="/site.js"></script>
+<script src="assets/desk.js"></script>
+</body>
+</html>

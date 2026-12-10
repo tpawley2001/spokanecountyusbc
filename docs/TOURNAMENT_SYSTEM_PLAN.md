@@ -1,5 +1,27 @@
 # SCUSBC Tournament System — Plan (draft, 2026-11-14)
 
+## Status: LIVE (2026-12-10)
+
+Phases 2-4 are built and every TournamentBowl tournament has been moved in.
+
+- **Code:** `tournament.js` (server module: storage, board operations, online-form intake, public
+  JSON), `tournament/` (core.js scoring math shared by both pages, live.js public page, board.js
+  board desk, desk.js tournament list, tm.css, guide.html = the how-to for the board).
+- **Public:** `/t/` (list), `/t/<slug>` (live standings), `/t/data/<slug>?since=<rev>` (public JSON,
+  no USBC numbers, contacts, payments, notes). Not under `/api/` so Cloudflare Access doesn't gate it.
+- **Board desk:** `/api/t/` behind Cloudflare Access plus the `TOURNAMENT_EMAILS` allowlist (falls back
+  to `CHECKIN_EMAILS`; LAN requests straight to the box are allowed). Guide at `/api/t/guide`.
+- **Storage:** one JSON file per tournament in `tournament-data/` (gitignored) plus an audit log
+  `<slug>.log.jsonl`. Chosen over SQLite: same pattern as the check-in desk, tournaments are small
+  (≤ ~300 entries), one process writes, and a file per tournament is easy to back up and inspect.
+- **Online forms:** each tournament names its form, a start date and an event per kind of entry
+  (`formMap`). New submissions in `entries/<form>.jsonl` become unpaid entries within 2 minutes;
+  anything the rules can't settle waits on the desk's Online forms tab (never guessed). Mappers for
+  every current form (Holiday Smash, Seniors, Women's, BVL, Queens, Kings, Youth, Open).
+- **Import:** `~/tourney-sim/tb_import.py` (local, not in this public repo) turned the saved TB director
+  pages into tournament files; `--merge` adds TB entries that arrive later without touching board changes.
+- Deferred from the plan: house score intake (email / sender program), brackets, card payments.
+
 Goal: run our own tournaments on spokanecountyusbc.org instead of TournamentBowl.
 The board enters entries directly (and online-form entries flow in on their own),
 the board keys in scores on tournament day, and the public sees live standings.

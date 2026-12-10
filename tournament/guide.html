@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>How to use the tournament system | Spokane County USBC</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="assets/tm.css">
+  <style>
+    .guide { max-width: 860px; }
+    .guide h2 { color: var(--navy); margin: 2.2rem 0 0.6rem; font-size: 1.4rem; }
+    .guide h3 { color: var(--navy); margin: 1.4rem 0 0.4rem; font-size: 1.08rem; }
+    .guide p, .guide li { line-height: 1.6; }
+    .guide ol, .guide ul { margin: 0.4rem 0 0.8rem 1.4rem; }
+    .guide li { margin: 0.25rem 0; }
+    .guide .toc { background: var(--light-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1.2rem; }
+    .guide .toc ol { margin-bottom: 0; columns: 2; }
+    .guide .tip { background: #eaf6ee; border: 1px solid #b7e1c4; border-radius: 10px; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
+    .guide .warn { background: #fff8e6; border: 1px solid #f0d58c; border-radius: 10px; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
+    .guide kbd, .guide .ui { font-family: inherit; font-weight: 700; color: var(--navy); background: #eef1f5; border-radius: 5px; padding: 0 0.3rem; white-space: nowrap; }
+    .guide table td, .guide table th { padding: 0.45rem 0.6rem; vertical-align: top; }
+    @media (max-width: 640px) { .guide .toc ol { columns: 1; } }
+  </style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="/">🎳 <span>Spokane County</span> USBC</a>
+    <button class="nav-toggle" aria-label="Toggle menu" data-nav-toggle>☰</button>
+    <ul class="nav-links">
+      <li><a href="./">Board desk</a></li>
+      <li><a href="/t/" target="_blank" rel="noopener">Public results ↗</a></li>
+    </ul>
+  </div>
+</nav>
+<main class="tm-wrap guide">
+  <h1 style="color:var(--navy)">How to use the SCUSBC tournament system</h1>
+  <p class="tm-sub">For the tournament director and the Association Manager. Updated December 2026.</p>
+
+  <p>The association now runs its tournaments on its own website instead of TournamentBowl. It has two parts:</p>
+  <ul>
+    <li><strong>The board desk</strong> at <a href="./">spokanecountyusbc.org/api/t/</a> is private to the people who run tournaments. You take entries,
+      check bowlers in, assign lanes, type scores and set up each tournament there.</li>
+    <li><strong>The public results page</strong> at <a href="/t/" target="_blank" rel="noopener">spokanecountyusbc.org/t/</a> lists every tournament.
+      Each one has its own live standings page, for example <span class="ui">/t/holiday-smash-2026</span>. Bowlers and families can watch
+      scores come in on their phones; the page refreshes itself every few seconds while a squad is bowling.</li>
+  </ul>
+  <p>Every tournament that was on TournamentBowl has been copied in, along with its entries and its scores, back to the 2025 Open and Women's Tournament.</p>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#signin">Signing in</a></li>
+      <li><a href="#list">The tournament list</a></li>
+      <li><a href="#new">Setting up a new tournament</a></li>
+      <li><a href="#entries">Taking entries</a></li>
+      <li><a href="#online">Online entry forms</a></li>
+      <li><a href="#change">Changing or withdrawing an entry</a></li>
+      <li><a href="#money">Payments</a></li>
+      <li><a href="#day">Tournament day: check-in and lanes</a></li>
+      <li><a href="#scores">Entering scores</a></li>
+      <li><a href="#public">What the public sees</a></li>
+      <li><a href="#after">After the tournament</a></li>
+      <li><a href="#rules">How standings are figured</a></li>
+      <li><a href="#log">The change log</a></li>
+      <li><a href="#tb">What came over from TournamentBowl</a></li>
+      <li><a href="#faq">Problems and questions</a></li>
+      <li><a href="#card">Tournament-day cheat sheet</a></li>
+    </ol>
+  </div>
+
+  <h2 id="signin">1. Signing in</h2>
+  <ol>
+    <li>Go to <strong>spokanecountyusbc.org/api/t/</strong> (bookmark it on your phone and computer).</li>
+    <li>A Cloudflare sign-in page asks for your email. Enter the email address the association has on file for you.</li>
+    <li>Cloudflare emails you a 6-digit code. Type it in. You stay signed in for 24 hours on that device.</li>
+  </ol>
+  <p>Only the email addresses on the board desk list can get in. Anyone else gets "Not found". To add a person, ask Tyson.</p>
+  <div class="tip">Several people can use the desk at the same time on different phones, tablets or laptops: one at the check-in table, one typing scores.
+    Each screen picks up the others' changes within a few seconds.</div>
+
+  <h2 id="list">2. The tournament list</h2>
+  <p>The first page lists every tournament, newest first. For each one you see:</p>
+  <ul>
+    <li><strong>Entries</strong> and <strong>Unpaid</strong>: how many entries there are, and how many haven't paid yet.</li>
+    <li><strong>Waiting</strong>: online-form entries that need a person to finish them (see <a href="#online">section 5</a>).</li>
+    <li><strong>Status</strong>: <span class="ui">Draft</span> (being set up), <span class="ui">Open for entries</span>, <span class="ui">Bowling now</span> or <span class="ui">Final</span>.</li>
+  </ul>
+  <p>Click a tournament's name to open its desk. The desk has six tabs: <span class="ui">Entries</span>, <span class="ui">Online forms</span>,
+    <span class="ui">Squads, Lanes &amp; Check-in</span>, <span class="ui">Scores</span>, <span class="ui">Setup</span> and <span class="ui">Change log</span>.</p>
+
+  <h2 id="new">3. Setting up a new tournament</h2>
+  <h3>Create it</h3>
+  <ol>
+    <li>At the bottom of the tournament list, under <span class="ui">New tournament</span>, type the name, e.g. <em>2027 Women's Championships</em>.</li>
+    <li><strong>Web address</strong>: the end of its public link. Leave it blank to make one from the name, or type something short like <em>womens-2027</em>.</li>
+    <li><strong>Copy events, rules and online form from</strong>: pick last year's tournament of the same kind. That copies its events, fees, handicap rules,
+      tie rule and online-form setup, so you only need to change the dates and squads. Entries are never copied.</li>
+    <li>Click <span class="ui">Create</span>. The new tournament opens on its desk as a Draft that is not public yet.</li>
+  </ol>
+  <h3>The Setup tab</h3>
+  <p><strong>Tournament</strong> box:</p>
+  <ul>
+    <li><strong>Name, Bowling center, Dates</strong>: shown at the top of the public page. Write the dates the way you want them shown,
+      e.g. <em>Sunday, March 28, 2027</em>.</li>
+    <li><strong>First day</strong>: the calendar date. It sorts the lists and decides whether the tournament shows as upcoming or past.</li>
+    <li><strong>Status</strong>: move it along as you go: Draft → Open for entries → Bowling now → Final.</li>
+    <li><strong>Prizes paid as</strong>: <em>Cash</em>, or <em>SMART scholarship money</em> for youth tournaments.
+      With SMART, the public page says "earning SMART scholarship money" instead of "in the money". Youth prizes are always SMART money, never cash.</li>
+    <li><strong>Ties</strong>: <em>SCUSBC rule</em> is the default on every SCUSBC tournament. Pick <em>co-champions</em> for the Holiday Smash and
+      <em>roll-off</em> for Queens and Kings (see <a href="#rules">section 12</a>).</li>
+    <li><strong>Show on the public results page</strong>: tick it when you want the tournament listed at /t/. You can leave it off while you set up.</li>
+    <li><strong>Show the entry list to the public before bowling starts</strong>: off by default, so the public sees only "48 entries so far".
+      The standings always show once the first score is typed.</li>
+    <li><strong>All-events standings</strong>: tick it if the tournament has all-events. Bowlers are put in all-events from their entry
+      (the <em>Also enter all-events</em> box).</li>
+    <li><strong>Note shown on the public page</strong>: e.g. "Only youth earn SMART scholarship money." <strong>Board notes</strong> are never shown to the public.</li>
+  </ul>
+  <p><strong>Rules</strong> box (straight from the tournament's rules sheet):</p>
+  <ul>
+    <li><strong>Handicap base</strong> and <strong>Handicap %</strong>: e.g. 90% of 220. Fractions are always dropped. A handicap % of 0 means scratch.</li>
+    <li><strong>Handicap max per game</strong>: 0 means no cap.</li>
+    <li><strong>Max score with handicap</strong>: a game plus handicap never goes over this (TB's "maximum score with handicap", usually 300). 0 means no cap.</li>
+    <li><strong>Negative handicap %</strong> and <strong>Lowest handicap</strong>: only for tournaments that take pins away from bowlers averaging
+      over the base (the 2025 Open did, at 90%). Leave the % at 0 for the usual rule, where a bowler over the base just gets 0.</li>
+    <li><strong>Handicap figured from</strong>: <em>each bowler's average</em> (each bowler gets their own handicap, added up for the team),
+      or <em>the team's combined average</em> (the Holiday Smash rule: 100% of 440 minus the youth's and adult's averages added together).</li>
+    <li><strong>Prize ratio</strong>: 1 in N entries cash, e.g. 4 for 1 in 4. The public page draws the cash line there. All-events has its own ratio.</li>
+  </ul>
+  <p>Changing a rule re-figures every standing at once, even after bowling. Scores never have handicap baked in.</p>
+  <p><strong>Events</strong>: one row per event, e.g. <em>Doubles Div A</em>, <em>Hdcp Singles 180+</em>, <em>Scratch Doubles</em>.
+    For each one set the number of bowlers per entry, games, the fee (per bowler or per entry), handicap or scratch, and a prize ratio if it isn't the
+    tournament's. Divisions are separate events (Div A and Div B each get a row). Click <span class="ui">Edit</span> on a row to change it.
+    An event with entries can't be removed, and its number of bowlers can't change.</p>
+  <p><strong>Squads</strong>: one row per squad, e.g. <em>Sun 12/20 · 10:00 AM</em>. Tick the events bowled in that squad. Entries pick a squad
+    from the ones that bowl their event.</p>
+  <p><strong>Online entry form</strong>: see <a href="#online">section 5</a>.</p>
+  <div class="tip">When setup is done, set Status to <strong>Open for entries</strong> and tick <strong>Show on the public results page</strong>.</div>
+
+  <h2 id="entries">4. Taking entries</h2>
+  <p>On the <span class="ui">Entries</span> tab, the <strong>Add an entry</strong> box is on the left (top on a phone):</p>
+  <ol>
+    <li><strong>Event</strong>: pick it first; the right number of bowler boxes appears.</li>
+    <li><strong>Team name</strong>: for teams, and optional for doubles.</li>
+    <li>For each bowler, type the <strong>USBC #</strong> and click <span class="ui">Look up</span>. If that bowler has bowled in any tournament in the
+      system (all the TournamentBowl history is in it), their name and last average fill in. <strong>Always check the average is the one this
+      tournament's rules call for</strong> (e.g. highest 2025-26 book average) and change it if not. A bowler who isn't found:
+      type the name as <em>First Last</em> and the average from bowl.com or the entry form. You can also look up by part of a name.</li>
+    <li><strong>Squad</strong> (and a <strong>Lane</strong> if you already know it).</li>
+    <li><strong>Also enter all-events</strong>: if the bowlers paid for it.</li>
+    <li><strong>Paid</strong> and how (cash, check, card, PayPal/Venmo), if they've paid. Leave it unticked otherwise.</li>
+    <li><strong>Note</strong>: anything the board should know, e.g. "check #1043" or "will pay at check-in". Never public.</li>
+    <li>Click <span class="ui">Add entry</span>. The fee due shows above the button.</li>
+  </ol>
+  <p>The desk stops you when:</p>
+  <ul>
+    <li>a bowler has no average in a handicap event (a missing average would give a wrong handicap);</li>
+    <li>the same bowlers are already entered in that event (e.g. the Holiday Smash rule that partners bowl together only once);</li>
+    <li>the same bowler is in the entry twice.</li>
+  </ul>
+  <p>The entry list on the right shows every entry, newest first, with each bowler's USBC # and average. Use the event buttons, the search box
+    (name, team or USBC #) and <span class="ui">Unpaid only</span> to narrow it. The totals line counts entries, bowlers, unpaid entries,
+    fees paid against fees due, and entries per event.</p>
+  <p><span class="ui">Download CSV</span> saves every entry (one row per bowler) as a spreadsheet, including contact details and notes.
+    Use it for the lineage report, the prize fund or a mailing list.</p>
+
+  <h2 id="online">5. Online entry forms</h2>
+  <p>The entry forms on the site's Tournaments page (<em>Enter Online</em>) still email the filled-in PDF to the Association Manager, the same as before.
+    They now also go straight into the tournament on the desk.</p>
+  <h3>Linking a form to a tournament</h3>
+  <ol>
+    <li><span class="ui">Setup</span> → <strong>Online entry form</strong> → pick the form, e.g. <em>Holiday Smash</em>.</li>
+    <li><strong>Take entries sent on or after</strong>: the first day to bring in. Older submissions (last year's) are ignored.</li>
+    <li>In the table, choose which event each kind of entry goes in. For example, on the Holiday Smash form
+      <em>team average 350 and up</em> → <em>Doubles Div A</em>, and <em>349 and under</em> → <em>Doubles Div B</em>.</li>
+  </ol>
+  <p>From then on, every submission is checked within two minutes. It goes in as an <strong>unpaid</strong> entry, marked <span class="ui">Online form</span>,
+    with the contact's name, email and phone kept on the entry (click <span class="ui">Edit</span> to see them). The squad comes from the time the
+    bowler picked on the form, when there is more than one squad.</p>
+  <h3>The Online forms tab</h3>
+  <p>Lists every submission and what happened to it. The red number on the tab counts the ones <strong>waiting</strong> for a person. A submission waits
+    instead of being guessed when, for example:</p>
+  <ul>
+    <li>a bowler left the average blank (in a handicap event);</li>
+    <li>they ticked both times (or neither) and there are two squads;</li>
+    <li>a Seniors doubles pair spans the 50-64 and 65+ brackets, or a pair is mixed men and women, and the rule isn't set;</li>
+    <li>the event it needs isn't picked in the Setup table;</li>
+    <li>some of its events were already typed in by hand.</li>
+  </ul>
+  <p>For each waiting one:</p>
+  <ul>
+    <li><span class="ui">Fill the add form</span> copies the names, USBC numbers and averages into the Add-an-entry box. Fix what's missing
+      (pick the squad, type the average) and click <span class="ui">Add entry</span>.</li>
+    <li><span class="ui">Try again</span> after you've changed the setup (e.g. mapped the missing event).</li>
+    <li><span class="ui">Dismiss</span> when you entered it another way, or it was sent twice.</li>
+  </ul>
+  <p>If someone sends an online entry and the board has already typed the same bowlers into the same event, it is marked
+    <em>Already entered by hand</em> and not added twice.</p>
+
+  <h2 id="change">6. Changing or withdrawing an entry</h2>
+  <p>Click <span class="ui">Edit</span> under an entry's name:</p>
+  <ul>
+    <li><strong>A bowler's name, USBC # or average</strong>: change it in their row and click <span class="ui">Save</span>. Name, USBC # and
+      average follow the bowler into all their entries in this tournament. One exception: if a bowler carries a different average in one entry
+      (TournamentBowl allowed that, e.g. a re-rate between the 10 AM and 1 PM Holiday Smash), that entry keeps its own, and the entry list says
+      "(this entry)".</li>
+    <li><strong>Replace…</strong>: swaps a bowler for a substitute (asks for the new name, USBC # and average). Not allowed once that bowler has a score.</li>
+    <li><strong>Squad</strong> and <strong>Event</strong>: move the entry to another squad, or to another event with the same number of bowlers
+      (e.g. Div B → Div A after a re-rate). An entry with scores can't change event.</li>
+    <li><strong>Team name</strong>, <strong>Paid by</strong> and the <strong>Board note</strong>.</li>
+  </ul>
+  <p><span class="ui">Withdraw</span> takes an entry off the standings and out of the counts. Nothing is deleted: tick
+    <span class="ui">Show withdrawn</span> to see it, and <span class="ui">Undo withdraw</span> puts it back.</p>
+
+  <h2 id="money">7. Payments</h2>
+  <ul>
+    <li>Tick <strong>Paid</strong> on the Entries tab or on the check-in screen. Pick how they paid under Edit → <em>Paid by</em>.</li>
+    <li>Online entries always come in unpaid; the note says the amount the form figured.</li>
+    <li>The Entries tab totals show fees paid against fees due. The check-in screen shows <span class="ui">Owes $40</span> on each unpaid entry.</li>
+    <li>The system does not take card payments. Money is still collected the way it always has been (at the house, by check, PayPal or Venmo).</li>
+  </ul>
+
+  <h2 id="day">8. Tournament day: check-in and lanes</h2>
+  <p>Open <span class="ui">Squads, Lanes &amp; Check-in</span> and pick the squad at the top. Every entry in that squad is listed by lane.
+    The counts at the top show bowlers checked in, unpaid entries and entries without a lane.</p>
+  <ul>
+    <li><strong>Check-in</strong>: tick each bowler's name as they arrive. A bowler in two events only needs ticking once.</li>
+    <li><strong>Paid</strong>: tick it as they pay; the badge changes from <span class="ui">Owes</span> to <span class="ui">Paid</span>.</li>
+    <li><strong>Lanes</strong>: type the lane in the box and press Tab. Or click <span class="ui">Auto-assign lanes</span> and give the first lane:
+      it fills only the blank lanes, two singles/doubles entries a lane, one team a lane. In a squad with several events, the other events
+      follow the lane of the entry that shares a bowler.</li>
+    <li><span class="ui">Print lane sheet</span> prints the list to post at the desk.</li>
+    <li>Use the <strong>Find a bowler</strong> box at the check-in table when the line is long.</li>
+    <li><strong>Walk-ins</strong>: add them on the Entries tab like any entry (tick Paid if they pay at the desk).</li>
+  </ul>
+  <p>When the squad starts, set the tournament's Status to <strong>Bowling now</strong> (Setup tab). The public page shows LIVE as soon as the first score is in.</p>
+
+  <h2 id="scores">9. Entering scores</h2>
+  <ol>
+    <li>Open <span class="ui">Scores</span>, pick the squad, then the event.</li>
+    <li>Entries are grouped by lane, one card a lane. Each bowler has a box per game.</li>
+    <li>Type a game and press <kbd>Tab</kbd> or <kbd>Enter</kbd>. It saves at once ("G2: 187 saved") and shows on the public page within a few seconds.
+      A box turns red if the score didn't save (e.g. over 300); fix it and press Tab again.</li>
+    <li>To fix a score, type over it. To remove one, clear the box and press Tab.</li>
+  </ol>
+  <p>Each card shows the bowler's average and handicap, their scratch series, and for pairs and teams the scratch + handicap = total line, so you can
+    check against the house's printout as you go.</p>
+  <p><strong>Totals only.</strong> If a house reports only the pair or team total for each game (BVL did), click <span class="ui">Totals only</span>
+    on that entry: it switches to one box per game for the whole entry, and the handicap is added the same way.</p>
+  <p><strong>Mark squad final.</strong> When a squad is done and its scores are checked against the house's printout, click
+    <span class="ui">Mark squad final</span>. Its scores lock so nobody changes them by accident; <span class="ui">Reopen squad</span> unlocks them.</p>
+  <div class="tip">Two people can type scores at once on different devices (e.g. lanes 1-10 and 11-20). Every game is saved on its own, so they
+    never overwrite each other.</div>
+
+  <h2 id="public">10. What the public sees</h2>
+  <p>The list at <strong>/t/</strong> shows tournaments with <em>Show on the public results page</em> ticked, upcoming and live first, then past results.
+    A tournament's page shows:</p>
+  <ul>
+    <li>the name, dates, center and handicap rule, and LIVE while a squad is bowling;</li>
+    <li>a box per squad (upcoming, bowling now, or final);</li>
+    <li>a button per event (plus All-Events if it's on), and <strong>Handicap / Scratch</strong> views;</li>
+    <li>standings: place, games, scratch, handicap, total, and how far along each entry is ("Thru 2", "Final");</li>
+    <li>the cash line (green) from the prize ratio;</li>
+    <li>a search box for a bowler or team, and a squad filter. Tapping a row shows each bowler's games and handicap.</li>
+  </ul>
+  <p>The public never sees USBC numbers, contact details, payments, notes, check-ins or form submissions. Before bowling starts they see only the
+    number of entries, unless you tick <em>Show the entry list to the public</em>.</p>
+  <p>To put a link on the home page or Facebook, use the tournament's address, e.g. <em>spokanecountyusbc.org/t/holiday-smash-2026</em>.</p>
+
+  <h2 id="after">11. After the tournament</h2>
+  <ol>
+    <li>Make sure every squad is marked final (Scores tab).</li>
+    <li>Set Status to <strong>Final</strong>. The public page says "Final results" and it moves to the Results list.</li>
+    <li><span class="ui">Download CSV</span> for the records, the prize list and the USBC paperwork.</li>
+    <li>Results stay up for good. Next year, create the new tournament by copying this one.</li>
+  </ol>
+
+  <h2 id="rules">12. How standings are figured</h2>
+  <ul>
+    <li><strong>Handicap</strong> per game = (base − average) × %, fractions dropped, never below 0, capped at the max if there is one. For a pair
+      or team it is each bowler's handicap added up, or, in team-average mode, figured once from the combined average and a base of
+      the per-bowler base × the number of bowlers (the Holiday Smash: 100% of 440).</li>
+    <li>A game adds its handicap only once it's bowled, so totals stay fair mid-squad ("Thru 2").</li>
+    <li><strong>SCUSBC tie rule</strong> (default): a tie on handicap total goes to the higher scratch score (marked <em>s</em>).
+      A tie in a scratch event, or still tied on scratch, shares the place (marked <em>T</em>) and the tied entries split the prizes for the
+      places they fill: two tied for 3rd split the 3rd and 4th prizes, and the next entry is 5th.</li>
+    <li><strong>Co-champions</strong>: a tie for 1st is shared; other ties follow the SCUSBC rule.</li>
+    <li><strong>Roll-off</strong>: ties are marked <em>RO</em> and settled on the lanes.</li>
+    <li><strong>Every tie shares the place</strong>: no scratch tiebreak. This is how TournamentBowl placed results, so the tournaments copied
+      from it (all bowled before the SCUSBC rule was adopted on December 2, 2026) use it and show their places exactly as they were paid.</li>
+    <li>The <strong>cash line</strong> is the prize ratio rounded up: 1 in 4 with 30 entries cashes the top 8.</li>
+  </ul>
+
+  <h2 id="log">13. The change log</h2>
+  <p>Every change on the desk is recorded with who made it, when, and the old and new values: entries added, edited, withdrawn, paid,
+    every score typed or changed, squads marked final, setup changes, and every online-form submission brought in.
+    The <span class="ui">Change log</span> tab shows the newest 400. Use it to answer "who changed this score?" or "when did they pay?".</p>
+
+  <h2 id="tb">14. What came over from TournamentBowl</h2>
+  <p>Every tournament on the association's TournamentBowl director account was copied in on December 10, 2026: 13 tournaments, back to the
+    March 2025 Open and Women's Tournament, including the 2026 Holiday Smash with its entries so far. For each one:</p>
+  <ul>
+    <li>events, fees, squads, and each event's handicap rules;</li>
+    <li>every entry: bowlers, USBC numbers, averages (per entry where TB had different ones), team names, squad and lane, paid or unpaid,
+      and the director's note on the entry;</li>
+    <li>every game bowled, so past results and standings show on /t/. Every place, scratch total and handicap total on TournamentBowl's own
+      final standings pages was checked against this system and all 206 lines match;</li>
+    <li>source <span class="ui">TournamentBowl</span> on each entry, so they're easy to tell apart.</li>
+  </ul>
+  <p>Not copied: the "entered by" contact details on TB entries (TB keeps them on a separate page per entry). TournamentBowl still has them.
+    An entry TB had marked as never checked out says <em>[TB: entry never checked out]</em> in its note. Check those before the tournament.</p>
+  <p>The test tournament <em>Banana Pants Galore</em> and two empty drafts were left behind.</p>
+  <div class="warn"><strong>Holiday Smash 2026:</strong> entries made on TournamentBowl after December 10 are not copied over automatically.
+    From now on, take entries on this desk. The site's online form feeds this desk directly.</div>
+
+  <h2 id="faq">15. Problems and questions</h2>
+  <h3>"Not found" when I open the desk</h3>
+  <p>You're signed in with an email that isn't on the list, or your 24-hour sign-in ran out. Close the tab, open the desk again, and sign in
+    with the right email.</p>
+  <h3>A red message at the bottom says "Not saved"</h3>
+  <p>The change didn't go through; the message says why (e.g. "Scores are whole numbers from 0 to 300", "This squad is marked final"). If it says
+    "no connection", check the wifi and do it again. Nothing is half-saved.</p>
+  <h3>The public page shows an old score</h3>
+  <p>It refreshes every 5 seconds while a squad is bowling and every 30 seconds otherwise. Pull down to refresh on a phone.</p>
+  <h3>A bowler's handicap looks wrong</h3>
+  <p>Check the average on the entry (Edit), then the Rules box on Setup. Fix whichever is wrong; the standings re-figure at once.</p>
+  <h3>Someone entered twice online</h3>
+  <p>The second one is usually stopped as a duplicate (it waits on the Online forms tab). Dismiss it. If both went in, withdraw one.</p>
+  <h3>A bowler moved up a division after a re-rate</h3>
+  <p>Edit → Event: move the entry to the other division's event (before it has scores).</p>
+  <h3>The house can't give us individual games</h3>
+  <p>Use <span class="ui">Totals only</span> on the entry (Scores tab) and type the pair or team totals.</p>
+  <h3>Something else</h3>
+  <p>Ask Tyson. Nothing on the desk is ever lost: the change log has every old value.</p>
+
+  <h2 id="card">16. Tournament-day cheat sheet</h2>
+  <table class="tm-table">
+    <thead><tr><th>When</th><th>Where</th><th>What</th></tr></thead>
+    <tbody>
+      <tr><td>The week before</td><td>Online forms tab</td><td>Clear anything waiting. Entries tab → Unpaid only: chase payments.</td></tr>
+      <tr><td>The day before</td><td>Squads, Lanes &amp; Check-in</td><td>Auto-assign lanes, then Print lane sheet. Download CSV as a backup.</td></tr>
+      <tr><td>At check-in</td><td>Squads, Lanes &amp; Check-in</td><td>Tick each bowler in; tick Paid as they pay. Add walk-ins on the Entries tab.</td></tr>
+      <tr><td>Squad starts</td><td>Setup</td><td>Status → Bowling now.</td></tr>
+      <tr><td>Each game</td><td>Scores</td><td>Pick squad + event, type each game, Tab.</td></tr>
+      <tr><td>Squad done</td><td>Scores</td><td>Check totals against the house printout, then Mark squad final.</td></tr>
+      <tr><td>Tournament done</td><td>Setup</td><td>Status → Final. Download CSV.</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:2rem"><a href="./">← Back to the board desk</a></p>
+</main>
+<script src="/site.js"></script>
+</body>
+</html>

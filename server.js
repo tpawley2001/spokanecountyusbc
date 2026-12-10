@@ -517,6 +517,7 @@ const SITEMAP_PAGES = [
   { file: 'index.html', loc: '/', priority: '1.0' },
   { file: 'leagues.html', data: 'leagues-data.json', priority: '0.9' },
   { file: 'tournaments.html', priority: '0.9' },
+  { file: 'tournament-data', loc: '/t/', priority: '0.8' },
   { file: 'averages.html', priority: '0.8' },
   { file: 'signup.html', priority: '0.8' },
   { file: 'honor.html', priority: '0.7' },
@@ -571,6 +572,7 @@ require('./bvl').mount(app);
 require('./checkin').mount(app);
 require('./scholarship').mount(app);
 require('./visitors').mount(app, auth);
+require('./tournament').mount(app);
 
 // Anything else: a real page with a way back (phones got a bare "Not found" in tiny desktop text)
 const NOT_FOUND_FILE = path.join(__dirname, 'pages', '404.html');
