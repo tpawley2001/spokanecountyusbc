@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T11:01:52.556777+00:00",
+  "generated_at": "2026-12-10T02:01:50.172418+00:00",
   "league": {
     "slug": "lilac-wednesday-seniors",
     "name": "Lilac Wednesday Seniors 26",
@@ -11,8 +11,8 @@
     "scoring": "handicap",
     "source": "League Secretary interactive reports",
     "header": {
-      "week": 13,
-      "date": "12/2/2026",
+      "week": 14,
+      "date": "12/9/2026",
       "messages": [],
       "notes": [],
       "usbc_certification": null,
@@ -37,6 +37,10 @@
       ]
     },
     "recap_sheets": [
+      {
+        "week": 14,
+        "url": "leagues/sheets/lilac-wednesday-seniors-week-14.pdf"
+      },
       {
         "week": 13,
         "url": "leagues/sheets/lilac-wednesday-seniors-week-13.pdf"
@@ -64,7 +68,7 @@
     ]
   },
   "as_of": {
-    "week": 13,
+    "week": 14,
     "date": null
   },
   "standings": [
@@ -72,442 +76,443 @@
       "place": 1,
       "team_id": 20,
       "team_name": "So Close",
-      "pct_won": 73.1,
-      "points_won": 38.0,
+      "pct_won": 75.0,
+      "points_won": 42.0,
       "points_lost": 14.0,
-      "scratch_pins": 22749
+      "scratch_pins": 24621
     },
     {
       "place": 2,
       "team_id": 10,
       "team_name": "Spare One",
-      "pct_won": 71.2,
-      "points_won": 37.0,
-      "points_lost": 15.0,
-      "scratch_pins": 21142
+      "pct_won": 67.9,
+      "points_won": 38.0,
+      "points_lost": 18.0,
+      "scratch_pins": 22749
     },
     {
       "place": 3,
       "team_id": 9,
       "team_name": "Gutter Bugs",
-      "pct_won": 67.3,
-      "points_won": 35.0,
-      "points_lost": 17.0,
-      "scratch_pins": 21279
+      "pct_won": 67.0,
+      "points_won": 37.5,
+      "points_lost": 18.5,
+      "scratch_pins": 23120
     },
     {
       "place": 4,
       "team_id": 22,
       "team_name": "We Need Help",
-      "pct_won": 63.5,
-      "points_won": 33.0,
+      "pct_won": 66.1,
+      "points_won": 37.0,
       "points_lost": 19.0,
-      "scratch_pins": 26819
+      "scratch_pins": 28922
     },
     {
       "place": 5,
-      "team_id": 5,
-      "team_name": "Here We Go!",
-      "pct_won": 58.7,
-      "points_won": 30.5,
-      "points_lost": 21.5,
-      "scratch_pins": 26716
+      "team_id": 12,
+      "team_name": "Splits & Giggles",
+      "pct_won": 60.7,
+      "points_won": 34.0,
+      "points_lost": 22.0,
+      "scratch_pins": 27296
     },
     {
       "place": 6,
-      "team_id": 12,
-      "team_name": "Splits & Giggles",
-      "pct_won": 57.7,
-      "points_won": 30.0,
-      "points_lost": 22.0,
-      "scratch_pins": 25304
+      "team_id": 5,
+      "team_name": "Here We Go!",
+      "pct_won": 59.8,
+      "points_won": 33.5,
+      "points_lost": 22.5,
+      "scratch_pins": 28641
     },
     {
       "place": 7,
       "team_id": 24,
       "team_name": "Pin Bowl Wizards",
-      "pct_won": 57.7,
-      "points_won": 30.0,
-      "points_lost": 22.0,
-      "scratch_pins": 20523
+      "pct_won": 58.9,
+      "points_won": 33.0,
+      "points_lost": 23.0,
+      "scratch_pins": 22238
     },
     {
       "place": 8,
       "team_id": 18,
       "team_name": "River Otters",
-      "pct_won": 55.8,
-      "points_won": 29.0,
-      "points_lost": 23.0,
-      "scratch_pins": 22540
+      "pct_won": 54.5,
+      "points_won": 30.5,
+      "points_lost": 25.5,
+      "scratch_pins": 24255
     },
     {
       "place": 9,
-      "team_id": 15,
-      "team_name": "Alley Oops",
-      "pct_won": 55.8,
-      "points_won": 29.0,
-      "points_lost": 23.0,
-      "scratch_pins": 22486
+      "team_id": 4,
+      "team_name": "Salvage One Or Two",
+      "pct_won": 54.5,
+      "points_won": 30.5,
+      "points_lost": 25.5,
+      "scratch_pins": 25911
     },
     {
       "place": 10,
-      "team_id": 4,
-      "team_name": "Salvage One Or Two",
-      "pct_won": 51.0,
-      "points_won": 26.5,
-      "points_lost": 25.5,
-      "scratch_pins": 23814
+      "team_id": 15,
+      "team_name": "Alley Oops",
+      "pct_won": 53.6,
+      "points_won": 30.0,
+      "points_lost": 26.0,
+      "scratch_pins": 24437
     },
     {
       "place": 11,
-      "team_id": 19,
-      "team_name": "Token One",
-      "pct_won": 50.0,
-      "points_won": 26.0,
-      "points_lost": 26.0,
-      "scratch_pins": 23732
+      "team_id": 17,
+      "team_name": "Leftovers",
+      "pct_won": 51.8,
+      "points_won": 29.0,
+      "points_lost": 27.0,
+      "scratch_pins": 23246
     },
     {
       "place": 12,
-      "team_id": 17,
-      "team_name": "Leftovers",
-      "pct_won": 50.0,
-      "points_won": 26.0,
-      "points_lost": 26.0,
-      "scratch_pins": 21553
+      "team_id": 6,
+      "team_name": "ATV Tracks",
+      "pct_won": 48.2,
+      "points_won": 27.0,
+      "points_lost": 29.0,
+      "scratch_pins": 26587
     },
     {
       "place": 13,
-      "team_id": 6,
-      "team_name": "ATV Tracks",
-      "pct_won": 46.2,
-      "points_won": 24.0,
-      "points_lost": 28.0,
-      "scratch_pins": 24708
+      "team_id": 1,
+      "team_name": "Joyful Rollers",
+      "pct_won": 48.2,
+      "points_won": 27.0,
+      "points_lost": 29.0,
+      "scratch_pins": 24788
     },
     {
       "place": 14,
-      "team_id": 1,
-      "team_name": "Joyful Rollers",
-      "pct_won": 46.2,
-      "points_won": 24.0,
-      "points_lost": 28.0,
-      "scratch_pins": 23101
+      "team_id": 19,
+      "team_name": "Token One",
+      "pct_won": 46.4,
+      "points_won": 26.0,
+      "points_lost": 30.0,
+      "scratch_pins": 25554
     },
     {
       "place": 15,
-      "team_id": 7,
-      "team_name": "Mauraders",
-      "pct_won": 46.2,
-      "points_won": 24.0,
-      "points_lost": 28.0,
-      "scratch_pins": 24989
+      "team_id": 23,
+      "team_name": "Bad Ass Bowlers",
+      "pct_won": 46.4,
+      "points_won": 26.0,
+      "points_lost": 30.0,
+      "scratch_pins": 25421
     },
     {
       "place": 16,
-      "team_id": 11,
-      "team_name": "King Pins",
-      "pct_won": 46.2,
+      "team_id": 7,
+      "team_name": "Mauraders",
+      "pct_won": 42.9,
       "points_won": 24.0,
-      "points_lost": 28.0,
-      "scratch_pins": 23705
+      "points_lost": 32.0,
+      "scratch_pins": 26808
     },
     {
       "place": 17,
-      "team_id": 13,
-      "team_name": "Country Lane",
-      "pct_won": 44.2,
-      "points_won": 23.0,
-      "points_lost": 29.0,
-      "scratch_pins": 25770
+      "team_id": 11,
+      "team_name": "King Pins",
+      "pct_won": 42.9,
+      "points_won": 24.0,
+      "points_lost": 32.0,
+      "scratch_pins": 25504
     },
     {
       "place": 18,
-      "team_id": 23,
-      "team_name": "Bad Ass Bowlers",
-      "pct_won": 44.2,
+      "team_id": 13,
+      "team_name": "Country Lane",
+      "pct_won": 41.1,
       "points_won": 23.0,
-      "points_lost": 29.0,
-      "scratch_pins": 23517
+      "points_lost": 33.0,
+      "scratch_pins": 27630
     },
     {
       "place": 19,
       "team_id": 2,
       "team_name": "Good Question",
-      "pct_won": 40.4,
-      "points_won": 21.0,
-      "points_lost": 31.0,
-      "scratch_pins": 27745
+      "pct_won": 39.3,
+      "points_won": 22.0,
+      "points_lost": 34.0,
+      "scratch_pins": 29776
     },
     {
       "place": 20,
       "team_id": 21,
       "team_name": "Maybe Next Week!",
-      "pct_won": 40.4,
-      "points_won": 21.0,
-      "points_lost": 31.0,
-      "scratch_pins": 21295
+      "pct_won": 39.3,
+      "points_won": 22.0,
+      "points_lost": 34.0,
+      "scratch_pins": 23085
     },
     {
       "place": 21,
-      "team_id": 3,
-      "team_name": "Balls To The Wall",
-      "pct_won": 34.6,
-      "points_won": 18.0,
-      "points_lost": 34.0,
-      "scratch_pins": 25489
+      "team_id": 16,
+      "team_name": "Rock N Roll",
+      "pct_won": 36.6,
+      "points_won": 20.5,
+      "points_lost": 35.5,
+      "scratch_pins": 24399
     },
     {
       "place": 22,
       "team_id": 14,
       "team_name": "2 Plus 2",
-      "pct_won": 34.6,
-      "points_won": 18.0,
-      "points_lost": 34.0,
-      "scratch_pins": 21850
+      "pct_won": 33.9,
+      "points_won": 19.0,
+      "points_lost": 37.0,
+      "scratch_pins": 23372
     },
     {
       "place": 23,
       "team_id": 8,
       "team_name": "Gutter Chaos",
-      "pct_won": 33.7,
-      "points_won": 17.5,
-      "points_lost": 34.5,
-      "scratch_pins": 26061
+      "pct_won": 33.0,
+      "points_won": 18.5,
+      "points_lost": 37.5,
+      "scratch_pins": 27979
     },
     {
       "place": 24,
-      "team_id": 16,
-      "team_name": "Rock N Roll",
-      "pct_won": 31.7,
-      "points_won": 16.5,
-      "points_lost": 35.5,
-      "scratch_pins": 22597
+      "team_id": 3,
+      "team_name": "Balls To The Wall",
+      "pct_won": 32.1,
+      "points_won": 18.0,
+      "points_lost": 38.0,
+      "scratch_pins": 27312
     }
   ],
   "current_averages": {
-    "Allbright, Steve": 175,
-    "Alvarado, Alan": 164,
+    "Allbright, Steve": 174,
+    "Alvarado, Alan": 165,
     "Alvarado, Lori": 137,
     "Bass, Karen": 152,
-    "Bauch, Mary Ann": 117,
+    "Bauch, Mary Ann": 115,
     "Bauch, Steve": 196,
-    "Benzo, Phil": 165,
-    "Berger, Jeff": 198,
-    "Bich, Gina": 130,
+    "Benzo, Phil": 163,
+    "Berger, Jeff": 195,
+    "Bich, Gina": 131,
     "Blackburn, Todd": 186,
     "Blough, Jeff": 183,
-    "Blough, Marleen": 132,
+    "Blough, Marleen": 133,
     "Blough, Russ": 262,
     "Bolstad, Kim": 115,
     "Born, Kurt": 151,
+    "Breuer, Steve": 161,
     "Brown, Judy": 163,
-    "Butler, Don": 201,
+    "Butler, Don": 199,
     "Cathey, Bob": 118,
-    "Cathey, Dave": 184,
+    "Cathey, Dave": 182,
     "Chaffin, Chuck": 142,
-    "Charko, Michael": 170,
+    "Charko, Michael": 169,
     "Coe, Gary": 157,
     "Cook, Alan": 167,
-    "Cook, Ken": 160,
-    "Daubel, Daryl": 158,
-    "Davidson, Jeff": 175,
+    "Cook, Ken": 163,
+    "Daubel, Daryl": 156,
+    "Davidson, Jeff": 176,
     "Durham, Cis": 146,
-    "Edmonds, Judith": 131,
+    "Edmonds, Judith": 130,
     "Edwards, Ray": 168,
     "Elliott, Bruce": 193,
-    "Elston, Linda": 127,
+    "Elston, Linda": 128,
     "Erdmann, Jeff": 151,
     "Evenson, Bob": 174,
     "Evenson, Paula": 138,
-    "Falwey, Larry": 111,
+    "Falwey, Larry": 110,
     "Feuerhammer, Barb": 130,
     "Feuerhammer, Bruce": 209,
-    "Foster, Jeri": 153,
+    "Foster, Jeri": 155,
     "Foster, Mel": 178,
-    "Franzen, Patrick": 129,
+    "Franzen, Patrick": 127,
     "Green, Margie": 125,
     "Groshong, Jim": 171,
-    "Heckathorn, Marva": 131,
+    "Heckathorn, Marva": 132,
     "Henson, Earl": 160,
     "Heritage, Brian": 180,
-    "Heritage, Stuart": 211,
+    "Heritage, Stuart": 208,
     "Hilzer, Allen": 132,
     "Hilzer, Brian": 187,
-    "Hodges, Ann": 147,
+    "Hodges, Ann": 146,
     "Hodgson, Delbert": 144,
     "Hodgson, Jeanette": 125,
-    "Hoff, Norman": 133,
-    "Hutchens, Randy": 219,
+    "Hoff, Norman": 134,
+    "Hutchens, Randy": 220,
     "Johnson, Cliff": 165,
-    "Johnson, Kerry": 141,
-    "Johnson, Sheri": 124,
+    "Johnson, Kerry": 140,
+    "Johnson, Sheri": 122,
     "Jones, Joan": 106,
-    "Key, David": 170,
+    "Key, David": 169,
     "Kitt, Deborah": 142,
-    "Lees, Pamela": 135,
+    "Lees, Pamela": 136,
     "Loehlein, Denise": 188,
-    "Long, Larry": 152,
+    "Long, Larry": 155,
     "Long, Sharon": 121,
     "Love, Lorin": 105,
-    "Lovell, David": 161,
-    "Lovell, Doann": 149,
-    "Magluyan, Rudy": 153,
-    "Maguire, Donna": 120,
+    "Lovell, David": 162,
+    "Lovell, Doann": 150,
+    "Magluyan, Rudy": 152,
+    "Maguire, Donna": 119,
     "Maki, Dale": 138,
-    "Maloney, Mike": 152,
-    "Manly, Paul": 175,
-    "Martello, Marsha": 128,
+    "Maloney, Mike": 151,
+    "Manly, Paul": 173,
+    "Martello, Marsha": 129,
     "Martin, Mouse": 143,
-    "Mclay, John": 156,
-    "Meade, David": 190,
-    "Meade, Roxanne": 179,
+    "Mclay, John": 155,
+    "Meade, David": 189,
+    "Meade, Roxanne": 176,
     "Miller, Agnes": 119,
-    "Miller, Debbie": 163,
+    "Miller, Debbie": 156,
     "Miller, Glenn": 184,
-    "Moomey, Betty": 156,
+    "Moomey, Betty": 157,
     "Moomey, Harry Jr": 155,
-    "Morales, Mo": 163,
-    "Morris, Steven": 205,
+    "Morales, Mo": 161,
+    "Morris, Steven": 207,
     "Nelson, Dennis": 169,
-    "Nichols, Pamela": 162,
-    "Ogle, Dana": 198,
-    "Paul, Bob": 133,
-    "Poppe, Brenda": 120,
+    "Nichols, Pamela": 161,
+    "Ogle, Dana": 197,
+    "Paul, Bob": 132,
+    "Poppe, Brenda": 122,
     "Poppe, Dennis": 139,
-    "Prang, Roger": 147,
+    "Prang, Roger": 145,
     "Reich, Bill": 157,
-    "Rodney, Kim": 118,
+    "Rodney, Kim": 117,
     "Rounsville, Jack": 137,
-    "Saari, Ed": 192,
+    "Saari, Ed": 193,
     "Saari, Marion": 138,
-    "Sams, Judy": 143,
-    "Scates, Dick": 163,
-    "Scates, Elaine": 127,
+    "Sams, Judy": 145,
+    "Scates, Dick": 164,
+    "Scates, Elaine": 126,
     "Schauble, Robert": 144,
-    "Scott, Carla": 163,
+    "Scott, Carla": 162,
     "Silvey, Blane": 191,
     "Smoldt, Shannon": 163,
     "Tereno, Denise": 99,
     "Tereno, Lloyd": 163,
     "Thayer, Diane": 146,
-    "Theising, Tom": 126,
-    "Wallace, Ben": 220,
+    "Theising, Tom": 127,
+    "Wallace, Ben": 223,
     "Weaver, Bonnie": 130,
     "Williams, Barbara": 138,
-    "Witting, Les": 162,
-    "Witting, Leanne": 159,
-    "Yates, Kevin": 177,
+    "Witting, Les": 161,
+    "Witting, Leanne": 158,
+    "Yates, Kevin": 175,
     "Zentzis, David": 172
   },
   "lane_assignments": {
-    "week_num": 14,
+    "week_num": 15,
     "date": null,
     "lanes": [
       {
         "lane_number": 1,
-        "team_id": 2,
-        "team_name": "Good Question"
-      },
-      {
-        "lane_number": 2,
-        "team_id": 17,
-        "team_name": "Leftovers"
-      },
-      {
-        "lane_number": 3,
-        "team_id": 4,
-        "team_name": "Salvage One Or Two"
-      },
-      {
-        "lane_number": 4,
-        "team_id": 19,
-        "team_name": "Token One"
-      },
-      {
-        "lane_number": 5,
-        "team_id": 6,
-        "team_name": "ATV Tracks"
-      },
-      {
-        "lane_number": 6,
-        "team_id": 21,
-        "team_name": "Maybe Next Week!"
-      },
-      {
-        "lane_number": 7,
-        "team_id": 8,
-        "team_name": "Gutter Chaos"
-      },
-      {
-        "lane_number": 8,
-        "team_id": 23,
-        "team_name": "Bad Ass Bowlers"
-      },
-      {
-        "lane_number": 9,
-        "team_id": 18,
-        "team_name": "River Otters"
-      },
-      {
-        "lane_number": 10,
-        "team_id": 9,
-        "team_name": "Gutter Bugs"
-      },
-      {
-        "lane_number": 11,
         "team_id": 20,
         "team_name": "So Close"
       },
       {
-        "lane_number": 12,
-        "team_id": 11,
-        "team_name": "King Pins"
-      },
-      {
-        "lane_number": 13,
-        "team_id": 22,
-        "team_name": "We Need Help"
-      },
-      {
-        "lane_number": 14,
-        "team_id": 13,
-        "team_name": "Country Lane"
-      },
-      {
-        "lane_number": 15,
-        "team_id": 24,
-        "team_name": "Pin Bowl Wizards"
-      },
-      {
-        "lane_number": 16,
-        "team_id": 15,
-        "team_name": "Alley Oops"
-      },
-      {
-        "lane_number": 17,
-        "team_id": 1,
-        "team_name": "Joyful Rollers"
-      },
-      {
-        "lane_number": 18,
+        "lane_number": 2,
         "team_id": 10,
         "team_name": "Spare One"
       },
       {
-        "lane_number": 19,
-        "team_id": 3,
-        "team_name": "Balls To The Wall"
+        "lane_number": 3,
+        "team_id": 9,
+        "team_name": "Gutter Bugs"
       },
       {
-        "lane_number": 20,
+        "lane_number": 4,
+        "team_id": 22,
+        "team_name": "We Need Help"
+      },
+      {
+        "lane_number": 5,
         "team_id": 12,
         "team_name": "Splits & Giggles"
       },
       {
-        "lane_number": 21,
+        "lane_number": 6,
         "team_id": 5,
         "team_name": "Here We Go!"
+      },
+      {
+        "lane_number": 7,
+        "team_id": 24,
+        "team_name": "Pin Bowl Wizards"
+      },
+      {
+        "lane_number": 8,
+        "team_id": 18,
+        "team_name": "River Otters"
+      },
+      {
+        "lane_number": 9,
+        "team_id": 4,
+        "team_name": "Salvage One Or Two"
+      },
+      {
+        "lane_number": 10,
+        "team_id": 15,
+        "team_name": "Alley Oops"
+      },
+      {
+        "lane_number": 11,
+        "team_id": 17,
+        "team_name": "Leftovers"
+      },
+      {
+        "lane_number": 12,
+        "team_id": 6,
+        "team_name": "ATV Tracks"
+      },
+      {
+        "lane_number": 13,
+        "team_id": 1,
+        "team_name": "Joyful Rollers"
+      },
+      {
+        "lane_number": 14,
+        "team_id": 19,
+        "team_name": "Token One"
+      },
+      {
+        "lane_number": 15,
+        "team_id": 23,
+        "team_name": "Bad Ass Bowlers"
+      },
+      {
+        "lane_number": 16,
+        "team_id": 7,
+        "team_name": "Mauraders"
+      },
+      {
+        "lane_number": 17,
+        "team_id": 11,
+        "team_name": "King Pins"
+      },
+      {
+        "lane_number": 18,
+        "team_id": 13,
+        "team_name": "Country Lane"
+      },
+      {
+        "lane_number": 19,
+        "team_id": 2,
+        "team_name": "Good Question"
+      },
+      {
+        "lane_number": 20,
+        "team_id": 21,
+        "team_name": "Maybe Next Week!"
+      },
+      {
+        "lane_number": 21,
+        "team_id": 16,
+        "team_name": "Rock N Roll"
       },
       {
         "lane_number": 22,
@@ -516,13 +521,13 @@
       },
       {
         "lane_number": 23,
-        "team_id": 7,
-        "team_name": "Mauraders"
+        "team_id": 8,
+        "team_name": "Gutter Chaos"
       },
       {
         "lane_number": 24,
-        "team_id": 16,
-        "team_name": "Rock N Roll"
+        "team_id": 3,
+        "team_name": "Balls To The Wall"
       }
     ]
   },
@@ -1133,6 +1138,61 @@
               ],
               "total": "425",
               "handicap_total": "560"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 17,
+          "points_won": 3.0,
+          "bowlers": [
+            {
+              "name": "Weaver, Bonnie",
+              "average": "130",
+              "handicap": "80",
+              "games": [
+                "147",
+                "137",
+                "101"
+              ],
+              "total": "385",
+              "handicap_total": "625"
+            },
+            {
+              "name": "Hodgson, Jeanette",
+              "average": "125",
+              "handicap": "85",
+              "games": [
+                "135",
+                "98",
+                "151"
+              ],
+              "total": "384",
+              "handicap_total": "639"
+            },
+            {
+              "name": "Hodgson, Delbert",
+              "average": "144",
+              "handicap": "66",
+              "games": [
+                "170",
+                "114",
+                "152"
+              ],
+              "total": "436",
+              "handicap_total": "634"
+            },
+            {
+              "name": "Scott, Carla",
+              "average": "163",
+              "handicap": "47",
+              "games": [
+                "178",
+                "133",
+                "171"
+              ],
+              "total": "482",
+              "handicap_total": "623"
             }
           ]
         }
@@ -1746,6 +1806,61 @@
               "handicap_total": "491"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 1,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Saari, Ed",
+              "average": "192",
+              "handicap": "18",
+              "games": [
+                "215",
+                "209",
+                "189"
+              ],
+              "total": "613",
+              "handicap_total": "667"
+            },
+            {
+              "name": "Witting, Les",
+              "average": "162",
+              "handicap": "48",
+              "games": [
+                "170",
+                "134",
+                "136"
+              ],
+              "total": "440",
+              "handicap_total": "584"
+            },
+            {
+              "name": "Johnson, Cliff",
+              "average": "165",
+              "handicap": "45",
+              "games": [
+                "159",
+                "179",
+                "164"
+              ],
+              "total": "502",
+              "handicap_total": "637"
+            },
+            {
+              "name": "Berger, Jeff",
+              "average": "198",
+              "handicap": "12",
+              "games": [
+                "185",
+                "156",
+                "135"
+              ],
+              "total": "476",
+              "handicap_total": "512"
+            }
+          ]
         }
       }
     },
@@ -2355,6 +2470,61 @@
               ],
               "total": "560",
               "handicap_total": "617"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 19,
+          "points_won": 0.0,
+          "bowlers": [
+            {
+              "name": "Thayer, Diane",
+              "average": "146",
+              "handicap": "64",
+              "games": [
+                "154",
+                "114",
+                "168"
+              ],
+              "total": "436",
+              "handicap_total": "628"
+            },
+            {
+              "name": "Chaffin, Chuck",
+              "average": "142",
+              "handicap": "68",
+              "games": [
+                "122",
+                "132",
+                "154"
+              ],
+              "total": "408",
+              "handicap_total": "612"
+            },
+            {
+              "name": "Meade, Roxanne",
+              "average": "179",
+              "handicap": "31",
+              "games": [
+                "146",
+                "147",
+                "157"
+              ],
+              "total": "450",
+              "handicap_total": "543"
+            },
+            {
+              "name": "Meade, David",
+              "average": "190",
+              "handicap": "20",
+              "games": [
+                "172",
+                "184",
+                "173"
+              ],
+              "total": "529",
+              "handicap_total": "589"
             }
           ]
         }
@@ -2968,6 +3138,61 @@
               "handicap_total": "562"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 3,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Scates, Elaine",
+              "average": "127",
+              "handicap": "83",
+              "games": [
+                "119",
+                "112",
+                "126"
+              ],
+              "total": "357",
+              "handicap_total": "606"
+            },
+            {
+              "name": "Scates, Dick",
+              "average": "163",
+              "handicap": "47",
+              "games": [
+                "176",
+                "173",
+                "210"
+              ],
+              "total": "559",
+              "handicap_total": "700"
+            },
+            {
+              "name": "Born, Kurt",
+              "average": "151",
+              "handicap": "59",
+              "games": [
+                "170",
+                "135",
+                "140"
+              ],
+              "total": "445",
+              "handicap_total": "622"
+            },
+            {
+              "name": "Wallace, Ben",
+              "average": "220",
+              "handicap": "0",
+              "games": [
+                "198",
+                "280",
+                "258"
+              ],
+              "total": "736",
+              "handicap_total": "736"
+            }
+          ]
         }
       }
     },
@@ -3577,6 +3802,61 @@
               ],
               "total": "503",
               "handicap_total": "656"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 21,
+          "points_won": 3.0,
+          "bowlers": [
+            {
+              "name": "Ogle, Dana",
+              "average": "198",
+              "handicap": "12",
+              "games": [
+                "194",
+                "162",
+                "219"
+              ],
+              "total": "575",
+              "handicap_total": "611"
+            },
+            {
+              "name": "Witting, Leanne",
+              "average": "159",
+              "handicap": "51",
+              "games": [
+                "143",
+                "139",
+                "165"
+              ],
+              "total": "447",
+              "handicap_total": "600"
+            },
+            {
+              "name": "Key, David",
+              "average": "170",
+              "handicap": "40",
+              "games": [
+                "136",
+                "188",
+                "149"
+              ],
+              "total": "473",
+              "handicap_total": "593"
+            },
+            {
+              "name": "Miller, Debbie",
+              "average": "163",
+              "handicap": "47",
+              "games": [
+                "123",
+                "150",
+                "157"
+              ],
+              "total": "430",
+              "handicap_total": "571"
             }
           ]
         }
@@ -4190,6 +4470,61 @@
               "handicap_total": "703"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 5,
+          "points_won": 3.0,
+          "bowlers": [
+            {
+              "name": "Bauch, Mary Ann",
+              "average": "117",
+              "handicap": "93",
+              "games": [
+                "98",
+                "92",
+                "94"
+              ],
+              "total": "284",
+              "handicap_total": "563"
+            },
+            {
+              "name": "Blough, Marleen",
+              "average": "132",
+              "handicap": "78",
+              "games": [
+                "154",
+                "126",
+                "164"
+              ],
+              "total": "444",
+              "handicap_total": "678"
+            },
+            {
+              "name": "Bauch, Steve",
+              "average": "196",
+              "handicap": "14",
+              "games": [
+                "191",
+                "181",
+                "223"
+              ],
+              "total": "595",
+              "handicap_total": "637"
+            },
+            {
+              "name": "Blough, Jeff",
+              "average": "183",
+              "handicap": "27",
+              "games": [
+                "167",
+                "221",
+                "168"
+              ],
+              "total": "556",
+              "handicap_total": "637"
+            }
+          ]
         }
       }
     },
@@ -4787,6 +5122,61 @@
               ],
               "total": "634",
               "handicap_total": "691"
+            },
+            {
+              "name": "Vacant",
+              "average": "120",
+              "handicap": "90",
+              "games": [
+                "120",
+                "120",
+                "120"
+              ],
+              "total": "360",
+              "handicap_total": "630"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 23,
+          "points_won": 0.0,
+          "bowlers": [
+            {
+              "name": "Daubel, Daryl",
+              "average": "158",
+              "handicap": "52",
+              "games": [
+                "114",
+                "132",
+                "147"
+              ],
+              "total": "393",
+              "handicap_total": "549"
+            },
+            {
+              "name": "Cook, Alan",
+              "average": "167",
+              "handicap": "43",
+              "games": [
+                "168",
+                "140",
+                "171"
+              ],
+              "total": "479",
+              "handicap_total": "608"
+            },
+            {
+              "name": "Elliott, Bruce",
+              "average": "193",
+              "handicap": "17",
+              "games": [
+                "195",
+                "211",
+                "181"
+              ],
+              "total": "587",
+              "handicap_total": "638"
             },
             {
               "name": "Vacant",
@@ -5412,6 +5802,61 @@
               "handicap_total": "631"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 7,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Edmonds, Judith",
+              "average": "131",
+              "handicap": "79",
+              "games": [
+                "102",
+                "106",
+                "152"
+              ],
+              "total": "360",
+              "handicap_total": "597"
+            },
+            {
+              "name": "Cathey, Dave",
+              "average": "184",
+              "handicap": "26",
+              "games": [
+                "161",
+                "162",
+                "180"
+              ],
+              "total": "503",
+              "handicap_total": "581"
+            },
+            {
+              "name": "Zentzis, David",
+              "average": "172",
+              "handicap": "38",
+              "games": [
+                "174",
+                "170",
+                "177"
+              ],
+              "total": "521",
+              "handicap_total": "635"
+            },
+            {
+              "name": "Loehlein, Denise",
+              "average": "188",
+              "handicap": "22",
+              "games": [
+                "178",
+                "178",
+                "178"
+              ],
+              "total": "534",
+              "handicap_total": "600"
+            }
+          ]
         }
       }
     },
@@ -6021,6 +6466,61 @@
               ],
               "total": "551",
               "handicap_total": "620"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 10,
+          "points_won": 2.5,
+          "bowlers": [
+            {
+              "name": "Green, Margie",
+              "average": "125",
+              "handicap": "85",
+              "games": [
+                "115",
+                "115",
+                "115"
+              ],
+              "total": "345",
+              "handicap_total": "600"
+            },
+            {
+              "name": "Saari, Marion",
+              "average": "138",
+              "handicap": "72",
+              "games": [
+                "128",
+                "128",
+                "128"
+              ],
+              "total": "384",
+              "handicap_total": "600"
+            },
+            {
+              "name": "Martin, Mouse",
+              "average": "143",
+              "handicap": "67",
+              "games": [
+                "148",
+                "130",
+                "169"
+              ],
+              "total": "447",
+              "handicap_total": "648"
+            },
+            {
+              "name": "Hutchens, Randy",
+              "average": "219",
+              "handicap": "0",
+              "games": [
+                "248",
+                "204",
+                "213"
+              ],
+              "total": "665",
+              "handicap_total": "665"
             }
           ]
         }
@@ -6634,6 +7134,61 @@
               "handicap_total": "599"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 18,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Falwey, Larry",
+              "average": "111",
+              "handicap": "99",
+              "games": [
+                "87",
+                "120",
+                "96"
+              ],
+              "total": "303",
+              "handicap_total": "600"
+            },
+            {
+              "name": "Theising, Tom",
+              "average": "126",
+              "handicap": "84",
+              "games": [
+                "116",
+                "141",
+                "137"
+              ],
+              "total": "394",
+              "handicap_total": "646"
+            },
+            {
+              "name": "Reich, Bill",
+              "average": "157",
+              "handicap": "53",
+              "games": [
+                "152",
+                "165",
+                "164"
+              ],
+              "total": "481",
+              "handicap_total": "640"
+            },
+            {
+              "name": "Magluyan, Rudy",
+              "average": "153",
+              "handicap": "57",
+              "games": [
+                "154",
+                "147",
+                "128"
+              ],
+              "total": "429",
+              "handicap_total": "600"
+            }
+          ]
         }
       }
     },
@@ -7243,6 +7798,61 @@
               ],
               "total": "360",
               "handicap_total": "630"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 12,
+          "points_won": 0.0,
+          "bowlers": [
+            {
+              "name": "Franzen, Patrick",
+              "average": "129",
+              "handicap": "81",
+              "games": [
+                "109",
+                "122",
+                "112"
+              ],
+              "total": "343",
+              "handicap_total": "586"
+            },
+            {
+              "name": "Mclay, John",
+              "average": "156",
+              "handicap": "54",
+              "games": [
+                "186",
+                "125",
+                "125"
+              ],
+              "total": "436",
+              "handicap_total": "598"
+            },
+            {
+              "name": "Heritage, Stuart",
+              "average": "211",
+              "handicap": "0",
+              "games": [
+                "153",
+                "199",
+                "184"
+              ],
+              "total": "536",
+              "handicap_total": "536"
+            },
+            {
+              "name": "Breuer, Steve",
+              "average": "161",
+              "handicap": "49",
+              "games": [
+                "179",
+                "152",
+                "153"
+              ],
+              "total": "484",
+              "handicap_total": "631"
             }
           ]
         }
@@ -7856,6 +8466,61 @@
               "handicap_total": "651"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 20,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Miller, Agnes",
+              "average": "119",
+              "handicap": "91",
+              "games": [
+                "100",
+                "137",
+                "119"
+              ],
+              "total": "356",
+              "handicap_total": "629"
+            },
+            {
+              "name": "Cook, Ken",
+              "average": "160",
+              "handicap": "50",
+              "games": [
+                "189",
+                "198",
+                "191"
+              ],
+              "total": "578",
+              "handicap_total": "728"
+            },
+            {
+              "name": "Yates, Kevin",
+              "average": "177",
+              "handicap": "33",
+              "games": [
+                "135",
+                "155",
+                "168"
+              ],
+              "total": "458",
+              "handicap_total": "557"
+            },
+            {
+              "name": "Silvey, Blane",
+              "average": "191",
+              "handicap": "19",
+              "games": [
+                "179",
+                "197",
+                "224"
+              ],
+              "total": "600",
+              "handicap_total": "657"
+            }
+          ]
         }
       }
     },
@@ -8465,6 +9130,61 @@
               ],
               "total": "484",
               "handicap_total": "544"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 14,
+          "points_won": 0.0,
+          "bowlers": [
+            {
+              "name": "Hilzer, Allen",
+              "average": "132",
+              "handicap": "78",
+              "games": [
+                "144",
+                "134",
+                "126"
+              ],
+              "total": "404",
+              "handicap_total": "638"
+            },
+            {
+              "name": "Benzo, Phil",
+              "average": "165",
+              "handicap": "45",
+              "games": [
+                "142",
+                "159",
+                "154"
+              ],
+              "total": "455",
+              "handicap_total": "590"
+            },
+            {
+              "name": "Charko, Michael",
+              "average": "170",
+              "handicap": "40",
+              "games": [
+                "161",
+                "131",
+                "174"
+              ],
+              "total": "466",
+              "handicap_total": "586"
+            },
+            {
+              "name": "Hilzer, Brian",
+              "average": "187",
+              "handicap": "23",
+              "games": [
+                "136",
+                "213",
+                "186"
+              ],
+              "total": "535",
+              "handicap_total": "604"
             }
           ]
         }
@@ -9078,6 +9798,61 @@
               "handicap_total": "635"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 22,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Durham, Cis",
+              "average": "146",
+              "handicap": "64",
+              "games": [
+                "133",
+                "156",
+                "166"
+              ],
+              "total": "455",
+              "handicap_total": "647"
+            },
+            {
+              "name": "Johnson, Sheri",
+              "average": "124",
+              "handicap": "86",
+              "games": [
+                "126",
+                "100",
+                "91"
+              ],
+              "total": "317",
+              "handicap_total": "575"
+            },
+            {
+              "name": "Johnson, Kerry",
+              "average": "141",
+              "handicap": "69",
+              "games": [
+                "141",
+                "128",
+                "121"
+              ],
+              "total": "390",
+              "handicap_total": "597"
+            },
+            {
+              "name": "Prang, Roger",
+              "average": "147",
+              "handicap": "63",
+              "games": [
+                "121",
+                "121",
+                "118"
+              ],
+              "total": "360",
+              "handicap_total": "549"
+            }
+          ]
         }
       }
     },
@@ -9687,6 +10462,61 @@
               ],
               "total": "481",
               "handicap_total": "622"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 16,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Heckathorn, Marva",
+              "average": "131",
+              "handicap": "79",
+              "games": [
+                "127",
+                "158",
+                "137"
+              ],
+              "total": "422",
+              "handicap_total": "659"
+            },
+            {
+              "name": "Davidson, Jeff",
+              "average": "175",
+              "handicap": "35",
+              "games": [
+                "201",
+                "183",
+                "204"
+              ],
+              "total": "588",
+              "handicap_total": "693"
+            },
+            {
+              "name": "Tereno, Lloyd",
+              "average": "163",
+              "handicap": "47",
+              "games": [
+                "146",
+                "168",
+                "172"
+              ],
+              "total": "486",
+              "handicap_total": "627"
+            },
+            {
+              "name": "Morales, Mo",
+              "average": "163",
+              "handicap": "47",
+              "games": [
+                "182",
+                "152",
+                "121"
+              ],
+              "total": "455",
+              "handicap_total": "596"
             }
           ]
         }
@@ -10300,6 +11130,61 @@
               "handicap_total": "554"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 24,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Lovell, Doann",
+              "average": "149",
+              "handicap": "61",
+              "games": [
+                "155",
+                "172",
+                "168"
+              ],
+              "total": "495",
+              "handicap_total": "678"
+            },
+            {
+              "name": "Paul, Bob",
+              "average": "133",
+              "handicap": "77",
+              "games": [
+                "121",
+                "131",
+                "136"
+              ],
+              "total": "388",
+              "handicap_total": "619"
+            },
+            {
+              "name": "Hoff, Norman",
+              "average": "133",
+              "handicap": "77",
+              "games": [
+                "135",
+                "155",
+                "129"
+              ],
+              "total": "419",
+              "handicap_total": "650"
+            },
+            {
+              "name": "Lovell, David",
+              "average": "161",
+              "handicap": "49",
+              "games": [
+                "172",
+                "170",
+                "158"
+              ],
+              "total": "500",
+              "handicap_total": "647"
+            }
+          ]
         }
       }
     },
@@ -10909,6 +11794,61 @@
               ],
               "total": "549",
               "handicap_total": "699"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 2,
+          "points_won": 3.0,
+          "bowlers": [
+            {
+              "name": "Bass, Karen",
+              "average": "152",
+              "handicap": "58",
+              "games": [
+                "135",
+                "149",
+                "158"
+              ],
+              "total": "442",
+              "handicap_total": "616"
+            },
+            {
+              "name": "Jones, Joan",
+              "average": "106",
+              "handicap": "104",
+              "games": [
+                "96",
+                "96",
+                "96"
+              ],
+              "total": "288",
+              "handicap_total": "600"
+            },
+            {
+              "name": "Nichols, Pamela",
+              "average": "162",
+              "handicap": "48",
+              "games": [
+                "139",
+                "169",
+                "165"
+              ],
+              "total": "473",
+              "handicap_total": "617"
+            },
+            {
+              "name": "Manly, Paul",
+              "average": "175",
+              "handicap": "35",
+              "games": [
+                "180",
+                "147",
+                "163"
+              ],
+              "total": "490",
+              "handicap_total": "595"
             }
           ]
         }
@@ -11522,6 +12462,61 @@
               "handicap_total": "709"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 9,
+          "points_won": 1.5,
+          "bowlers": [
+            {
+              "name": "Rodney, Kim",
+              "average": "118",
+              "handicap": "92",
+              "games": [
+                "97",
+                "102",
+                "122"
+              ],
+              "total": "321",
+              "handicap_total": "597"
+            },
+            {
+              "name": "Alvarado, Lori",
+              "average": "137",
+              "handicap": "73",
+              "games": [
+                "130",
+                "148",
+                "126"
+              ],
+              "total": "404",
+              "handicap_total": "623"
+            },
+            {
+              "name": "Alvarado, Alan",
+              "average": "164",
+              "handicap": "46",
+              "games": [
+                "163",
+                "158",
+                "204"
+              ],
+              "total": "525",
+              "handicap_total": "663"
+            },
+            {
+              "name": "Moomey, Harry Jr",
+              "average": "155",
+              "handicap": "55",
+              "games": [
+                "186",
+                "151",
+                "128"
+              ],
+              "total": "465",
+              "handicap_total": "630"
+            }
+          ]
         }
       }
     },
@@ -12131,6 +13126,61 @@
               ],
               "total": "552",
               "handicap_total": "657"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 4,
+          "points_won": 0.0,
+          "bowlers": [
+            {
+              "name": "Hodges, Ann",
+              "average": "147",
+              "handicap": "63",
+              "games": [
+                "124",
+                "149",
+                "143"
+              ],
+              "total": "416",
+              "handicap_total": "605"
+            },
+            {
+              "name": "Martello, Marsha",
+              "average": "128",
+              "handicap": "82",
+              "games": [
+                "118",
+                "154",
+                "142"
+              ],
+              "total": "414",
+              "handicap_total": "660"
+            },
+            {
+              "name": "Moomey, Betty",
+              "average": "156",
+              "handicap": "54",
+              "games": [
+                "174",
+                "168",
+                "157"
+              ],
+              "total": "499",
+              "handicap_total": "661"
+            },
+            {
+              "name": "Allbright, Steve",
+              "average": "175",
+              "handicap": "35",
+              "games": [
+                "179",
+                "157",
+                "157"
+              ],
+              "total": "493",
+              "handicap_total": "598"
             }
           ]
         }
@@ -12744,6 +13794,61 @@
               "handicap_total": "612"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 11,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Bich, Gina",
+              "average": "130",
+              "handicap": "80",
+              "games": [
+                "109",
+                "157",
+                "168"
+              ],
+              "total": "434",
+              "handicap_total": "674"
+            },
+            {
+              "name": "Erdmann, Jeff",
+              "average": "151",
+              "handicap": "59",
+              "games": [
+                "152",
+                "152",
+                "155"
+              ],
+              "total": "459",
+              "handicap_total": "636"
+            },
+            {
+              "name": "Sams, Judy",
+              "average": "143",
+              "handicap": "67",
+              "games": [
+                "156",
+                "135",
+                "212"
+              ],
+              "total": "503",
+              "handicap_total": "704"
+            },
+            {
+              "name": "Coe, Gary",
+              "average": "157",
+              "handicap": "53",
+              "games": [
+                "193",
+                "133",
+                "150"
+              ],
+              "total": "476",
+              "handicap_total": "635"
+            }
+          ]
         }
       }
     },
@@ -13353,6 +14458,61 @@
               ],
               "total": "624",
               "handicap_total": "639"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 6,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Feuerhammer, Barb",
+              "average": "130",
+              "handicap": "80",
+              "games": [
+                "120",
+                "120",
+                "120"
+              ],
+              "total": "360",
+              "handicap_total": "600"
+            },
+            {
+              "name": "Maguire, Donna",
+              "average": "120",
+              "handicap": "90",
+              "games": [
+                "132",
+                "78",
+                "120"
+              ],
+              "total": "330",
+              "handicap_total": "600"
+            },
+            {
+              "name": "Maloney, Mike",
+              "average": "152",
+              "handicap": "58",
+              "games": [
+                "146",
+                "166",
+                "108"
+              ],
+              "total": "420",
+              "handicap_total": "594"
+            },
+            {
+              "name": "Morris, Steven",
+              "average": "205",
+              "handicap": "5",
+              "games": [
+                "226",
+                "222",
+                "232"
+              ],
+              "total": "680",
+              "handicap_total": "695"
             }
           ]
         }
@@ -13966,6 +15126,61 @@
               "handicap_total": "618"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 13,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Foster, Jeri",
+              "average": "153",
+              "handicap": "57",
+              "games": [
+                "172",
+                "215",
+                "140"
+              ],
+              "total": "527",
+              "handicap_total": "698"
+            },
+            {
+              "name": "Foster, Mel",
+              "average": "178",
+              "handicap": "32",
+              "games": [
+                "180",
+                "197",
+                "170"
+              ],
+              "total": "547",
+              "handicap_total": "643"
+            },
+            {
+              "name": "Groshong, Jim",
+              "average": "171",
+              "handicap": "39",
+              "games": [
+                "166",
+                "167",
+                "192"
+              ],
+              "total": "525",
+              "handicap_total": "642"
+            },
+            {
+              "name": "Butler, Don",
+              "average": "201",
+              "handicap": "9",
+              "games": [
+                "146",
+                "157",
+                "201"
+              ],
+              "total": "504",
+              "handicap_total": "531"
+            }
+          ]
         }
       }
     },
@@ -14577,6 +15792,61 @@
               "handicap_total": "677"
             }
           ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 8,
+          "points_won": 3.0,
+          "bowlers": [
+            {
+              "name": "Long, Sharon",
+              "average": "121",
+              "handicap": "89",
+              "games": [
+                "142",
+                "112",
+                "108"
+              ],
+              "total": "362",
+              "handicap_total": "629"
+            },
+            {
+              "name": "Long, Larry",
+              "average": "152",
+              "handicap": "58",
+              "games": [
+                "180",
+                "223",
+                "182"
+              ],
+              "total": "585",
+              "handicap_total": "759"
+            },
+            {
+              "name": "Smoldt, Shannon",
+              "average": "163",
+              "handicap": "47",
+              "games": [
+                "154",
+                "191",
+                "138"
+              ],
+              "total": "483",
+              "handicap_total": "624"
+            },
+            {
+              "name": "Edwards, Ray",
+              "average": "168",
+              "handicap": "42",
+              "games": [
+                "158",
+                "158",
+                "158"
+              ],
+              "total": "474",
+              "handicap_total": "600"
+            }
+          ]
         }
       }
     },
@@ -15186,6 +16456,61 @@
               ],
               "total": "358",
               "handicap_total": "565"
+            }
+          ]
+        },
+        "14": {
+          "week_num": 14,
+          "lane_bowled_on": 15,
+          "points_won": 3.0,
+          "bowlers": [
+            {
+              "name": "Elston, Linda",
+              "average": "127",
+              "handicap": "83",
+              "games": [
+                "156",
+                "113",
+                "157"
+              ],
+              "total": "426",
+              "handicap_total": "675"
+            },
+            {
+              "name": "Poppe, Brenda",
+              "average": "120",
+              "handicap": "90",
+              "games": [
+                "169",
+                "135",
+                "122"
+              ],
+              "total": "426",
+              "handicap_total": "696"
+            },
+            {
+              "name": "Lees, Pamela",
+              "average": "135",
+              "handicap": "75",
+              "games": [
+                "154",
+                "149",
+                "148"
+              ],
+              "total": "451",
+              "handicap_total": "676"
+            },
+            {
+              "name": "Poppe, Dennis",
+              "average": "139",
+              "handicap": "71",
+              "games": [
+                "145",
+                "109",
+                "158"
+              ],
+              "total": "412",
+              "handicap_total": "625"
             }
           ]
         }
