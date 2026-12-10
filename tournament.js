@@ -21,6 +21,10 @@ const express = require('express');
 
 const DATA_DIR = path.join(__dirname, 'tournament-data');
 const ASSET_DIR = path.join(__dirname, 'tournament');
+// Cloudflare caches /t/assets for hours: the public pages link them with a content hash, so a fix
+// reaches phones on the next page load
+const ASSET_V = require('crypto').createHash('sha1')
+  .update(['core.js', 'live.js', 'tm.css'].map(f => fs.readFileSync(path.join(ASSET_DIR, f))).join('')).digest('hex').slice(0, 10);
 const ENTRY_DIR = path.join(__dirname, 'entries');
 const SITE_URL = process.env.SITE_URL || 'https://spokanecountyusbc.org';
 const ALLOWED = (process.env.TOURNAMENT_EMAILS || process.env.CHECKIN_EMAILS || '')
@@ -574,7 +578,7 @@ function shell(title, canonical, desc) {
   <meta name="description" content="${esc(desc)}">
   <link rel="canonical" href="${esc(SITE_URL + canonical)}">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/t/assets/tm.css">
+  <link rel="stylesheet" href="/t/assets/tm.css?v=${ASSET_V}">
 </head>
 <body>
 <nav>
@@ -649,7 +653,7 @@ function mount(app) {
     const t = s.tournament;
     res.type('html').send(shell(t.name, '/t/' + req.params.slug, `${t.name}: ${t.dates || ''} at ${t.center || ''}. Live standings and results.`) +
       LIVE_BODY.replace('data-slug=""', `data-slug="${esc(req.params.slug)}"`) +
-      '\n<script src="/t/assets/core.js"></script>\n<script src="/t/assets/live.js"></script>' + FOOT);
+      `\n<script src="/t/assets/core.js?v=${ASSET_V}"></script>\n<script src="/t/assets/live.js?v=${ASSET_V}"></script>` + FOOT);
   });
   app.use('/t', pub);
 
