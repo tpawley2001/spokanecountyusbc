@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 270" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Tournament day at a glance</title>
+<desc id="d">Before: settle the Online forms tab, assign lanes and print the lane sheet. As bowlers arrive: tick them in and take payment. During each game: type scores as lanes finish. When a squad is done: check, then mark it final. After the last squad: set the status to Final and download the CSV.</desc>
+<style>.hd{font-weight:700;font-size:15px;fill:#0a2342}.tx{font-size:13px;fill:#2c3e50}.tb{font-size:12px;fill:#6b7c93;font-style:italic}</style>
+<rect width="920" height="270" rx="16" fill="#f5f7fa"/>
+<line x1="60" y1="70" x2="860" y2="70" stroke="#dde1e7" stroke-width="6" stroke-linecap="round"/>
+<g text-anchor="middle">
+ <circle cx="96" cy="70" r="24" fill="#0a2342"/><text x="96" y="78" font-size="21">📋</text>
+ <circle cx="278" cy="70" r="24" fill="#0a2342"/><text x="278" y="78" font-size="21">✅</text>
+ <circle cx="460" cy="70" r="24" fill="#c0392b"/><text x="460" y="78" font-size="21">🎳</text>
+ <circle cx="642" cy="70" r="24" fill="#0a2342"/><text x="642" y="78" font-size="21">🔒</text>
+ <circle cx="824" cy="70" r="24" fill="#2e8b57"/><text x="824" y="78" font-size="21">🏆</text>
+ <text class="hd" x="96" y="124">Before doors</text>
+ <text class="tx" x="96" y="146">Clear Online forms</text><text class="tx" x="96" y="164">Auto-assign lanes</text><text class="tx" x="96" y="182">Print lane sheet</text>
+ <text class="tb" x="96" y="210">Squads, Lanes tab</text>
+ <text class="hd" x="278" y="124">Check-in</text>
+ <text class="tx" x="278" y="146">Tick each bowler</text><text class="tx" x="278" y="164">Take fees, tick Paid</text><text class="tx" x="278" y="182">Fix lanes if needed</text>
+ <text class="tb" x="278" y="210">Squads, Lanes tab</text>
+ <text class="hd" x="460" y="124">Bowling</text>
+ <text class="tx" x="460" y="146">Type each game as</text><text class="tx" x="460" y="164">a lane finishes</text><text class="tx" x="460" y="182">Public page updates</text>
+ <text class="tb" x="460" y="210">Scores tab</text>
+ <text class="hd" x="642" y="124">Squad done</text>
+ <text class="tx" x="642" y="146">Check vs. the house</text><text class="tx" x="642" y="164">sheet, then</text><text class="tx" x="642" y="182">Mark squad final</text>
+ <text class="tb" x="642" y="210">Scores tab</text>
+ <text class="hd" x="824" y="124">Last squad</text>
+ <text class="tx" x="824" y="146">Status → Final</text><text class="tx" x="824" y="164">Download CSV</text><text class="tx" x="824" y="182">Pay prizes</text>
+ <text class="tb" x="824" y="210">Setup / Entries</text>
+</g>
+<text x="460" y="252" text-anchor="middle" font-size="12.5" fill="#6b7c93">Repeat check-in → bowling → squad done for every squad.</text>
+</svg>

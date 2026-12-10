@@ -404,7 +404,37 @@
   // ---------- log ----------
   async function renderLog() {
     const d = await fetch('log').then(r => r.json()).catch(() => ({ log: [] }));
+    // plain-English line for each change; anything unknown falls back to the raw record
+    const ent = id => { const e = s.entries.find(x => x.id === id); return e ? TM.entryName(s, e) + ' (' + evName(e.ev) + ')' : 'an entry since removed'; };
+    const bwl = id => (s.bowlers.find(b => b.id === id) || {}).name || 'a bowler';
+    const sqd = id => (s.tournament.squads.find(q => q.id === id) || {}).label || 'a squad';
+    const v = x => (x == null || x === '' ? '(blank)' : x === true ? 'yes' : x === false ? 'no' : typeof x === 'object' ? JSON.stringify(x) : String(x));
+    const diff = (a, b, skip) => Object.keys(Object.assign({}, a, b)).filter(k => !(skip || []).includes(k) && JSON.stringify((a || {})[k]) !== JSON.stringify((b || {})[k]))
+      .map(k => k + ': ' + v((a || {})[k]) + ' → ' + v((b || {})[k])).join(', ');
     const desc = l => {
+      try {
+        switch (l.op) {
+          case 'score': { const [, eid, m] = l.key.split(':'); const e = s.entries.find(x => x.id === eid);
+            return 'Score: ' + ent(eid) + (m === '*' ? ', entry total' : e && e.members.length === 1 ? '' : ', ' + bwl(m)) + ', game ' + l.game + ': ' + v(l.before) + ' → ' + v(l.after); }
+          case 'entry.add': return 'Added ' + ent(l.after.id) + (l.after.paid ? ', paid' : ', unpaid');
+          case 'entry.update': return 'Changed ' + ent(l.id) + ': ' + (diff(l.before, l.after, ['created', 'by', 'members', 'tb']) || 'no visible change');
+          case 'entry.withdraw': return (l.withdrawn ? 'Withdrew ' : 'Un-withdrew ') + ent(l.id);
+          case 'entry.replace': return 'Replaced ' + bwl(l.out) + ' with ' + bwl(l.in) + ' in ' + ent(l.id);
+          case 'bowler.update': return 'Changed bowler ' + bwl(l.id) + ': ' + (diff(l.before, l.after) || 'no visible change');
+          case 'checkin': return (l.in ? 'Checked in ' : 'Un-checked ') + bwl(l.bowler);
+          case 'squad.final': return (l.final ? 'Marked final: ' : 'Reopened: ') + sqd(l.squad);
+          case 'settings': return 'Setup: ' + (diff(l.before, l.after, ['events', 'squads', 'formMap']) || 'no visible change');
+          case 'event.save': return (l.before ? 'Changed event ' : 'Added event ') + l.after.name + (l.before ? ': ' + (diff(l.before, l.after) || 'no visible change') : '');
+          case 'event.remove': return 'Removed an event';
+          case 'squad.save': return (l.before ? 'Changed squad ' : 'Added squad ') + l.after.label;
+          case 'squad.remove': return 'Removed a squad';
+          case 'intake': return 'Online form (' + new Date(l.at_form).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) + '): ' +
+            ({ added: 'added ' + (l.entries || []).map(ent).join(', '), dupe: 'already entered by hand', hold: 'waiting for a person: ' + l.reason }[l.status] || l.status);
+          case 'inbox.dismiss': return 'Online form entry ' + (l.status === 'dismissed' ? 'dismissed' : 'brought back');
+          case 'inbox.retry': return 'Online form entry tried again: ' + l.status;
+          case 'create': return 'Created the tournament' + (l.copyFrom ? ' (copied from ' + l.copyFrom + ')' : '');
+        }
+      } catch {}
       const x = Object.assign({}, l); delete x.at; delete x.who; delete x.op;
       return l.op + ' ' + JSON.stringify(x).slice(0, 400);
     };

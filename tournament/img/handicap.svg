@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 320" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">Working out handicap: an example</title>
+<desc id="d">A bowler averaging 172 in a 90 percent of 220 tournament: 220 minus 172 is 48, 90 percent of 48 is 43.2, fractions dropped gives 43 a game. Over 3 games that is 129 pins. Scratch 3 games of 180, 165 and 201 is 546; plus 129 is a total of 675. For doubles, each bowler's handicap is added together.</desc>
+<style>.k{font-size:13px;fill:#6b7c93}.v{font-size:26px;font-weight:800;fill:#0a2342}.op{font-size:26px;font-weight:700;fill:#c0392b}.hd{font-weight:700;font-size:16px;fill:#0a2342}.tx{font-size:13.5px;fill:#2c3e50}</style>
+<rect width="920" height="320" rx="16" fill="#f5f7fa"/>
+<text class="hd" x="28" y="38">Handicap for one bowler  ·  rule: 90% of 220  ·  average 172</text>
+<g>
+ <rect x="28" y="56" width="120" height="74" rx="10" fill="#fff" stroke="#dde1e7" stroke-width="2"/><text class="k" x="44" y="78">base</text><text class="v" x="44" y="114">220</text>
+ <text class="op" x="158" y="104">−</text>
+ <rect x="182" y="56" width="120" height="74" rx="10" fill="#fff" stroke="#dde1e7" stroke-width="2"/><text class="k" x="198" y="78">average</text><text class="v" x="198" y="114">172</text>
+ <text class="op" x="312" y="104">=</text>
+ <rect x="338" y="56" width="100" height="74" rx="10" fill="#fff" stroke="#dde1e7" stroke-width="2"/><text class="k" x="354" y="78">difference</text><text class="v" x="354" y="114">48</text>
+ <text class="op" x="448" y="104">×</text>
+ <rect x="474" y="56" width="100" height="74" rx="10" fill="#fff" stroke="#dde1e7" stroke-width="2"/><text class="k" x="490" y="78">percent</text><text class="v" x="490" y="114">90%</text>
+ <text class="op" x="584" y="104">=</text>
+ <rect x="610" y="56" width="282" height="74" rx="10" fill="#0a2342"/><text x="626" y="78" font-size="13" fill="#e8b84b">43.2, fractions dropped</text><text x="626" y="114" font-size="26" font-weight="800" fill="#fff">43 a game</text>
+</g>
+<text class="hd" x="28" y="172">Then for the standings (3 games)</text>
+<g>
+ <rect x="28" y="188" width="260" height="74" rx="10" fill="#fff" stroke="#dde1e7" stroke-width="2"/><text class="k" x="44" y="210">scratch: 180 + 165 + 201</text><text class="v" x="44" y="246">546</text>
+ <text class="op" x="300" y="236">+</text>
+ <rect x="326" y="188" width="200" height="74" rx="10" fill="#fff" stroke="#dde1e7" stroke-width="2"/><text class="k" x="342" y="210">handicap: 43 × 3 games</text><text class="v" x="342" y="246">129</text>
+ <text class="op" x="538" y="236">=</text>
+ <rect x="564" y="188" width="140" height="74" rx="10" fill="#c0392b"/><text x="580" y="210" font-size="13" fill="#fff">total</text><text x="580" y="246" font-size="26" font-weight="800" fill="#fff">675</text>
+ <text class="tx" x="724" y="212">Doubles &amp; teams: each</text><text class="tx" x="724" y="232">bowler's handicap is</text><text class="tx" x="724" y="252">added together.</text>
+</g>
+<text x="28" y="288" font-size="12.5" fill="#6b7c93">Averaging over the base = 0 handicap (unless the tournament uses negative handicap).</text><text x="28" y="306" font-size="12.5" fill="#6b7c93">Scores are always stored without handicap, so changing a rule re-figures every standing.</text>
+</svg>

@@ -50,6 +50,10 @@ table.tm-table tr.flash td { animation: tm-flash 2.4s ease-out; }
   .tm-wrap { padding: 1rem 1rem 2rem; }
   .tm-head h1 { font-size: 1.4rem; }
   table.tm-table .hide-sm { display: none; }
+  /* phones: give the names the room */
+  table.tm-table td, table.tm-table th { padding: 0.5rem 0.35rem; }
+  table.tm-table .pl { width: 2.2rem; padding-left: 0.6rem; }
+  table.tm-table .badge { font-size: 0.68rem; padding: 0.15rem 0.4rem; }
 }
 
 /* ── Board page ── */

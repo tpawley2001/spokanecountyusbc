@@ -75,7 +75,7 @@
     const gcols = Array.from({ length: n }, (_, i) => i);
     $('tm-thead').replaceChildren(h('tr', null, h('th', null, 'Pl'), h('th', null, ev.size > 2 ? 'Team' : ev.size === 2 ? 'Pair' : 'Bowler'),
       ...gcols.map(i => h('th', { class: 'num hide-sm' + (shown ? '' : ' hide-md') }, 'G' + (i + 1))),
-      h('th', { class: 'num' }, 'Scratch'), hd ? h('th', { class: 'num hide-sm' }, 'Hdcp') : null,
+      h('th', { class: 'num' + (hd ? ' hide-sm' : '') }, 'Scratch'), hd ? h('th', { class: 'num hide-sm' }, 'Hdcp') : null,
       hd ? h('th', { class: 'num' }, 'Total') : null, h('th', null, 'Status')));
     const cols = 4 + n + (hd ? 2 : 0);
     const rows = [];
@@ -104,7 +104,7 @@
       rows.push(h('tr', { class: 'row' + (cashing ? ' cashing' : '') + (changed ? ' flash' : ''), onclick: () => toggle(l.e.id) },
         h('td', { class: 'pl' }, l.place == null ? '–' : l.place, tieMark(l)), nameCell,
         ...gcols.map(i => cell(l.games[i], 'hide-sm' + (shown ? '' : ' hide-md'))),
-        cell(l.started ? l.scratch : null), hd ? cell(l.started ? l.hdcp : null, 'hide-sm') : null,
+        cell(l.started ? l.scratch : null, hd ? 'hide-sm' : ''), hd ? cell(l.started ? l.hdcp : null, 'hide-sm') : null,   // phones: handicap standings show the total only
         hd ? cell(l.started ? l.total : null, 'tot') : null, h('td', null, chip(l.done, n, l.started))));
       if (!ui.open.has(l.e.id)) return;
       if (l.pair) {

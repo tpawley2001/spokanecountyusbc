@@ -557,9 +557,9 @@ function listPage(head) {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   const upcoming = all.filter(t => t.status !== 'final' && (!t.start || t.start >= today)).sort((a, b) => (a.start || '9').localeCompare(b.start || '9'));
   const done = all.filter(t => !upcoming.includes(t)).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
-  const row = t => `<tr><td><a href="/t/${esc(t.slug)}"><strong>${esc(t.name)}</strong></a></td><td>${esc(t.dates)}</td><td>${esc(t.center)}</td>` +
-    `<td><a class="btn btn-navy" style="padding:0.3rem 0.8rem;font-size:0.82rem;white-space:nowrap" href="/t/${esc(t.slug)}">${t.status === 'final' ? 'Results' : t.status === 'live' ? 'Live scores' : 'Entries &amp; results'}</a></td></tr>`;
-  const table = (title, list) => list.length ? `<h2>${title}</h2><div class="divider"></div><div class="table-wrap"><table><thead><tr><th>Tournament</th><th>Dates</th><th>Center</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : '';
+  const row = t => `<tr><td><a href="/t/${esc(t.slug)}"><strong>${esc(t.name)}</strong></a></td><td data-label="Dates">${esc(t.dates)}</td><td data-label="Center">${esc(t.center)}</td>` +
+    `<td data-label=""><a class="btn btn-navy" style="padding:0.3rem 0.8rem;font-size:0.82rem;white-space:nowrap" href="/t/${esc(t.slug)}">${t.status === 'final' ? 'Results' : t.status === 'live' ? 'Live scores' : 'Entries &amp; results'}</a></td></tr>`;
+  const table = (title, list) => list.length ? `<h2>${title}</h2><div class="divider"></div><div class="table-wrap"><table class="table-stack"><thead><tr><th>Tournament</th><th>Dates</th><th>Center</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : '';
   return head + `<main class="tm-wrap"><section class="section" style="border-top:none;padding-top:0">
   ${table('Upcoming &amp; live', upcoming) || '<h2>Upcoming &amp; live</h2><div class="divider"></div><p>No tournament is open right now. See the <a href="/tournaments.html">tournament schedule</a>.</p>'}
   <div style="height:1.5rem"></div>${table('Results', done)}
@@ -667,6 +667,13 @@ function mount(app) {
   board.get('/', (req, res) => {
     if (!req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, req.originalUrl.replace(/(\?|$)/, '/$1'));
     res.type('html').sendFile(path.join(ASSET_DIR, 'desk.html'));
+  });
+  // the guide's screenshots (made-up demo data) and diagrams
+  board.get('/img/:f', (req, res) => {
+    const m = /^[a-z0-9-]+\.(png|svg)$/.exec(req.params.f);
+    const f = m && path.join(ASSET_DIR, 'img', req.params.f);
+    if (!f || !fs.existsSync(f)) return res.status(404).type('text').send('Not found');
+    res.type(m[1] === 'svg' ? 'image/svg+xml' : 'image/png').sendFile(f);
   });
   board.get('/assets/:f', (req, res) => {
     const type = ASSETS[req.params.f];

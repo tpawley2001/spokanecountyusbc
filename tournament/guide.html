@@ -21,6 +21,17 @@
     .guide .warn { background: #fff8e6; border: 1px solid #f0d58c; border-radius: 10px; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
     .guide kbd, .guide .ui { font-family: inherit; font-weight: 700; color: var(--navy); background: #eef1f5; border-radius: 5px; padding: 0 0.3rem; white-space: nowrap; }
     .guide table td, .guide table th { padding: 0.45rem 0.6rem; vertical-align: top; }
+    .guide figure { margin: 1rem 0 1.4rem; }
+    .guide figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 2px 10px rgba(10,35,66,.08); }
+    .guide figure.diagram img { border: 0; box-shadow: none; }
+    .guide figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.5rem; }
+    .guide figcaption strong { color: var(--navy); }
+    .guide ol.key { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; counter-reset: k; }
+    .guide ol.key li { counter-increment: k; margin: 0; color: var(--text); }
+    .guide ol.key li::before { content: counter(k); display: inline-block; width: 1.3rem; height: 1.3rem; line-height: 1.3rem; margin-right: 0.35rem; border-radius: 50%;
+      background: #e11d48; color: #fff; font-weight: 700; font-size: 0.75rem; text-align: center; }
+    .guide .phones { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+    .guide .phones figure { flex: 1 1 240px; max-width: 300px; margin-top: 0.4rem; }
     @media (max-width: 640px) { .guide .toc ol { columns: 1; } }
   </style>
 </head>
@@ -48,6 +59,8 @@
       scores come in on their phones; the page refreshes itself every few seconds while a squad is bowling.</li>
   </ul>
   <p>Every tournament that was on TournamentBowl has been copied in, along with its entries and its scores, back to the 2025 Open and Women's Tournament.</p>
+  <figure class="diagram"><img src="img/flow.svg" alt="Diagram: online form and board member entries flow into the board desk, which the public results page reads." width="920" height="360" loading="lazy"><figcaption><strong>How it fits together.</strong> Entries come from the website's online forms or are typed in at the desk. Everything lives on the desk; the public page just reads it.</figcaption></figure>
+  <p class="tm-sub">The screenshots in this guide use a made-up demo tournament, so every name in them is invented.</p>
 
   <div class="toc">
     <strong>Contents</strong>
@@ -77,6 +90,7 @@
     <li>A Cloudflare sign-in page asks for your email. Enter the email address the association has on file for you.</li>
     <li>Cloudflare emails you a 6-digit code. Type it in. You stay signed in for 24 hours on that device.</li>
   </ol>
+  <figure class="diagram"><img src="img/signin.svg" alt="Diagram: three sign-in steps: open the desk, type your email and press Send me a code, type the 6-digit code." width="920" height="250" loading="lazy"><figcaption><strong>Signing in</strong> takes three steps, and you only do it once a day on each device.</figcaption></figure>
   <p>Only the email addresses on the board desk list can get in. Anyone else gets "Not found". To add a person, ask Tyson.</p>
   <div class="tip">Several people can use the desk at the same time on different phones, tablets or laptops: one at the check-in table, one typing scores.
     Each screen picks up the others' changes within a few seconds.</div>
@@ -90,6 +104,7 @@
   </ul>
   <p>Click a tournament's name to open its desk. The desk has six tabs: <span class="ui">Entries</span>, <span class="ui">Online forms</span>,
     <span class="ui">Squads, Lanes &amp; Check-in</span>, <span class="ui">Scores</span>, <span class="ui">Setup</span> and <span class="ui">Change log</span>.</p>
+  <figure class="shot"><img src="img/desk-list.png" alt="Screenshot of the tournament list on the board desk, with the New tournament form below it." width="1180" height="900" loading="lazy"><figcaption><strong>The tournament list.</strong><ol class="key"><li>Every tournament, with entries, unpaid and waiting online entries, and status. Click a name to open it.</li><li>New tournament: give it a name and, to save typing, copy the events and rules from last year's.</li></ol></figcaption></figure>
 
   <h2 id="new">3. Setting up a new tournament</h2>
   <h3>Create it</h3>
@@ -130,6 +145,7 @@
     <li><strong>Prize ratio</strong>: 1 in N entries cash, e.g. 4 for 1 in 4. The public page draws the cash line there. All-events has its own ratio.</li>
   </ul>
   <p>Changing a rule re-figures every standing at once, even after bowling. Scores never have handicap baked in.</p>
+  <figure class="shot"><img src="img/setup-rules.png" alt="Screenshot of the Rules box on the Setup tab: handicap base, percent, maximums, negative handicap, prize ratios." width="1132" height="320" loading="lazy"><figcaption><strong>Setup → Rules.</strong> Copy these straight from the tournament's rules sheet. Leave the boxes you don't need at 0 or blank.</figcaption></figure>
   <p><strong>Events</strong>: one row per event, e.g. <em>Doubles Div A</em>, <em>Hdcp Singles 180+</em>, <em>Scratch Doubles</em>.
     For each one set the number of bowlers per entry, games, the fee (per bowler or per entry), handicap or scratch, and a prize ratio if it isn't the
     tournament's. Divisions are separate events (Div A and Div B each get a row). Click <span class="ui">Edit</span> on a row to change it.
@@ -140,6 +156,7 @@
   <div class="tip">When setup is done, set Status to <strong>Open for entries</strong> and tick <strong>Show on the public results page</strong>.</div>
 
   <h2 id="entries">4. Taking entries</h2>
+  <figure class="shot"><img src="img/entries.png" alt="Screenshot of the Entries tab: the Add an entry form on the left and the entry list on the right." width="1180" height="820" loading="lazy"><figcaption><strong>The Entries tab.</strong><ol class="key"><li>The six tabs. The red number on Online forms counts entries waiting for you.</li><li>Add an entry: pick the event first, then the bowlers.</li><li>Show one event, search, or Unpaid only.</li><li>Counts and fees: what's paid against what's due.</li><li>One entry. Click <em>Edit</em> under the name to change it; tick Paid; Withdraw.</li></ol></figcaption></figure>
   <p>On the <span class="ui">Entries</span> tab, the <strong>Add an entry</strong> box is on the left (top on a phone):</p>
   <ol>
     <li><strong>Event</strong>: pick it first; the right number of bowler boxes appears.</li>
@@ -198,6 +215,7 @@
   </ul>
   <p>If someone sends an online entry and the board has already typed the same bowlers into the same event, it is marked
     <em>Already entered by hand</em> and not added twice.</p>
+  <figure class="shot"><img src="img/inbox.png" alt="Screenshot of the Online forms tab with one entry waiting because a bowler has no average, and one added." width="1180" height="560" loading="lazy"><figcaption><strong>The Online forms tab.</strong><ol class="key"><li>An entry waiting for a person: the red label says why. <em>Fill the add form</em> copies it into the Add-an-entry box for you.</li></ol></figcaption></figure>
 
   <h2 id="change">6. Changing or withdrawing an entry</h2>
   <p>Click <span class="ui">Edit</span> under an entry's name:</p>
@@ -223,6 +241,7 @@
   </ul>
 
   <h2 id="day">8. Tournament day: check-in and lanes</h2>
+  <figure class="diagram"><img src="img/day.svg" alt="Diagram: tournament day in five steps: before doors, check-in, bowling, squad done, last squad." width="920" height="270" loading="lazy"><figcaption><strong>Tournament day at a glance.</strong> The cheat sheet in <a href="#card">section 16</a> has the same steps as a printable table.</figcaption></figure>
   <p>Open <span class="ui">Squads, Lanes &amp; Check-in</span> and pick the squad at the top. Every entry in that squad is listed by lane.
     The counts at the top show bowlers checked in, unpaid entries and entries without a lane.</p>
   <ul>
@@ -235,9 +254,11 @@
     <li>Use the <strong>Find a bowler</strong> box at the check-in table when the line is long.</li>
     <li><strong>Walk-ins</strong>: add them on the Entries tab like any entry (tick Paid if they pay at the desk).</li>
   </ul>
+  <figure class="shot"><img src="img/lanes.png" alt="Screenshot of the Squads, Lanes and Check-in tab: squad picker, Auto-assign lanes, Print lane sheet, and a row with lane, check-in and paid." width="1180" height="760" loading="lazy"><figcaption><strong>Squads, Lanes &amp; Check-in.</strong><ol class="key"><li>Pick the squad.</li><li>Fill the blank lanes in one go.</li><li>Print the lane sheet for the desk.</li><li>One entry: its lane box, a tick for each bowler as they arrive, and Paid.</li></ol></figcaption></figure>
   <p>When the squad starts, set the tournament's Status to <strong>Bowling now</strong> (Setup tab). The public page shows LIVE as soon as the first score is in.</p>
 
   <h2 id="scores">9. Entering scores</h2>
+  <figure class="shot"><img src="img/scores.png" alt="Screenshot of the Scores tab: squad and event pickers, a card per lane with a box per game, and Mark squad final." width="1180" height="900" loading="lazy"><figcaption><strong>The Scores tab.</strong><ol class="key"><li>Pick the squad.</li><li>Pick the event.</li><li>One card per lane: type each game and press Tab. The line under the boxes is scratch + handicap = total.</li><li>When the squad is done and checked: Mark squad final.</li></ol></figcaption></figure>
   <ol>
     <li>Open <span class="ui">Scores</span>, pick the squad, then the event.</li>
     <li>Entries are grouped by lane, one card a lane. Each bowler has a box per game.</li>
@@ -255,6 +276,10 @@
     never overwrite each other.</div>
 
   <h2 id="public">10. What the public sees</h2>
+  <div class="phones">
+  <figure class="shot"><img src="img/public-list-phone.png" alt="Phone screenshot of the public tournament list at /t/." width="585" height="1266" loading="lazy"><figcaption><strong>/t/</strong> on a phone: every public tournament.</figcaption></figure>
+  <figure class="shot"><img src="img/public-phone.png" alt="Phone screenshot of a live tournament page with event buttons, Handicap and Scratch, and standings with the cash line." width="585" height="1266" loading="lazy"><figcaption>A tournament while a squad is bowling. Green = in the money. Tap a row for each bowler's games.</figcaption></figure>
+  </div>
   <p>The list at <strong>/t/</strong> shows tournaments with <em>Show on the public results page</em> ticked, upcoming and live first, then past results.
     A tournament's page shows:</p>
   <ul>
@@ -278,6 +303,7 @@
   </ol>
 
   <h2 id="rules">12. How standings are figured</h2>
+  <figure class="diagram"><img src="img/handicap.svg" alt="Diagram: a 172 average at 90% of 220 gets 43 handicap a game; 546 scratch plus 129 handicap is 675." width="920" height="320" loading="lazy"><figcaption><strong>A worked example.</strong> Check any total on the public page with the same steps.</figcaption></figure>
   <ul>
     <li><strong>Handicap</strong> per game = (base − average) × %, fractions dropped, never below 0, capped at the max if there is one. For a pair
       or team it is each bowler's handicap added up, or, in team-average mode, figured once from the combined average and a base of
@@ -296,7 +322,8 @@
   <h2 id="log">13. The change log</h2>
   <p>Every change on the desk is recorded with who made it, when, and the old and new values: entries added, edited, withdrawn, paid,
     every score typed or changed, squads marked final, setup changes, and every online-form submission brought in.
-    The <span class="ui">Change log</span> tab shows the newest 400. Use it to answer "who changed this score?" or "when did they pay?".</p>
+    The <span class="ui">Change log</span> tab shows the newest 400, in plain English. Use it to answer "who changed this score?" or "when did they pay?".</p>
+  <figure class="shot"><img src="img/log.png" alt="Screenshot of the Change log tab: when, who, and what changed for each line." width="1180" height="640" loading="lazy"><figcaption><strong>The Change log.</strong> Each line: when, who (the email they signed in with), and what changed, with the old and new value.</figcaption></figure>
 
   <h2 id="tb">14. What came over from TournamentBowl</h2>
   <p>Every tournament on the association's TournamentBowl director account was copied in on December 10, 2026: 13 tournaments, back to the

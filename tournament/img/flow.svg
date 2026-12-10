@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 360" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="t">How the tournament system fits together</title>
+<desc id="d">Entries arrive from the online form or are typed in at the desk. The desk holds entries, squads and lanes, and scores. The public results page reads from the desk and refreshes itself.</desc>
+<defs>
+ <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a2342"/></marker>
+ <style>.box{fill:#fff;stroke:#dde1e7;stroke-width:2}.hd{font-weight:700;font-size:17px;fill:#0a2342}.tx{font-size:14px;fill:#2c3e50}.mu{font-size:13px;fill:#6b7c93}.ln{stroke:#0a2342;stroke-width:2.5;fill:none;marker-end:url(#a)}</style>
+</defs>
+<rect x="0" y="0" width="920" height="360" rx="16" fill="#f5f7fa"/>
+<!-- sources -->
+<rect class="box" x="24" y="40" width="200" height="110" rx="12"/>
+<text class="hd" x="44" y="72">🌐 Online form</text>
+<text class="tx" x="44" y="98">Bowlers enter on the</text>
+<text class="tx" x="44" y="118">website's Forms page</text>
+<text class="mu" x="44" y="140">in by itself within 2 min</text>
+<rect class="box" x="24" y="200" width="200" height="110" rx="12"/>
+<text class="hd" x="44" y="232">✍️ Board member</text>
+<text class="tx" x="44" y="258">Types in phone, mail</text>
+<text class="tx" x="44" y="278">and walk-in entries</text>
+<text class="mu" x="44" y="300">Entries tab → Add an entry</text>
+<!-- desk -->
+<rect x="290" y="24" width="400" height="312" rx="14" fill="#0a2342"/>
+<text x="310" y="56" font-weight="700" font-size="18" fill="#e8b84b">🔒 Board desk  ·  /api/t/</text>
+<g font-size="15" fill="#0a2342">
+ <rect x="310" y="72" width="170" height="54" rx="10" fill="#fff"/><text x="324" y="96" font-weight="700">Entries</text><text x="324" y="116" class="mu">paid? note? withdraw</text>
+ <rect x="500" y="72" width="170" height="54" rx="10" fill="#fdecea"/><text x="514" y="96" font-weight="700">Online forms</text><text x="514" y="116" class="mu">needs a person</text>
+ <rect x="310" y="140" width="360" height="54" rx="10" fill="#fff"/><text x="324" y="164" font-weight="700">Squads, Lanes &amp; Check-in</text><text x="324" y="184" class="mu">lanes, lane sheet, tick bowlers as they arrive</text>
+ <rect x="310" y="208" width="360" height="54" rx="10" fill="#fff"/><text x="324" y="232" font-weight="700">Scores</text><text x="324" y="252" class="mu">type each game; mark the squad final</text>
+ <rect x="310" y="276" width="170" height="44" rx="10" fill="#fff"/><text x="324" y="304" font-weight="700">Setup</text>
+ <rect x="500" y="276" width="170" height="44" rx="10" fill="#fff"/><text x="514" y="304" font-weight="700">Change log</text>
+</g>
+<!-- public -->
+<rect class="box" x="740" y="96" width="164" height="220" rx="12"/>
+<rect x="792" y="116" width="60" height="96" rx="9" fill="none" stroke="#0a2342" stroke-width="2.5"/>
+<rect x="800" y="128" width="44" height="8" rx="3" fill="#c0392b"/><rect x="800" y="142" width="44" height="6" rx="3" fill="#dde1e7"/><rect x="800" y="154" width="44" height="6" rx="3" fill="#dde1e7"/><rect x="800" y="166" width="44" height="6" rx="3" fill="#dde1e7"/><rect x="800" y="178" width="30" height="6" rx="3" fill="#dde1e7"/>
+<text class="hd" x="764" y="248">Public results</text>
+<text class="mu" x="764" y="272">/t/ · refreshes itself,</text>
+<text class="mu" x="764" y="292">every 5 s while live</text>
+<!-- arrows -->
+<path class="ln" d="M224,95 C262,95 262,99 306,99"/>
+<path class="ln" d="M224,255 C262,255 262,110 306,104"/>
+<path class="ln" d="M690,185 L736,185"/>
+<text class="mu" x="696" y="176">reads</text>
+</svg>
