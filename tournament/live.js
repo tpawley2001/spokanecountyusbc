@@ -24,7 +24,8 @@
     const t = s.tournament;
     document.title = t.name + ' | Spokane County USBC';
     $('tm-name').textContent = t.name;
-    const hc = t.hdcp && t.hdcp.pct ? ' · Handicap ' + t.hdcp.pct + '% of ' + (t.hdcp.mode === 'team' ? t.hdcp.base * 2 + ' (team average)' : t.hdcp.base) +
+    const allScratch = t.events.length && t.events.every(e => TM.isScratchEvent(s, e.id));
+    const hc = allScratch ? ' · Scratch' : t.hdcp && t.hdcp.pct ? ' · Handicap ' + t.hdcp.pct + '% of ' + (t.hdcp.mode === 'team' ? t.hdcp.base * 2 + ' (team average)' : t.hdcp.base) +
       (t.hdcp.max ? ' (max ' + t.hdcp.max + ')' : '') : '';
     $('tm-sub').textContent = [t.dates, t.center].filter(Boolean).join(' · ') + hc;
     const allFinal = t.status === 'final' || (t.squads.length && t.squads.every(q => TM.squadState(s, q.id) === 'final'));

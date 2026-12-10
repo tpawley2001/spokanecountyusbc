@@ -1,3 +1,5 @@
+/* the hidden attribute wins over any display rule below */
+[hidden] { display: none !important; }
 /* SCUSBC tournament system styles (public results + board desk). Sits on top of the site's style.css. */
 .tm-wrap { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
 .tm-head { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-end; justify-content: space-between; margin-bottom: 1.25rem; }
@@ -59,7 +61,7 @@ table.tm-table tr.flash td { animation: tm-flash 2.4s ease-out; }
 .bd-card h3 { color: var(--navy); font-size: 1.05rem; margin-bottom: 0.7rem; }
 .bd-field { display: grid; gap: 0.2rem; margin-bottom: 0.65rem; font-size: 0.85rem; }
 .bd-field > span { font-weight: 600; color: var(--navy); }
-.bd-field input, .bd-field select, .bd-row input, .bd-set input { font: inherit; font-size: 0.92rem; padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; background: var(--white); color: var(--text); }
+.bd-field input, .bd-field select, .bd-row input, .bd-set input, .bd-set select { font: inherit; font-size: 0.92rem; padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; background: var(--white); color: var(--text); }
 .bd-bowler { border: 1px dashed var(--border); border-radius: 10px; padding: 0.6rem; margin-bottom: 0.6rem; }
 .bd-bowler-h { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.35rem; }
 .bd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-bottom: 0.4rem; }
@@ -87,7 +89,8 @@ table.tm-table tr.flash td { animation: tm-flash 2.4s ease-out; }
 .bd-score .nm small { display: block; color: var(--muted); font-size: 0.72rem; }
 .bd-score.hd { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; text-align: center; }
 .bd-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
-.bd-set label { display: grid; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--navy); }
+.bd-set input[type=checkbox] { width: auto; justify-self: start; }
+.bd-set label { min-width: 0; display: grid; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--navy); }
 .bd-set small { font-weight: 400; color: var(--muted); }
 .bd-lane-input { width: 4.5rem; font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--border); border-radius: 6px; }
 .bd-toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--navy); color: var(--white); padding: 0.55rem 1rem; border-radius: 10px; font-size: 0.88rem; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 200; }
