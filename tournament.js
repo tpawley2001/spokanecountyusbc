@@ -564,6 +564,7 @@ function listPage(head) {
   ${table('Upcoming &amp; live', upcoming) || '<h2>Upcoming &amp; live</h2><div class="divider"></div><p>No tournament is open right now. See the <a href="/tournaments.html">tournament schedule</a>.</p>'}
   <div style="height:1.5rem"></div>${table('Results', done)}
   <p class="tm-note" style="margin-top:1rem">Standings are figured live from each game as it is entered. Results are unofficial until the tournament is marked final.</p>
+  <p class="tm-note">Tournament board: <a href="/api/t/" rel="nofollow">check entries</a> (sign-in required)</p>
   </section></main>`;
 }
 
@@ -624,7 +625,8 @@ const LIVE_BODY = `<main class="tm-wrap" id="tm-app" data-slug="">
     </table>
   </div>
   <div class="tm-legend"><span>Currently in the money</span><em>Tap a row to see each bowler's games. Standings are unofficial until the tournament is marked final.</em></div>
-  <p class="tm-note" style="margin-top:1.5rem"><a href="/t/">← All tournament results</a></p>
+  <p class="tm-note" style="margin-top:1.5rem"><a href="/t/">← All tournament results</a>
+    <span class="tm-board-link">· Tournament board: <a href="/api/t/{SLUG}/" rel="nofollow">check entries</a> (sign-in required)</span></p>
 </main>`;
 const FOOT = '\n<script src="/site.js"></script>\n</body>\n</html>\n';
 
@@ -652,7 +654,7 @@ function mount(app) {
     if (!s || !s.tournament.public) return next();
     const t = s.tournament;
     res.type('html').send(shell(t.name, '/t/' + req.params.slug, `${t.name}: ${t.dates || ''} at ${t.center || ''}. Live standings and results.`) +
-      LIVE_BODY.replace('data-slug=""', `data-slug="${esc(req.params.slug)}"`) +
+      LIVE_BODY.replace('data-slug=""', `data-slug="${esc(req.params.slug)}"`).replace('{SLUG}', esc(req.params.slug)) +
       `\n<script src="/t/assets/core.js?v=${ASSET_V}"></script>\n<script src="/t/assets/live.js?v=${ASSET_V}"></script>` + FOOT);
   });
   app.use('/t', pub);
