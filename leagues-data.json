@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T14:02:06.868592+00:00",
+  "generated_at": "2026-12-14T05:01:47.793450+00:00",
   "league": {
     "id": 59869,
     "name": "Mens Northwest League",
@@ -8,67 +8,67 @@
   "lane_assignments": {
     "year": 2026,
     "season": "f",
-    "week_num": 13,
+    "week_num": 14,
     "lanes": [
       {
         "lane_number": 1,
-        "team_id": 3,
-        "team_name": "Splitz & Giggles",
-        "team_num": 8
+        "team_id": 2,
+        "team_name": "Pocket Pounders",
+        "team_num": 3
       },
       {
         "lane_number": 2,
-        "team_id": 9,
-        "team_name": "Dean's Team",
-        "team_num": 9
-      },
-      {
-        "lane_number": 3,
-        "team_id": 4,
-        "team_name": "Quality Hardwood",
-        "team_num": 7
-      },
-      {
-        "lane_number": 4,
-        "team_id": 1,
-        "team_name": "Alpaca Bowl",
-        "team_num": 6
-      },
-      {
-        "lane_number": 5,
         "team_id": 6,
         "team_name": "Outlaw BBQ",
         "team_num": 5
       },
       {
-        "lane_number": 6,
-        "team_id": 8,
-        "team_name": "Bowling Stones",
-        "team_num": 4
-      },
-      {
-        "lane_number": 7,
-        "team_id": 7,
-        "team_name": "Top K Kids",
-        "team_num": 1
-      },
-      {
-        "lane_number": 8,
-        "team_id": 11,
-        "team_name": "Crap Sack",
-        "team_num": 10
-      },
-      {
-        "lane_number": 9,
+        "lane_number": 3,
         "team_id": 10,
         "team_name": "Sluggalos",
         "team_num": 2
       },
       {
+        "lane_number": 4,
+        "team_id": 11,
+        "team_name": "Crap Sack",
+        "team_num": 10
+      },
+      {
+        "lane_number": 5,
+        "team_id": 7,
+        "team_name": "Top K Kids",
+        "team_num": 1
+      },
+      {
+        "lane_number": 6,
+        "team_id": 9,
+        "team_name": "Dean's Team",
+        "team_num": 9
+      },
+      {
+        "lane_number": 7,
+        "team_id": 4,
+        "team_name": "Quality Hardwood",
+        "team_num": 7
+      },
+      {
+        "lane_number": 8,
+        "team_id": 8,
+        "team_name": "Bowling Stones",
+        "team_num": 4
+      },
+      {
+        "lane_number": 9,
+        "team_id": 1,
+        "team_name": "Alpaca Bowl",
+        "team_num": 6
+      },
+      {
         "lane_number": 10,
-        "team_id": 2,
-        "team_name": "Pocket Pounders",
-        "team_num": 3
+        "team_id": 3,
+        "team_name": "Splitz & Giggles",
+        "team_num": 8
       }
     ]
   },
@@ -902,6 +902,75 @@
               ],
               "total": "423",
               "handicap_total": "615"
+            }
+          ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 4,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Parker, Justin",
+              "average": "157",
+              "handicap": "65",
+              "games": [
+                "98",
+                "96",
+                "154"
+              ],
+              "total": "348",
+              "handicap_total": "543"
+            },
+            {
+              "name": "Newman, Billy",
+              "average": "136",
+              "handicap": "84",
+              "games": [
+                "113",
+                "166",
+                "171"
+              ],
+              "total": "450",
+              "handicap_total": "702"
+            },
+            {
+              "name": "Parker, Gunner",
+              "average": "156",
+              "handicap": "66",
+              "games": [
+                "153",
+                "179",
+                "171"
+              ],
+              "total": "503",
+              "handicap_total": "701"
+            },
+            {
+              "name": "Giammona, Tony",
+              "average": "189",
+              "handicap": "36",
+              "games": [
+                "144",
+                "143",
+                "167"
+              ],
+              "total": "454",
+              "handicap_total": "562"
+            },
+            {
+              "name": "Giammona, Nick",
+              "average": "149",
+              "handicap": "72",
+              "games": [
+                "146",
+                "153",
+                "150"
+              ],
+              "total": "449",
+              "handicap_total": "665"
             }
           ]
         }
@@ -1738,6 +1807,75 @@
               "handicap_total": "641"
             }
           ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 6,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Elliot, Bruce",
+              "average": "188",
+              "handicap": "37",
+              "games": [
+                "182",
+                "203",
+                "164"
+              ],
+              "total": "549",
+              "handicap_total": "660"
+            },
+            {
+              "name": "Reed, Victor",
+              "average": "165",
+              "handicap": "58",
+              "games": [
+                "167",
+                "168",
+                "153"
+              ],
+              "total": "488",
+              "handicap_total": "662"
+            },
+            {
+              "name": "Estes, Wayne",
+              "average": "162",
+              "handicap": "61",
+              "games": [
+                "146",
+                "155",
+                "148"
+              ],
+              "total": "449",
+              "handicap_total": "632"
+            },
+            {
+              "name": "Lyngstad, Micheal",
+              "average": "169",
+              "handicap": "54",
+              "games": [
+                "148",
+                "160",
+                "141"
+              ],
+              "total": "449",
+              "handicap_total": "611"
+            },
+            {
+              "name": "House, Rick",
+              "average": "151",
+              "handicap": "71",
+              "games": [
+                "165",
+                "188",
+                "136"
+              ],
+              "total": "489",
+              "handicap_total": "702"
+            }
+          ]
         }
       }
     },
@@ -2570,6 +2708,75 @@
               ],
               "total": "583",
               "handicap_total": "646"
+            }
+          ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 8,
+          "points_won": 5.0,
+          "bowlers": [
+            {
+              "name": "Bean, Josh",
+              "average": "173",
+              "handicap": "51",
+              "games": [
+                "171",
+                "269",
+                "200"
+              ],
+              "total": "640",
+              "handicap_total": "793"
+            },
+            {
+              "name": "Winslow, Dave",
+              "average": "164",
+              "handicap": "59",
+              "games": [
+                "150",
+                "160",
+                "141"
+              ],
+              "total": "451",
+              "handicap_total": "628"
+            },
+            {
+              "name": "Bussard, Jacob",
+              "average": "194",
+              "handicap": "32",
+              "games": [
+                "242",
+                "224",
+                "225"
+              ],
+              "total": "691",
+              "handicap_total": "787"
+            },
+            {
+              "name": "Sim, Shay",
+              "average": "143",
+              "handicap": "78",
+              "games": [
+                "210",
+                "98",
+                "121"
+              ],
+              "total": "429",
+              "handicap_total": "663"
+            },
+            {
+              "name": "Bean, Micah",
+              "average": "217",
+              "handicap": "11",
+              "games": [
+                "195",
+                "219",
+                "247"
+              ],
+              "total": "661",
+              "handicap_total": "694"
             }
           ]
         }
@@ -3406,6 +3613,75 @@
               "handicap_total": "627"
             }
           ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 2,
+          "points_won": 5.0,
+          "bowlers": [
+            {
+              "name": "Mccabe, Jerry",
+              "average": "180",
+              "handicap": "45",
+              "games": [
+                "140",
+                "186",
+                "170"
+              ],
+              "total": "496",
+              "handicap_total": "631"
+            },
+            {
+              "name": "Mitchell, Chad",
+              "average": "179",
+              "handicap": "45",
+              "games": [
+                "165",
+                "170",
+                "200"
+              ],
+              "total": "535",
+              "handicap_total": "670"
+            },
+            {
+              "name": "Mitchell, Cameron",
+              "average": "197",
+              "handicap": "29",
+              "games": [
+                "196",
+                "227",
+                "230"
+              ],
+              "total": "653",
+              "handicap_total": "740"
+            },
+            {
+              "name": "Kerr, Jeffrey",
+              "average": "200",
+              "handicap": "27",
+              "games": [
+                "163",
+                "192",
+                "212"
+              ],
+              "total": "567",
+              "handicap_total": "648"
+            },
+            {
+              "name": "Swanson, Ryan",
+              "average": "209",
+              "handicap": "18",
+              "games": [
+                "199",
+                "199",
+                "199"
+              ],
+              "total": "597",
+              "handicap_total": "651"
+            }
+          ]
         }
       }
     },
@@ -4238,6 +4514,75 @@
               ],
               "total": "573",
               "handicap_total": "660"
+            }
+          ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 9,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Ellison, Millhouse",
+              "average": "148",
+              "handicap": "73",
+              "games": [
+                "151",
+                "118",
+                "211"
+              ],
+              "total": "480",
+              "handicap_total": "699"
+            },
+            {
+              "name": "Greaves, Grandpa Pickles",
+              "average": "149",
+              "handicap": "72",
+              "games": [
+                "150",
+                "155",
+                "160"
+              ],
+              "total": "465",
+              "handicap_total": "681"
+            },
+            {
+              "name": "Langford, Double Gut",
+              "average": "96",
+              "handicap": "120",
+              "games": [
+                "80",
+                "131",
+                "128"
+              ],
+              "total": "339",
+              "handicap_total": "699"
+            },
+            {
+              "name": "Pawley, Fetus",
+              "average": "173",
+              "handicap": "51",
+              "games": [
+                "138",
+                "186",
+                "197"
+              ],
+              "total": "521",
+              "handicap_total": "674"
+            },
+            {
+              "name": "Williams, Sweatpants",
+              "average": "197",
+              "handicap": "29",
+              "games": [
+                "233",
+                "185",
+                "218"
+              ],
+              "total": "636",
+              "handicap_total": "723"
             }
           ]
         }
@@ -5074,6 +5419,75 @@
               "handicap_total": "748"
             }
           ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 5,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Erickson, Dave",
+              "average": "184",
+              "handicap": "41",
+              "games": [
+                "243",
+                "166",
+                "146"
+              ],
+              "total": "555",
+              "handicap_total": "678"
+            },
+            {
+              "name": "Strange, Steven",
+              "average": "148",
+              "handicap": "73",
+              "games": [
+                "170",
+                "128",
+                "141"
+              ],
+              "total": "439",
+              "handicap_total": "658"
+            },
+            {
+              "name": "Blair, Dave",
+              "average": "145",
+              "handicap": "76",
+              "games": [
+                "160",
+                "155",
+                "152"
+              ],
+              "total": "467",
+              "handicap_total": "695"
+            },
+            {
+              "name": "Marshall, Daniel",
+              "average": "154",
+              "handicap": "68",
+              "games": [
+                "150",
+                "160",
+                "171"
+              ],
+              "total": "481",
+              "handicap_total": "685"
+            },
+            {
+              "name": "Erickson, Trevor",
+              "average": "198",
+              "handicap": "28",
+              "games": [
+                "205",
+                "247",
+                "191"
+              ],
+              "total": "643",
+              "handicap_total": "727"
+            }
+          ]
         }
       }
     },
@@ -5906,6 +6320,75 @@
               ],
               "total": "617",
               "handicap_total": "626"
+            }
+          ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 10,
+          "points_won": 1.0,
+          "bowlers": [
+            {
+              "name": "Avila, Leo",
+              "average": "165",
+              "handicap": "58",
+              "games": [
+                "145",
+                "215",
+                "213"
+              ],
+              "total": "573",
+              "handicap_total": "747"
+            },
+            {
+              "name": "Rouns, Adam",
+              "average": "143",
+              "handicap": "78",
+              "games": [
+                "110",
+                "124",
+                "159"
+              ],
+              "total": "393",
+              "handicap_total": "627"
+            },
+            {
+              "name": "Mcmanus, Calvin",
+              "average": "175",
+              "handicap": "49",
+              "games": [
+                "175",
+                "199",
+                "179"
+              ],
+              "total": "553",
+              "handicap_total": "700"
+            },
+            {
+              "name": "Mcginn, Andrew",
+              "average": "189",
+              "handicap": "36",
+              "games": [
+                "181",
+                "183",
+                "172"
+              ],
+              "total": "536",
+              "handicap_total": "644"
+            },
+            {
+              "name": "Pierpont, Travis",
+              "average": "224",
+              "handicap": "5",
+              "games": [
+                "202",
+                "266",
+                "218"
+              ],
+              "total": "686",
+              "handicap_total": "701"
             }
           ]
         }
@@ -6742,6 +7225,75 @@
               "handicap_total": "583"
             }
           ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 3,
+          "points_won": 4.0,
+          "bowlers": [
+            {
+              "name": "Michels, Nathanial",
+              "average": "185",
+              "handicap": "40",
+              "games": [
+                "192",
+                "162",
+                "188"
+              ],
+              "total": "542",
+              "handicap_total": "662"
+            },
+            {
+              "name": "Beckley, Brandon",
+              "average": "161",
+              "handicap": "62",
+              "games": [
+                "134",
+                "168",
+                "163"
+              ],
+              "total": "465",
+              "handicap_total": "651"
+            },
+            {
+              "name": "Vacant",
+              "average": "130",
+              "handicap": "90",
+              "games": [
+                "130",
+                "130",
+                "130"
+              ],
+              "total": "390",
+              "handicap_total": "660"
+            },
+            {
+              "name": "Michels, Paul",
+              "average": "183",
+              "handicap": "42",
+              "games": [
+                "142",
+                "155",
+                "202"
+              ],
+              "total": "499",
+              "handicap_total": "625"
+            },
+            {
+              "name": "Kleinknecht, Redneck",
+              "average": "176",
+              "handicap": "48",
+              "games": [
+                "166",
+                "166",
+                "166"
+              ],
+              "total": "498",
+              "handicap_total": "642"
+            }
+          ]
         }
       }
     },
@@ -7576,6 +8128,75 @@
               "handicap_total": "652"
             }
           ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 1,
+          "points_won": 0.0,
+          "bowlers": [
+            {
+              "name": "Hansen, Erik",
+              "average": "188",
+              "handicap": "37",
+              "games": [
+                "142",
+                "158",
+                "200"
+              ],
+              "total": "500",
+              "handicap_total": "611"
+            },
+            {
+              "name": "Penny, Matt",
+              "average": "185",
+              "handicap": "40",
+              "games": [
+                "189",
+                "164",
+                "123"
+              ],
+              "total": "476",
+              "handicap_total": "596"
+            },
+            {
+              "name": "Martindale, Tyler",
+              "average": "192",
+              "handicap": "34",
+              "games": [
+                "174",
+                "269",
+                "192"
+              ],
+              "total": "635",
+              "handicap_total": "737"
+            },
+            {
+              "name": "Schroeder, Patrick",
+              "average": "137",
+              "handicap": "83",
+              "games": [
+                "127",
+                "127",
+                "127"
+              ],
+              "total": "381",
+              "handicap_total": "630"
+            },
+            {
+              "name": "Knechtges, Zach",
+              "average": "183",
+              "handicap": "42",
+              "games": [
+                "157",
+                "181",
+                "170"
+              ],
+              "total": "508",
+              "handicap_total": "634"
+            }
+          ]
         }
       }
     },
@@ -8408,6 +9029,75 @@
               ],
               "total": "568",
               "handicap_total": "637"
+            }
+          ]
+        },
+        "13": {
+          "year": 2026,
+          "season": "f",
+          "week_num": 13,
+          "lane_bowled_on": 7,
+          "points_won": 0.0,
+          "bowlers": [
+            {
+              "name": "Kleinknecht, Top K",
+              "average": "146",
+              "handicap": "75",
+              "games": [
+                "163",
+                "184",
+                "138"
+              ],
+              "total": "485",
+              "handicap_total": "710"
+            },
+            {
+              "name": "Allen, Chicken Hawk",
+              "average": "155",
+              "handicap": "67",
+              "games": [
+                "176",
+                "185",
+                "141"
+              ],
+              "total": "502",
+              "handicap_total": "703"
+            },
+            {
+              "name": "Lilly, Pappa Smurf",
+              "average": "182",
+              "handicap": "43",
+              "games": [
+                "222",
+                "223",
+                "157"
+              ],
+              "total": "602",
+              "handicap_total": "731"
+            },
+            {
+              "name": "Milward, Rodney",
+              "average": "202",
+              "handicap": "25",
+              "games": [
+                "180",
+                "174",
+                "236"
+              ],
+              "total": "590",
+              "handicap_total": "665"
+            },
+            {
+              "name": "Kleinknecht, Gilligan",
+              "average": "203",
+              "handicap": "24",
+              "games": [
+                "193",
+                "193",
+                "193"
+              ],
+              "total": "579",
+              "handicap_total": "651"
             }
           ]
         }
