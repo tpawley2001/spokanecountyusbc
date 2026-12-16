@@ -54,7 +54,11 @@ const emptyState = () => ({ rev: 0, checkin: {}, paid: {}, lanes: {}, photos: []
 function readState() {
   let raw;
   try { raw = fs.readFileSync(STATE_FILE, 'utf-8'); } catch (e) { if (e.code === 'ENOENT') return emptyState(); throw e; }
-  return { ...emptyState(), ...JSON.parse(raw) };
+  const s = JSON.parse(raw);
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (!obj(s) || ['checkin', 'paid', 'lanes'].some(k => k in s && !obj(s[k])) || ('photos' in s && !Array.isArray(s.photos)) ||
+    ('rev' in s && !Number.isInteger(s.rev))) throw new Error('state.json is not the expected shape');
+  return { ...emptyState(), ...s };
 }
 const STATE_ERROR = 'The check-in data could not be read, so nothing was changed. The saved file is untouched; check checkin-data/state.json on the server.';
 
@@ -72,7 +76,8 @@ function log(req, entry) {
 function change(req, res, fn, undo = () => {}) {
   let state;
   try { state = readState(); } catch (e) { undo(); console.error('checkin state read failed:', e.message); return res.status(500).json({ error: STATE_ERROR }); }
-  const result = fn(state);
+  let result;
+  try { result = fn(state); } catch (e) { undo(); console.error('checkin change failed:', e.message); return res.status(500).json({ error: STATE_ERROR }); }
   if (result && result.error) { undo(); return res.status(result.status || 400).json({ error: result.error }); }
   state.rev += 1;
   try { writeJson(STATE_FILE, state); } catch (e) { undo(); console.error('checkin state save failed:', e.message); return res.status(500).json({ error: 'The change could not be saved. Try again.' }); }
