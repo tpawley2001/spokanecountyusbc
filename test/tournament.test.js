@@ -181,3 +181,24 @@ test('the Open entry form maps handicap and scratch all-events separately', () =
   const [a, b] = plans[0].members;
   assert.deepStrictEqual([a.aeH, a.aeS, b.aeH, b.aeS], [true, false, false, true]);
 });
+
+test('all-events uses the scratch entry when only it has the bowler\'s games', () => {
+  const s = openDemo();
+  for (const k of Object.keys(s.scores)) if (!k.startsWith('sgl_s:')) delete s.scores[k];   // only scratch singles bowled
+  const l = TM.allEvents(s, 'scratch').lines.find(x => x.b.id === 'b1');
+  assert.strictEqual(l.scratch, 600);
+  assert.strictEqual(l.done, 3);
+});
+
+test('the desk can set handicap or scratch all-events on one bowler', () => {
+  const s = openDemo();
+  assert.ok(!run(s, 'bowler.update', { id: 'b2', set: { aeS: true } }).error);
+  assert.ok(!run(s, 'bowler.update', { id: 'b1', set: { aeH: false } }).error);
+  const ids = div => TM.allEvents(s, div).lines.map(l => l.b.id).sort();
+  assert.deepStrictEqual(ids('hdcp'), ['b2']);
+  assert.deepStrictEqual(ids('scratch'), ['b1', 'b2', 'b3']);
+  // an older record's ae = both: turning one division off keeps the other
+  s.bowlers[3].ae = true;
+  run(s, 'bowler.update', { id: 'b4', set: { aeS: false } });
+  assert.deepStrictEqual([TM.inAE(s.bowlers[3], 'hdcp'), TM.inAE(s.bowlers[3], 'scratch')], [true, false]);
+});

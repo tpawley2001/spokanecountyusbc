@@ -117,13 +117,17 @@
         const nm = h('input', { value: b.name, 'aria-label': 'Name' }), us = h('input', { value: b.usbc || '', placeholder: 'USBC #', 'aria-label': 'USBC #' });
         const own = e.avg && e.avg[m] != null;
         const av = h('input', { type: 'number', value: TM.avgIn(s, e, m) ?? '', placeholder: 'avg', 'aria-label': 'Average', title: own ? 'Average for this entry only' : 'Average (all their entries)' });
-        return h('div', { class: 'bd-row' }, nm, us, av, h('button', { type: 'button', class: 'bd-btn small', onclick: async () => {
+        return [h('div', { class: 'bd-row' }, nm, us, av, h('button', { type: 'button', class: 'bd-btn small', onclick: async () => {
           const set = { name: nm.value, usbc: us.value };
           if (!own) set.avg = av.value;
           const ok = await op({ op: 'bowler.update', id: b.id, set }, 'Bowler saved');
           if (ok && own) op({ op: 'entry.update', id: e.id, set: { avg: { [m]: av.value } } }, 'Saved (average for this entry)');
         } }, 'Save'),
-          h('button', { type: 'button', class: 'bd-btn small', onclick: () => replace(e, i) }, 'Replace…'));
+          h('button', { type: 'button', class: 'bd-btn small', onclick: () => replace(e, i) }, 'Replace…')),
+          // all-events is per bowler and per division (sold separately)
+          h('div', { class: 'bd-check', style: 'gap:1.2rem' }, ...[['aeH', 'hdcp', 'Handicap'], ['aeS', 'scratch', 'Scratch']].map(([k, div, label]) => h('label', null,
+            h('input', { type: 'checkbox', checked: TM.inAE(b, div), onchange: ev => op({ op: 'bowler.update', id: b.id, set: { [k]: ev.target.checked } }, label + ' all-events ' + (ev.target.checked ? 'on' : 'off')) }),
+            ' ' + label + ' all-events')))];
       }),
       h('div', { class: 'bd-row' },
         h('select', { 'aria-label': 'Squad', onchange: ev => op({ op: 'entry.update', id: e.id, set: { squad: ev.target.value } }, 'Squad changed') },

@@ -132,12 +132,13 @@
   const inAE = (b, div) => !!(div === 'scratch' ? b.aeS || b.ae : b.aeH || b.ae);
   // A bowler's all-events games come from one entry per event size (team, doubles, singles), so the
   // optional scratch side events (the same games scored scratch, as in the Open) don't count twice.
-  // The handicap entry is used when there is one, else the first entry of that size.
+  // An entry with the bowler's games beats one without; then handicap beats scratch; then the first.
   function aeEntries(s, b) {
     const pick = {};
+    const rank = e => (games(s, e.ev, e, b.id).some(x => x != null) ? 2 : 0) + (isScratchEvent(s, e.ev) ? 0 : 1);
     s.entries.filter(e => live(e) && e.members.includes(b.id)).forEach(e => {
       const cur = pick[e.members.length];
-      if (!cur || (isScratchEvent(s, cur.ev) && !isScratchEvent(s, e.ev))) pick[e.members.length] = e;
+      if (!cur || rank(e) > rank(cur)) pick[e.members.length] = e;
     });
     return Object.values(pick);
   }
