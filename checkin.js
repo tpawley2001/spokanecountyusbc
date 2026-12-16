@@ -49,7 +49,14 @@ function writeJson(file, data) {
   fs.renameSync(tmp, file);
 }
 const emptyState = () => ({ rev: 0, checkin: {}, paid: {}, lanes: {}, photos: [] });
-function readState() { return { ...emptyState(), ...readJson(STATE_FILE, {}) }; }
+// Only a missing file means "nothing yet". Any other read or parse error throws: treating it as
+// empty would let the next change save an empty state over every check-in, payment and lane.
+function readState() {
+  let raw;
+  try { raw = fs.readFileSync(STATE_FILE, 'utf-8'); } catch (e) { if (e.code === 'ENOENT') return emptyState(); throw e; }
+  return { ...emptyState(), ...JSON.parse(raw) };
+}
+const STATE_ERROR = 'The check-in data could not be read, so nothing was changed. The saved file is untouched; check checkin-data/state.json on the server.';
 
 function log(req, entry) {
   try {
@@ -63,7 +70,8 @@ function log(req, entry) {
 
 // Every change goes through here: read, change, bump rev, save, log
 function change(req, res, fn) {
-  const state = readState();
+  let state;
+  try { state = readState(); } catch (e) { console.error('checkin state read failed:', e.message); return res.status(500).json({ error: STATE_ERROR }); }
   const result = fn(state);
   if (result && result.error) return res.status(result.status || 400).json({ error: result.error });
   state.rev += 1;
@@ -96,7 +104,8 @@ function mount(app) {
 
   // ?since=<rev> answers {rev} alone when nothing changed, so polling stays cheap
   router.get('/state', (req, res) => {
-    const state = readState();
+    let state;
+    try { state = readState(); } catch (e) { console.error('checkin state read failed:', e.message); return res.status(500).json({ error: STATE_ERROR }); }
     if (String(state.rev) === req.query.since) return res.json({ rev: state.rev });
     res.json(state);
   });

@@ -717,7 +717,7 @@ function mount(app) {
     if (!name) return res.status(400).json({ error: 'Give the tournament a name.' });
     if (!slug) slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
     if (!SLUG.test(slug)) return res.status(400).json({ error: 'The web address may use a-z, 0-9 and dashes.' });
-    if (load(slug)) return res.status(409).json({ error: `/t/${slug} is taken. Pick another web address.` });
+    if (fs.existsSync(file(slug))) return res.status(409).json({ error: `/t/${slug} is taken. Pick another web address.` });
     const s = blankTournament(name);
     const from = req.body.copyFrom && load(req.body.copyFrom);
     if (from) {   // copy the setup (events, squads, rules, online form) from another tournament, not its entries
