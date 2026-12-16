@@ -307,10 +307,12 @@ function pickSquad(t, evId, hint) {
   return hits[0].id;
 }
 
+// A submission whose email failed was answered "could not be sent, please try again", so it is not
+// an entry: the entrant's retry (or a paper form) is the one that counts.
 function readSubmissions(form) {
   try {
     return fs.readFileSync(path.join(ENTRY_DIR, form + '.jsonl'), 'utf-8').split('\n').filter(Boolean)
-      .map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x && x.at && x.values);
+      .map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x && x.at && x.values && x.emailed !== false);
   } catch { return []; }
 }
 
