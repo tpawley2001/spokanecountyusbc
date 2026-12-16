@@ -718,6 +718,8 @@ function mount(app) {
     const f = loadForm(req.params.slug);
     const a = ID.test(req.params.id) && f && readApp(req.params.id, f.slug);
     if (!a) return res.status(404).json({ error: 'Not found' });
+    if (sending.has(req.params.id + ':' + f.slug)) return res.status(409).json({ error: 'The applicant is submitting this application right now. Reload in a moment.' });
+    if (a.status !== 'submitted') return res.status(409).json({ error: 'This application is not submitted, so there is nothing to reopen. Reload the list.' });
     a.status = 'draft';
     a.reopened = new Date().toISOString();
     a.version++;
