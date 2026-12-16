@@ -87,10 +87,10 @@ function blankTournament(name) {
 // details, USBC numbers, payments, notes, check-ins or form submissions.
 function publicState(s) {
   const t = s.tournament;
-  const started = Object.keys(s.scores).length > 0;
+  const started = Object.values(s.scores).some(gs => gs.some(x => x != null));   // a blank totals-only entry is not a start
   const show = t.showRoster || started;
   const entries = show ? s.entries.filter(e => !e.withdrawn).map(e => ({ id: e.id, ev: e.ev, squad: e.squad,
-    lane: t.showLanes === false ? '' : e.lane, name: e.name, members: e.members, teamAvg: e.teamAvg, teamHc: e.teamHc })) : [];
+    lane: t.showLanes === false ? '' : e.lane, name: e.name, members: e.members, avg: e.avg, teamAvg: e.teamAvg, teamHc: e.teamHc })) : [];
   const used = new Set(entries.flatMap(e => e.members));
   const keep = ['name', 'season', 'center', 'dates', 'start', 'status', 'hdcp', 'prizeRatio', 'aeRatio', 'allEvents',
     'award', 'tieRule', 'events', 'squads', 'publicNote', 'showRoster'];
@@ -408,7 +408,9 @@ const OPS = {
     if ('ev' in set && set.ev !== e.ev) {
       const ev = s.tournament.events.find(x => x.id === set.ev);
       if (!ev || ev.size !== e.members.length) return { error: 'It can only move to an event with the same number of bowlers.' };
-      if (Object.keys(s.scores).some(k => k.split(':')[1] === e.id)) return { error: 'It has scores; clear them before moving it.' };
+      const keys = Object.keys(s.scores).filter(k => k.split(':')[1] === e.id);
+      if (keys.some(k => s.scores[k].some(x => x != null))) return { error: 'It has scores; clear them before moving it.' };
+      keys.forEach(k => delete s.scores[k]);   // a blank totals-only switch doesn't carry over
       e.ev = set.ev;
     }
     return { log: { id: e.id, before, after: { ...e } } };
@@ -459,8 +461,31 @@ const OPS = {
     const gs = (s.scores[k] || Array(n).fill(null)).slice();
     const before = gs[b.game];
     gs[b.game] = v;
-    if (gs.every(x => x == null)) delete s.scores[k]; else s.scores[k] = gs;
+    // a totals-only entry stays totals only with every box blank; only 'score.totals' switches it back
+    if (gs.every(x => x == null) && !pair) delete s.scores[k]; else s.scores[k] = gs;
     return { log: { key: k, game: b.game + 1, before, after: v } };
+  },
+  // Switch an entry to totals only (houses that report one pair/team total per game) or back to
+  // per-bowler games. Switching on makes each game already typed that game's total and leaves games
+  // not bowled blank. The per-bowler games are kept, so switching back shows them again; the
+  // totals are removed then (the change log keeps them).
+  'score.totals': (s, b) => {
+    const e = s.entries.find(x => x.id === b.entry);
+    if (!e) return { error: 'That entry is gone.' };
+    if (s.final[e.squad]) return { error: 'This squad is marked final. Reopen it to change scores.' };
+    const n = (s.tournament.events.find(x => x.id === e.ev) || { games: 3 }).games || 3;
+    const k = `${e.ev}:${e.id}:*`;
+    const before = s.scores[k] || null;
+    if (b.on) {
+      if (before) return { error: 'This entry is already totals only.' };
+      const gs = Array(n).fill(null);
+      for (const m of e.members) (s.scores[`${e.ev}:${e.id}:${m}`] || []).forEach((x, i) => { if (x != null && i < n) gs[i] = (gs[i] || 0) + x; });
+      s.scores[k] = gs;
+    } else {
+      if (!before) return { error: 'This entry is already per bowler.' };
+      delete s.scores[k];
+    }
+    return { log: { key: k, on: !!b.on, before, after: s.scores[k] || null } };
   },
   'squad.final': (s, b) => {
     if (!s.tournament.squads.some(q => q.id === b.id)) return { error: 'Unknown squad.' };

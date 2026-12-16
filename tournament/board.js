@@ -312,6 +312,10 @@
     if (line.pair) {
       wrap.append(h('div', { class: 'bd-score', style: scoreGrid(n) }, h('span', { class: 'nm' }, 'Totals', h('small', null, 'hdcp ' + line.hcGame + '/game')),
         ...gi.map(i => input(line.games[i], 'Total game ' + (i + 1), TM.PAIR, i)), h('span', { class: 't' }, line.started ? line.total : '–')));
+      if (!fin) wrap.append(h('div', { class: 'bd-mini' }, h('button', { type: 'button', class: 'bd-btn small', onclick: () => {
+        if (confirm('Go back to one score per bowler for this entry? The totals typed here are removed (the change log keeps them).'))
+          op({ op: 'score.totals', entry: e.id, on: false }, 'Per bowler');
+      } }, 'Per bowler')));
       return wrap;
     }
     line.members.forEach(m => {
@@ -321,13 +325,15 @@
     if (e.members.length > 1) wrap.append(h('div', { class: 'bd-mini' }, 'Scratch ' + line.scratch + (line.hcGame ? ' + hdcp ' + line.hdcp + ' = ' + line.total : ''),
       fin ? null : h('button', { type: 'button', class: 'bd-btn small', style: 'margin-left:0.5rem', onclick: () => {
         if (confirm('Switch this entry to totals only (one score per game for the whole ' + (e.members.length === 2 ? 'pair' : 'team') + ')? Use this when the house only reports totals.'))
-          op({ op: 'score', entry: e.id, member: TM.PAIR, game: 0, value: line.games[0] ?? 0 }, 'Totals only');
+          op({ op: 'score.totals', entry: e.id, on: true }, 'Totals only');
       } }, 'Totals only')));
     return wrap;
   }
   async function setScore(e, member, i, input) {
     const raw = input.value.trim();
     input.classList.remove('bad', 'saved');
+    // only a blank box clears a score: anything else must be a whole number (the server checks the range)
+    if (raw !== '' && !/^\d{1,4}$/.test(raw)) { input.classList.add('bad'); toast('Not saved: type the score as a whole number, e.g. 187.', true); return; }
     const d = await op({ op: 'score', entry: e.id, member, game: i, value: raw === '' ? null : Number(raw) }, raw === '' ? 'Score cleared' : 'G' + (i + 1) + ': ' + raw + ' saved');
     if (!d) input.classList.add('bad');
   }
@@ -422,6 +428,7 @@
           case 'entry.replace': return 'Replaced ' + bwl(l.out) + ' with ' + bwl(l.in) + ' in ' + ent(l.id);
           case 'bowler.update': return 'Changed bowler ' + bwl(l.id) + ': ' + (diff(l.before, l.after) || 'no visible change');
           case 'checkin': return (l.in ? 'Checked in ' : 'Un-checked ') + bwl(l.bowler);
+          case 'score.totals': return (l.on ? 'Totals only: ' : 'Back to per bowler: ') + ent(l.key.split(':')[1]);
           case 'squad.final': return (l.final ? 'Marked final: ' : 'Reopened: ') + sqd(l.squad);
           case 'settings': return 'Setup: ' + (diff(l.before, l.after, ['events', 'squads', 'formMap']) || 'no visible change');
           case 'event.save': return (l.before ? 'Changed event ' : 'Added event ') + l.after.name + (l.before ? ': ' + (diff(l.before, l.after) || 'no visible change') : '');
