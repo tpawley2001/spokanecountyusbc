@@ -137,17 +137,21 @@
   // handicap from a handicap entry, even for a game that was only keyed on the scratch side.
   function aeSlots(s, b) {
     const mine = s.entries.filter(e => live(e) && e.members.includes(b.id));
-    const anyHc = mine.find(e => !isScratchEvent(s, e.ev));
     const bySize = {};
     mine.forEach(e => { (bySize[e.members.length] = bySize[e.members.length] || []).push(e); });
     return Object.values(bySize).map(list => {
       const order = list.filter(e => !isScratchEvent(s, e.ev)).concat(list.filter(e => isScratchEvent(s, e.ev)));
-      const main = order[0], hcFrom = order.find(e => !isScratchEvent(s, e.ev)) || anyHc;
-      const gs = blank(nGames(s, main.ev)).map((_, i) => {
+      const main = order[0], hcFrom = order.find(e => !isScratchEvent(s, e.ev));
+      const n = Math.max(...order.map(e => nGames(s, e.ev)));
+      const gs = blank(n).map((_, i) => {
         for (const e of order) { const x = games(s, e.ev, e, b.id)[i]; if (x != null) return x; }
         return null;
       });
-      return { e: main, gs, mh: hcFrom ? memberHc(s, hcFrom, b) || 0 : 0, cfg: hcFrom ? evHdcp(s, hcFrom.ev) : null };
+      // No handicap entry of this size (e.g. scratch singles only): the tournament's own
+      // handicap rule applies, never another event's cap.
+      const cfg = hcFrom ? evHdcp(s, hcFrom.ev) : (s.tournament.hdcp || { base: 220, pct: 0, max: 0 });
+      const mh = hcFrom ? memberHc(s, hcFrom, b) || 0 : (cfg.mode === 'team' ? 0 : hdcp(avgIn(s, main, b.id), cfg) || 0);
+      return { e: main, gs, mh, cfg };
     });
   }
   function allEvents(s, div) {

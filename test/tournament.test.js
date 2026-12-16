@@ -221,3 +221,22 @@ test('all-events takes each game from whichever entry has it scored', () => {
     assert.strictEqual(l.scratch, 1800);
   }
 });
+
+test('a scratch-only singles entry still earns handicap pins from the tournament rule', () => {
+  const s = openDemo();
+  s.entries = s.entries.filter(e => e.id === 's1s');                  // only scratch singles entered
+  s.tournament.events.find(e => e.id === 'team').hdcp = { base: 220, pct: 90, max: 0, mode: 'bowler', maxScore: 250 };
+  s.scores = { 'sgl_s:s1s:b1': [240, 240, 240] };
+  const l = TM.allEvents(s, 'hdcp').lines.find(x => x.b.id === 'b1');
+  assert.strictEqual(l.total, 720 + 3 * 36);                           // no other event's 250 cap
+});
+
+test('a shorter handicap event does not cut games off the scratch side', () => {
+  const s = openDemo();
+  s.tournament.events.find(e => e.id === 'sgl').games = 2;
+  s.scores['sgl:s1:b1'] = [null, null];
+  s.scores['sgl_s:s1s:b1'] = [240, 240, 240];
+  const l = TM.allEvents(s, 'scratch').lines.find(x => x.b.id === 'b1');
+  assert.strictEqual(l.done, 9);
+  assert.strictEqual(l.scratch, 1200 + 720);
+});
