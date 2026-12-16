@@ -406,6 +406,11 @@ function mount(app) {
     : req.path.includes('/api/') || req.method !== 'GET' ? res.status(404).type('text').send('Not found')
     : res.status(404).sendFile(path.join(__dirname, 'pages', '404.html'));
   const noStore = (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); };
+  // Applications being submitted right now ("<id>:<slug>"). Submitting waits on the PDF and the
+  // email, so changes during that time are refused: they would be lost when the submitted copy is saved.
+  const sending = new Set();
+  const busy = (req, res) => sending.has(req.applicant.id + ':' + req.form.slug) &&
+    res.status(409).json({ error: 'This application is being submitted right now. Try again in a moment.' });
   // State changes need this header: a plain cross-site form post can't send it
   const xhr = (req, res, next) => req.get('x-scholarship') === '1' ? next() : res.status(403).json({ error: 'Bad request' });
   const signedIn = (req, res, next) => {
@@ -501,6 +506,7 @@ function mount(app) {
   app.put(S + '/api/app/:slug', visible, xhr, signedIn, withForm, (req, res) => {
     const { id, email } = req.applicant;
     const body = req.body || {};
+    if (busy(req, res)) return;
     const a = readApp(id, req.form.slug) || newApp(id, req.form, email);
     if (a.status === 'submitted') return res.status(409).json({ error: 'This application has been submitted and can no longer be changed.', app: publicApp(a) });
     if (typeof body.version === 'number' && body.version !== a.version) {
@@ -518,6 +524,7 @@ function mount(app) {
       const { id, email } = req.applicant;
       const field = fieldsOf(req.form).find(f => f.name === req.params.field && f.type === 'upload');
       if (!field) return res.status(404).json({ error: 'No such upload' });
+      if (busy(req, res)) return;
       const a = readApp(id, req.form.slug) || newApp(id, req.form, email);
       if (a.status === 'submitted') return res.status(409).json({ error: 'This application has already been submitted.' });
       const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
@@ -544,6 +551,7 @@ function mount(app) {
 
   app.delete(S + '/api/app/:slug/file/:fileId', visible, xhr, signedIn, withForm, (req, res) => {
     const { id } = req.applicant;
+    if (busy(req, res)) return;
     const a = readApp(id, req.form.slug);
     const f = a && FILE_ID.test(req.params.fileId) && a.files.find(x => x.id === req.params.fileId);
     if (!f) return res.status(404).json({ error: 'File not found' });
@@ -568,6 +576,12 @@ function mount(app) {
   });
 
   app.post(S + '/api/app/:slug/submit', visible, xhr, signedIn, withForm, async (req, res) => {
+    if (busy(req, res)) return;
+    const key = req.applicant.id + ':' + req.form.slug;
+    sending.add(key);
+    try { await submit(req, res); } finally { sending.delete(key); }
+  });
+  async function submit(req, res) {
     const { id, email } = req.applicant;
     const form = req.form;
     const a = readApp(id, form.slug);
@@ -646,7 +660,7 @@ function mount(app) {
       });
     } catch (e) { console.error('scholarship receipt email failed:', e.message); }
     res.json({ success: true, app: publicApp(a) });
-  });
+  }
 
   // ── Director's review page (Cloudflare Access + allowlist; LAN allowed) ──
   const admin = (req, res, next) => {
@@ -654,8 +668,11 @@ function mount(app) {
     const e = (req.get('cf-access-authenticated-user-email') || '').toLowerCase();
     return e && ADMINS.includes(e) ? next() : res.status(404).type('text').send('Not found');
   };
-  app.get('/api/scholarship', admin, (req, res) => res.redirect('/api/scholarship/'));
-  app.get('/api/scholarship/', admin, noStore, (req, res) => res.type('html').sendFile(ADMIN_FILE));
+  // One route: Express matches '/api/scholarship' with or without the slash, so a separate redirect route looped
+  app.get('/api/scholarship/', admin, noStore, (req, res) => {
+    if (!req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, req.originalUrl.replace(/(\?|$)/, '/$1'));
+    res.type('html').sendFile(ADMIN_FILE);
+  });
   app.get('/api/scholarship/admin.js', admin, (req, res) => res.type('js').sendFile(ADMIN_SCRIPT));
   app.get('/api/scholarship/list', admin, noStore, (req, res) => {
     const map = readJson(APPLICANTS_FILE, {});
