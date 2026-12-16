@@ -68,14 +68,14 @@ function log(req, entry) {
   } catch (e) { console.error('checkin log failed:', e.message); }
 }
 
-// Every change goes through here: read, change, bump rev, save, log
-function change(req, res, fn) {
+// Every change goes through here: read, change, bump rev, save, log. undo() runs when nothing was saved.
+function change(req, res, fn, undo = () => {}) {
   let state;
-  try { state = readState(); } catch (e) { console.error('checkin state read failed:', e.message); return res.status(500).json({ error: STATE_ERROR }); }
+  try { state = readState(); } catch (e) { undo(); console.error('checkin state read failed:', e.message); return res.status(500).json({ error: STATE_ERROR }); }
   const result = fn(state);
-  if (result && result.error) return res.status(result.status || 400).json({ error: result.error });
+  if (result && result.error) { undo(); return res.status(result.status || 400).json({ error: result.error }); }
   state.rev += 1;
-  writeJson(STATE_FILE, state);
+  try { writeJson(STATE_FILE, state); } catch (e) { undo(); console.error('checkin state save failed:', e.message); return res.status(500).json({ error: 'The change could not be saved. Try again.' }); }
   if (result && result.log) log(req, result.log);
   res.json({ success: true, state });
 }
@@ -143,8 +143,10 @@ function mount(app) {
     if (!ext || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Send a JPEG, PNG or WebP photo.' });
     const id = crypto.randomBytes(8).toString('hex') + '.' + ext;
     fs.mkdirSync(PHOTO_DIR, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(path.join(PHOTO_DIR, id), req.body, { mode: 0o600 });
-    change(req, res, s => { s.photos.push(id); return { log: { action: 'photo-add', id } }; });
+    const file = path.join(PHOTO_DIR, id);
+    fs.writeFileSync(file, req.body, { mode: 0o600 });
+    // a photo the state doesn't list is never shown, so remove it if the state can't take it
+    change(req, res, s => { s.photos.push(id); return { log: { action: 'photo-add', id } }; }, () => { try { fs.unlinkSync(file); } catch {} });
   });
 
   router.delete('/photo/:id', (req, res) => change(req, res, s => {
