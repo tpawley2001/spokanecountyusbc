@@ -41,17 +41,55 @@ test('totals only keeps every game typed and leaves unbowled games blank', () =>
   run(s, 'score', { entry: 'e1', member: 'b2', game: 0, value: 180 });
   run(s, 'score', { entry: 'e1', member: 'b1', game: 1, value: 140 });
   run(s, 'score', { entry: 'e1', member: 'b2', game: 1, value: 200 });
-  const before = TM.entryLine(s, s.entries[0]).scratch;
+  const sum = l => [l.scratch, l.hdcp, l.total, l.done];
+  const before = sum(TM.entryLine(s, s.entries[0]));
   const r = run(s, 'score.totals', { entry: 'e1', on: true });
   assert.ok(!r.error, r.error);
   assert.deepStrictEqual(s.scores['ev1:e1:*'], [330, 340, null]);
   const line = TM.entryLine(s, s.entries[0]);
-  assert.strictEqual(line.scratch, before);
-  assert.strictEqual(line.done, 2);
+  assert.strictEqual(line.pair, true);
+  assert.deepStrictEqual(sum(line), before);   // scratch, handicap, total and games done all unchanged
   // back to per bowler: the bowlers' own games show again
   assert.ok(!run(s, 'score.totals', { entry: 'e1', on: false }).error);
   assert.strictEqual(s.scores['ev1:e1:*'], undefined);
-  assert.strictEqual(TM.entryLine(s, s.entries[0]).scratch, before);
+  assert.deepStrictEqual(sum(TM.entryLine(s, s.entries[0])), before);
+});
+
+// Totals only figures handicap once per game for the whole entry, so a switch that would change
+// the standing (a game only some bowlers have bowled, or a capped handicap) is refused.
+for (const [name, setup, want] of [
+  ['a game only one bowler has bowled', s => { run(s, 'score', { entry: 'e1', member: 'b1', game: 0, value: 150 }); }, [150, 63, 213, 0]],
+  ['a handicap held down by the max-score rule', s => {
+    s.tournament.hdcp.maxScore = 300;
+    run(s, 'score', { entry: 'e1', member: 'b1', game: 0, value: 290 });
+    run(s, 'score', { entry: 'e1', member: 'b2', game: 0, value: 180 });
+  }, [470, 46, 516, 1]],
+]) {
+  test('totals only is refused when it would change the standing: ' + name, () => {
+    const s = demo();
+    setup(s);
+    const l0 = TM.entryLine(s, s.entries[0]);
+    assert.deepStrictEqual([l0.scratch, l0.hdcp, l0.total, l0.done], want);
+    const r = run(s, 'score.totals', { entry: 'e1', on: true });
+    assert.ok(r.error, 'switch should be refused');
+    assert.strictEqual(s.scores['ev1:e1:*'], undefined);
+    const l1 = TM.entryLine(s, s.entries[0]);
+    assert.deepStrictEqual([l1.scratch, l1.hdcp, l1.total, l1.done], want);
+  });
+}
+
+test('a score from a desk showing the other mode is refused, so the desk reloads', () => {
+  const s = demo();
+  // per bowler: a stale totals-only box can't switch the entry
+  let r = run(s, 'score', { entry: 'e1', member: '*', game: 0, value: 330 });
+  assert.strictEqual(r.status, 409);
+  assert.strictEqual(s.scores['ev1:e1:*'], undefined);
+  // totals only: a stale per-bowler box can't save a game the standings ignore
+  run(s, 'score.totals', { entry: 'e1', on: true });
+  r = run(s, 'score', { entry: 'e1', member: 'b1', game: 0, value: 150 });
+  assert.strictEqual(r.status, 409);
+  assert.strictEqual(s.scores['ev1:e1:b1'], undefined);
+  assert.ok(!run(s, 'score', { entry: 'e1', member: '*', game: 0, value: 330 }).error);
 });
 
 test('totals only on an entry with no games records no score', () => {

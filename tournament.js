@@ -26,6 +26,8 @@ const ASSET_DIR = path.join(__dirname, 'tournament');
 const ASSET_V = require('crypto').createHash('sha1')
   .update(['core.js', 'live.js', 'tm.css'].map(f => fs.readFileSync(path.join(ASSET_DIR, f))).join('')).digest('hex').slice(0, 10);
 const ENTRY_DIR = path.join(__dirname, 'entries');
+// The scoring math the pages use (tournament/core.js), so the server can check a change keeps a standing the same
+const TM = (() => { const ctx = { window: {} }; require('vm').runInNewContext(fs.readFileSync(path.join(ASSET_DIR, 'core.js'), 'utf-8'), ctx); return ctx.window.TM; })();
 const SITE_URL = process.env.SITE_URL || 'https://spokanecountyusbc.org';
 const ALLOWED = (process.env.TOURNAMENT_EMAILS || process.env.CHECKIN_EMAILS || '')
   .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
@@ -457,6 +459,9 @@ const OPS = {
     if (!(Number.isInteger(b.game) && b.game >= 0 && b.game < n)) return { error: 'Unknown game.' };
     const pair = b.member === '*';
     if (!pair && !e.members.includes(b.member)) return { error: 'That bowler is not in this entry.' };
+    // only 'score.totals' switches an entry between per-bowler games and totals: a desk still showing
+    // the other mode must reload, or its score would be ignored (or flip the entry's mode)
+    if (pair !== !!s.scores[`${e.ev}:${e.id}:*`]) return { status: 409, error: `This entry was switched to ${pair ? 'one score per bowler' : 'totals only'} on another desk. Reload the page and type the score again.` };
     const v = score(b.value, pair ? 300 * e.members.length : 300);
     if (v === undefined) return { error: `Scores are whole numbers from 0 to ${pair ? 300 * e.members.length : 300}.` };
     const k = `${e.ev}:${e.id}:${b.member}`;
@@ -482,7 +487,16 @@ const OPS = {
       if (before) return { error: 'This entry is already totals only.' };
       const gs = Array(n).fill(null);
       for (const m of e.members) (s.scores[`${e.ev}:${e.id}:${m}`] || []).forEach((x, i) => { if (x != null && i < n) gs[i] = (gs[i] || 0) + x; });
+      // Totals only adds the entry's handicap once per game. With a game only some bowlers have bowled,
+      // or a handicap held down by a max-score rule, that would change the standing: refuse instead.
+      const was = TM.entryLine(s, e);
       s.scores[k] = gs;
+      const now = TM.entryLine(s, e);
+      if (['scratch', 'hdcp', 'total', 'done'].some(f => was[f] !== now[f])) {
+        delete s.scores[k];
+        return { error: `Totals only would change this entry's total (${was.total} → ${now.total}): some games don't have every bowler's score yet, ` +
+          'or a handicap is held down by the maximum-score rule. Finish or clear the per-bowler games first.' };
+      }
     } else {
       if (!before) return { error: 'This entry is already per bowler.' };
       delete s.scores[k];
@@ -786,7 +800,7 @@ function mount(app) {
     const fn = OPS[b.op];
     if (!fn) return res.status(400).json({ error: 'Unknown change.' });
     const r = fn(s, b, req) || {};
-    if (r.error) return res.status(400).json({ error: r.error, dupe: r.dupe });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error, dupe: r.dupe });
     save(slug, s);
     audit(slug, req, { op: b.op, ...r.log });
     res.json({ success: true, state: s, result: r.result });
