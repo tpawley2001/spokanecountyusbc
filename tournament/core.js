@@ -130,29 +130,36 @@
 
   // All-events is sold per division: aeH = handicap, aeS = scratch (an older bowler record's ae = both).
   const inAE = (b, div) => !!(div === 'scratch' ? b.aeS || b.ae : b.aeH || b.ae);
-  // A bowler's all-events games come from one entry per event size (team, doubles, singles), so the
-  // optional scratch side events (the same games scored scratch, as in the Open) don't count twice.
-  // An entry with the bowler's games beats one without; then handicap beats scratch; then the first.
-  function aeEntries(s, b) {
-    const pick = {};
-    const rank = e => (games(s, e.ev, e, b.id).some(x => x != null) ? 2 : 0) + (isScratchEvent(s, e.ev) ? 0 : 1);
-    s.entries.filter(e => live(e) && e.members.includes(b.id)).forEach(e => {
-      const cur = pick[e.members.length];
-      if (!cur || rank(e) > rank(cur)) pick[e.members.length] = e;
+  // A bowler's all-events games come from one slot per event size (team, doubles, singles), so the
+  // optional scratch side events (the same games scored scratch, as in the Open) never count twice.
+  // Within a size each game is taken from the handicap entry when it has that game, else from a
+  // scratch side entry, so nothing scored is dropped. Handicap pins always use the bowler's
+  // handicap from a handicap entry, even for a game that was only keyed on the scratch side.
+  function aeSlots(s, b) {
+    const mine = s.entries.filter(e => live(e) && e.members.includes(b.id));
+    const anyHc = mine.find(e => !isScratchEvent(s, e.ev));
+    const bySize = {};
+    mine.forEach(e => { (bySize[e.members.length] = bySize[e.members.length] || []).push(e); });
+    return Object.values(bySize).map(list => {
+      const order = list.filter(e => !isScratchEvent(s, e.ev)).concat(list.filter(e => isScratchEvent(s, e.ev)));
+      const main = order[0], hcFrom = order.find(e => !isScratchEvent(s, e.ev)) || anyHc;
+      const gs = blank(nGames(s, main.ev)).map((_, i) => {
+        for (const e of order) { const x = games(s, e.ev, e, b.id)[i]; if (x != null) return x; }
+        return null;
+      });
+      return { e: main, gs, mh: hcFrom ? memberHc(s, hcFrom, b) || 0 : 0, cfg: hcFrom ? evHdcp(s, hcFrom.ev) : null };
     });
-    return Object.values(pick);
   }
   function allEvents(s, div) {
     const lines = s.bowlers.filter(b => inAE(b, div)).map(b => {
       const per = {};
       let scratch = 0, n = 0, hc = 0, h = null, of = 0;
-      aeEntries(s, b).forEach(e => {
-        of += nGames(s, e.ev);
-        const gs = games(s, e.ev, e, b.id).filter(x => x != null);
+      aeSlots(s, b).forEach(({ e, gs: all, mh, cfg }) => {
+        of += all.length;
+        const gs = all.filter(x => x != null);
         per[e.ev] = gs.length ? gs.reduce((a, x) => a + x, 0) : null;
-        const mh = memberHc(s, e, b) || 0;
         h = h == null ? mh : h;
-        scratch += gs.reduce((a, x) => a + x, 0); n += gs.length; hc += gs.reduce((a, x) => a + capped(mh, x, evHdcp(s, e.ev)), 0);
+        scratch += gs.reduce((a, x) => a + x, 0); n += gs.length; hc += gs.reduce((a, x) => a + capped(mh, x, cfg), 0);
       });
       return { b, per, scratch, hdcp: hc, total: scratch + hc, done: n, of, started: n > 0, h: h || 0 };
     });

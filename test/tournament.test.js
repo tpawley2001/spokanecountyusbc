@@ -202,3 +202,22 @@ test('the desk can set handicap or scratch all-events on one bowler', () => {
   run(s, 'bowler.update', { id: 'b4', set: { aeS: false } });
   assert.deepStrictEqual([TM.inAE(s.bowlers[3], 'hdcp'), TM.inAE(s.bowlers[3], 'scratch')], [true, false]);
 });
+
+test('all-events keeps handicap pins for games keyed only on the scratch side', () => {
+  const s = openDemo();
+  for (const k of Object.keys(s.scores)) if (!k.startsWith('sgl_s:')) delete s.scores[k];   // only scratch singles bowled
+  const l = TM.allEvents(s, 'hdcp').lines.find(x => x.b.id === 'b1');
+  assert.strictEqual(l.scratch, 600);
+  assert.strictEqual(l.total, 600 + 3 * 36);   // 90% of (220 - 180) = 36 a game
+});
+
+test('all-events takes each game from whichever entry has it scored', () => {
+  const s = openDemo();
+  s.scores['sgl:s1:b1'] = [200, null, null];   // handicap singles: only game 1 keyed so far
+  s.scores['sgl_s:s1s:b1'] = [200, 200, 200];  // scratch singles: all three
+  for (const div of ['hdcp', 'scratch']) {
+    const l = TM.allEvents(s, div).lines.find(x => x.b.id === 'b1');
+    assert.strictEqual(l.done, 9);
+    assert.strictEqual(l.scratch, 1800);
+  }
+});
