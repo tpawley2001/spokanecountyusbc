@@ -100,7 +100,7 @@ function publicState(s) {
   for (const k of keep) if (k in t) pt[k] = t[k];
   pt.entryCount = s.entries.filter(e => !e.withdrawn).length;
   return { rev: s.rev, updated: s.updated, tournament: pt,
-    bowlers: s.bowlers.filter(b => used.has(b.id)).map(b => ({ id: b.id, name: b.name, avg: b.avg, ae: !!b.ae })),
+    bowlers: s.bowlers.filter(b => used.has(b.id)).map(b => ({ id: b.id, name: b.name, avg: b.avg, aeH: !!(b.aeH || b.ae), aeS: !!(b.aeS || b.ae) })),
     entries, scores: show ? s.scores : {}, final: s.final };
 }
 
@@ -121,13 +121,15 @@ function upsertBowler(s, m) {
   if (!b && m.name) b = s.bowlers.find(x => normName(x.name) === normName(m.name) && (!x.usbc || !realUsbc(usbc) || x.usbc === usbc));
   const avg = avgOf(m.avg);
   if (!b) {
-    b = { id: newId('b'), name: clean(m.name, 60), usbc, avg: avg ?? null, ae: !!m.ae };
+    // all-events per division: aeH handicap, aeS scratch (a desk page from before the split sends ae = both)
+    b = { id: newId('b'), name: clean(m.name, 60), usbc, avg: avg ?? null, aeH: !!(m.aeH || m.ae), aeS: !!(m.aeS || m.ae) };
     if (m.gender) b.gender = m.gender;
     s.bowlers.push(b);
   } else {
     if (b.avg == null && avg != null) b.avg = avg;
     if (!b.usbc && usbc) b.usbc = usbc;
-    if (m.ae) b.ae = true;
+    if (m.aeH || m.ae) b.aeH = true;
+    if (m.aeS || m.ae) b.aeS = true;
   }
   return b;
 }
@@ -248,7 +250,7 @@ const MAPPERS = {
   'open-championship': v => {
     const out = [];
     const team = [1, 2, 3, 4].filter(n => v[`team${n}_name`]).map(n => one(v[`team${n}_name`], v[`team${n}_usbc`], firstAvg(v[`team${n}_avg`], v[`team${n}_jan_avg`]),
-      { ae: !!(v[`team${n}_hdcp_ae`] || v[`team${n}_scratch_ae`]) }));
+      { aeH: !!v[`team${n}_hdcp_ae`], aeS: !!v[`team${n}_scratch_ae`] }));
     if (team.length) {
       if (v.team_handicap) out.push({ key: 'team_hdcp', name: v.team_name, members: team });
       if (v.team_scratch) out.push({ key: 'team_scratch', name: v.team_name, members: team });
@@ -454,7 +456,8 @@ const OPS = {
     if ('name' in set && clean(set.name)) bw.name = clean(set.name, 60);
     if ('usbc' in set) bw.usbc = clean(set.usbc, 20);
     if ('avg' in set) { const a = avgOf(set.avg); if (a === undefined) return { error: 'The average must be a whole number from 0 to 300.' }; bw.avg = a; }
-    if ('ae' in set) bw.ae = !!set.ae;
+    if ('ae' in set) { bw.aeH = bw.aeS = !!set.ae; delete bw.ae; }
+    for (const k of ['aeH', 'aeS']) if (k in set) { if (bw.ae) { bw.aeH = bw.aeS = true; delete bw.ae; } bw[k] = !!set[k]; }
     if ('gender' in set) bw.gender = /^[MF]$/.test(set.gender) ? set.gender : undefined;
     return { log: { id: bw.id, before, after: { ...bw } } };
   },
@@ -600,7 +603,7 @@ function csv(s) {
   const rows = [['Event', 'Squad', 'Lane', 'Team', 'Bowler', 'USBC #', 'Average', 'All-events', 'Paid', 'Method', 'Source', 'Contact', 'Email', 'Phone', 'Note', 'Withdrawn']];
   for (const e of s.entries) for (const m of e.members) {
     const b = s.bowlers.find(x => x.id === m) || {};
-    rows.push([ev(e.ev), sq(e.squad), e.lane, e.name, b.name, b.usbc, b.avg, b.ae ? 'yes' : '', e.paid ? 'yes' : 'no', e.method, e.src,
+    rows.push([ev(e.ev), sq(e.squad), e.lane, e.name, b.name, b.usbc, b.avg, [(b.aeH || b.ae) && 'hdcp', (b.aeS || b.ae) && 'scratch'].filter(Boolean).join(' + '), e.paid ? 'yes' : 'no', e.method, e.src,
       e.contact && e.contact.name, e.contact && e.contact.email, e.contact && e.contact.phone, e.note, e.withdrawn ? 'yes' : '']);
   }
   return rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';

@@ -135,7 +135,6 @@
       ...evs.map(e => h('th', { class: 'num hide-sm' }, e.name)), h('th', { class: 'num' }, 'Scratch'),
       hd ? h('th', { class: 'num hide-sm' }, 'Hdcp') : null, hd ? h('th', { class: 'num' }, 'Total') : null, h('th', null, 'Status')));
     const cols = 4 + evs.length + (hd ? 2 : 0);
-    const total = evs.reduce((a, e) => a + (e.games || 3), 0);
     const rows = [];
     let cashDrawn = false;
     lines.forEach(l => {
@@ -147,7 +146,7 @@
         h('td', null, h('strong', null, l.b.name), h('span', { class: 'tm-mem' }, l.b.avg == null ? '' : 'avg ' + l.b.avg + (hd ? ' · hdcp ' + l.h + '/game' : ''))),
         ...evs.map(e => cell(l.per[e.id], 'hide-sm')), cell(l.started ? l.scratch : null),
         hd ? cell(l.started ? l.hdcp : null, 'hide-sm') : null, hd ? cell(l.started ? l.total : null, 'tot') : null,
-        h('td', null, chip(l.done, total, l.started))));
+        h('td', null, chip(l.done, l.of, l.started))));
     });
     if (!rows.length) rows.push(h('tr', null, h('td', { colspan: cols }, 'No all-events entries.')));
     $('tm-body').replaceChildren(...rows);

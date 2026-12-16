@@ -128,18 +128,32 @@
     return { lines: rank(lines, isScratchEvent(s, ev) ? 'scratch' : div, s.tournament), cash };
   }
 
+  // All-events is sold per division: aeH = handicap, aeS = scratch (an older bowler record's ae = both).
+  const inAE = (b, div) => !!(div === 'scratch' ? b.aeS || b.ae : b.aeH || b.ae);
+  // A bowler's all-events games come from one entry per event size (team, doubles, singles), so the
+  // optional scratch side events (the same games scored scratch, as in the Open) don't count twice.
+  // The handicap entry is used when there is one, else the first entry of that size.
+  function aeEntries(s, b) {
+    const pick = {};
+    s.entries.filter(e => live(e) && e.members.includes(b.id)).forEach(e => {
+      const cur = pick[e.members.length];
+      if (!cur || (isScratchEvent(s, cur.ev) && !isScratchEvent(s, e.ev))) pick[e.members.length] = e;
+    });
+    return Object.values(pick);
+  }
   function allEvents(s, div) {
-    const lines = s.bowlers.filter(b => b.ae).map(b => {
+    const lines = s.bowlers.filter(b => inAE(b, div)).map(b => {
       const per = {};
-      let scratch = 0, n = 0, hc = 0, h = null;
-      s.entries.filter(e => live(e) && e.members.includes(b.id)).forEach(e => {
+      let scratch = 0, n = 0, hc = 0, h = null, of = 0;
+      aeEntries(s, b).forEach(e => {
+        of += nGames(s, e.ev);
         const gs = games(s, e.ev, e, b.id).filter(x => x != null);
         per[e.ev] = gs.length ? gs.reduce((a, x) => a + x, 0) : null;
         const mh = memberHc(s, e, b) || 0;
         h = h == null ? mh : h;
         scratch += gs.reduce((a, x) => a + x, 0); n += gs.length; hc += gs.reduce((a, x) => a + capped(mh, x, evHdcp(s, e.ev)), 0);
       });
-      return { b, per, scratch, hdcp: hc, total: scratch + hc, done: n, started: n > 0, h: h || 0 };
+      return { b, per, scratch, hdcp: hc, total: scratch + hc, done: n, of, started: n > 0, h: h || 0 };
     });
     const cash = Math.ceil(lines.length / (s.tournament.aeRatio || 8));
     return { lines: rank(lines, div, s.tournament), cash };
@@ -175,6 +189,6 @@
     return el;
   }
 
-  window.TM = { PAIR, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
+  window.TM = { PAIR, inAE, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
     bowler, squad, squadState, entryName, feeFor, isScratchEvent, h };
 })();

@@ -98,7 +98,7 @@
     const ev = formEvent(); if (!ev) return;
     const msg = $('f-msg');
     const members = [...$('f-bowlers').children].map(b => ({ usbc: b.querySelector('[data-k=usbc]').value.trim(),
-      name: b.querySelector('[data-k=name]').value.trim(), avg: b.querySelector('[data-k=avg]').value.trim(), ae: $('f-ae').checked }));
+      name: b.querySelector('[data-k=name]').value.trim(), avg: b.querySelector('[data-k=avg]').value.trim(), aeH: $('f-aeh').checked, aeS: $('f-aes').checked }));
     const d = await op({ op: 'entry.add', ev: ev.id, squad: $('f-squad').value, lane: $('f-lane').value, name: $('f-team').value,
       members, paid: $('f-paid').checked, method: $('f-method').value, note: $('f-note').value, formAt: $('bd-form').dataset.formAt || undefined });
     if (!d) { msg.className = 'bd-mini warn'; msg.textContent = 'Not added. See the message at the bottom.'; return; }
@@ -139,7 +139,7 @@
       e.contact && (e.contact.name || e.contact.email) ? h('div', { class: 'bd-mini' }, 'Contact: ' + [e.contact.name, e.contact.email, e.contact.phone].filter(Boolean).join(' · ')) : null);
     return h('tr', { class: e.withdrawn ? 'bd-withdrawn' : '' },
       h('td', null, h('strong', null, TM.entryName(s, e)), h('span', { class: 'tm-mem' }, e.members.map(m => {
-        const b = TM.bowler(s, m), a = TM.avgIn(s, e, m); return b.name.split(' ')[0] + ': ' + (b.usbc || 'no USBC #') + ' · ' + (a == null ? 'avg ?' : 'avg ' + a + (a !== b.avg ? ' (this entry)' : '')) + (b.ae ? ' · A/E' : '');
+        const b = TM.bowler(s, m), a = TM.avgIn(s, e, m); return b.name.split(' ')[0] + ': ' + (b.usbc || 'no USBC #') + ' · ' + (a == null ? 'avg ?' : 'avg ' + a + (a !== b.avg ? ' (this entry)' : '')) + (TM.inAE(b, 'hdcp') ? ' · A/E hdcp' : '') + (TM.inAE(b, 'scratch') ? ' · A/E scratch' : '');
       }).join(' / ')), e.note ? h('span', { class: 'tm-mem' }, '📝 ' + e.note) : null, e.withdrawn ? null : edit),
       h('td', null, evName(e.ev)),
       h('td', { class: 'hide-sm' }, (e.squad ? TM.squad(s, e.squad).label : h('span', { class: 'badge badge-red' }, 'no squad')), e.lane ? ' · L' + e.lane : ''),

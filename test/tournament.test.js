@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { publicState, OPS, blankTournament } = require('../tournament.js');
+const { publicState, OPS, blankTournament, MAPPERS } = require('../tournament.js');
 
 // tournament/core.js is a browser script that sets window.TM
 const ctx = { window: {} };
@@ -129,4 +129,55 @@ test('totals only on an entry with no games records no score', () => {
   run(s, 'score', { entry: 'e2', member: '*', game: 0, value: 400 });
   run(s, 'score', { entry: 'e2', member: '*', game: 0, value: null });
   assert.deepStrictEqual(s.scores['ev1:e2:*'], [null, null, null]);
+});
+
+// An Open-style tournament: team, doubles and singles (handicap), plus optional scratch doubles and
+// singles that are the same games scored scratch.
+function openDemo() {
+  const s = blankTournament('Demo Open');
+  s.tournament.allEvents = true;
+  s.tournament.hdcp = { base: 220, pct: 90, max: 0, mode: 'bowler' };
+  const ev = (id, size, div) => ({ id, name: id, size, games: 3, div });
+  s.tournament.events = [ev('team', 4, 'hdcp'), ev('dbl', 2, 'hdcp'), ev('sgl', 1, 'hdcp'), ev('dbl_s', 2, 'scratch'), ev('sgl_s', 1, 'scratch')];
+  s.bowlers = [{ id: 'b1', name: 'Alex Example', avg: 180, aeH: true, aeS: true }, { id: 'b2', name: 'Sam Sample', avg: 200, aeH: true },
+    { id: 'b3', name: 'Pat Person', avg: 190, aeS: true }, { id: 'b4', name: 'Lee Lane', avg: 170 }];
+  const E = (id, ev, members) => ({ id, ev, squad: '', members });
+  s.entries = [E('t1', 'team', ['b1', 'b2', 'b3', 'b4']), E('d1', 'dbl', ['b1', 'b2']), E('s1', 'sgl', ['b1']),
+    E('d1s', 'dbl_s', ['b1', 'b2']), E('s1s', 'sgl_s', ['b1'])];
+  for (const e of s.entries) for (const m of e.members) s.scores[`${e.ev}:${e.id}:${m}`] = [200, 200, 200];
+  return s;
+}
+
+test('all-events counts team + doubles + singles once, not the scratch side entries again', () => {
+  const s = openDemo();
+  for (const div of ['hdcp', 'scratch']) {
+    const l = TM.allEvents(s, div).lines.find(x => x.b.id === 'b1');
+    assert.strictEqual(l.done, 9);
+    assert.strictEqual(l.of, 9);
+    assert.strictEqual(l.scratch, 1800);
+  }
+  // handicap = 90% of (220 - 180) = 36 a game, for the 9 games
+  assert.strictEqual(TM.allEvents(s, 'hdcp').lines.find(x => x.b.id === 'b1').total, 1800 + 9 * 36);
+});
+
+test('handicap and scratch all-events each list only the bowlers who paid for them', () => {
+  const s = openDemo();
+  const ids = div => TM.allEvents(s, div).lines.map(l => l.b.id).sort();
+  assert.deepStrictEqual(ids('hdcp'), ['b1', 'b2']);
+  assert.deepStrictEqual(ids('scratch'), ['b1', 'b3']);
+  // the public page gets the same lists
+  const pub = publicState(JSON.parse(JSON.stringify(s)));
+  assert.deepStrictEqual(TM.allEvents(pub, 'hdcp').lines.map(l => l.b.id).sort(), ['b1', 'b2']);
+  assert.deepStrictEqual(TM.allEvents(pub, 'scratch').lines.map(l => l.b.id).sort(), ['b1', 'b3']);
+  // an older bowler record with ae = true is in both
+  s.bowlers[3].ae = true;
+  assert.ok(ids('hdcp').includes('b4') && ids('scratch').includes('b4'));
+});
+
+test('the Open entry form maps handicap and scratch all-events separately', () => {
+  const plans = MAPPERS['open-championship']({ team_name: 'Demo Team', team_handicap: 'on',
+    team1_name: 'Alex Example', team1_avg: '180', team1_hdcp_ae: 'on',
+    team2_name: 'Sam Sample', team2_avg: '200', team2_scratch_ae: 'on' });
+  const [a, b] = plans[0].members;
+  assert.deepStrictEqual([a.aeH, a.aeS, b.aeH, b.aeS], [true, false, false, true]);
 });
