@@ -49,10 +49,36 @@ test('totals only keeps every game typed and leaves unbowled games blank', () =>
   const line = TM.entryLine(s, s.entries[0]);
   assert.strictEqual(line.pair, true);
   assert.deepStrictEqual(sum(line), before);   // scratch, handicap, total and games done all unchanged
-  // back to per bowler: the bowlers' own games show again
+  // the per-bowler games now live only in the totals, so nothing else counts them twice
+  assert.strictEqual(s.scores['ev1:e1:b1'], undefined);
+  assert.strictEqual(s.scores['ev1:e1:b2'], undefined);
+  // back to per bowler: the totals go and the entry starts blank
   assert.ok(!run(s, 'score.totals', { entry: 'e1', on: false }).error);
   assert.strictEqual(s.scores['ev1:e1:*'], undefined);
-  assert.deepStrictEqual(sum(TM.entryLine(s, s.entries[0])), before);
+  assert.strictEqual(TM.entryLine(s, s.entries[0]).started, false);
+});
+
+test('clearing every total after a switch leaves no score anywhere', () => {
+  const s = demo();
+  s.bowlers.forEach(b => { b.ae = true; });
+  for (const m of ['b1', 'b2']) run(s, 'score', { entry: 'e1', member: m, game: 0, value: 150 });
+  assert.ok(!run(s, 'score.totals', { entry: 'e1', on: true }).error);
+  run(s, 'score', { entry: 'e1', member: '*', game: 0, value: null });
+  assert.strictEqual(TM.entryLine(s, s.entries[0]).started, false);
+  assert.strictEqual(TM.squadState(s, 'sq1'), 'upcoming');
+  assert.ok(TM.allEvents(s, 'hdcp').lines.every(l => l.scratch === 0 && !l.started));
+  assert.strictEqual(publicState(s).entries.length, 0);
+});
+
+test('totals only is not offered under a maximum-score rule, even on a blank entry', () => {
+  const s = demo();
+  s.tournament.hdcp.maxScore = 300;
+  assert.ok(run(s, 'score.totals', { entry: 'e1', on: true }).error);
+  assert.strictEqual(s.scores['ev1:e1:*'], undefined);
+  // an entry already totals only when the rule was added takes no more totals (it can switch back)
+  s.scores['ev1:e2:*'] = [null, null, null];
+  assert.ok(run(s, 'score', { entry: 'e2', member: '*', game: 0, value: 600 }).error);
+  assert.ok(!run(s, 'score.totals', { entry: 'e2', on: false }).error);
 });
 
 // Totals only figures handicap once per game for the whole entry, so a switch that would change

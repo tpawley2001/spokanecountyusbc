@@ -313,7 +313,7 @@
       wrap.append(h('div', { class: 'bd-score', style: scoreGrid(n) }, h('span', { class: 'nm' }, 'Totals', h('small', null, 'hdcp ' + line.hcGame + '/game')),
         ...gi.map(i => input(line.games[i], 'Total game ' + (i + 1), TM.PAIR, i)), h('span', { class: 't' }, line.started ? line.total : '–')));
       if (!fin) wrap.append(h('div', { class: 'bd-mini' }, h('button', { type: 'button', class: 'bd-btn small', onclick: () => {
-        if (confirm('Go back to one score per bowler for this entry? The totals typed here are removed (the change log keeps them).'))
+        if (confirm('Go back to one score per bowler for this entry? The totals typed here are removed (the change log keeps them), and each bowler\'s games are typed again.'))
           op({ op: 'score.totals', entry: e.id, on: false }, 'Per bowler');
       } }, 'Per bowler')));
       return wrap;

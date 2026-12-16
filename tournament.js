@@ -374,6 +374,15 @@ const EVENT_FIELDS = ['name', 'size', 'games', 'fee', 'feePer', 'div', 'prizeRat
 const T_FIELDS = { name: 80, season: 20, center: 60, dates: 60, start: 10, status: 10, tieRule: 10, award: 10, form: 60, formSince: 30,
   notes: 2000, publicNote: 600 };
 
+// A "maximum score with handicap" rule caps each bowler's own game plus handicap, which a pair or
+// team total can't show, so totals only isn't offered under it.
+function capRule(s, e) {
+  const ev = s.tournament.events.find(x => x.id === e.ev) || {};
+  const cfg = ev.hdcp || s.tournament.hdcp || {};
+  return ev.div !== 'scratch' && cfg.mode !== 'team' && cfg.maxScore > 0;
+}
+const CAP_MSG = 'Totals only can\'t be used here: this event has a maximum score with handicap, which needs each bowler\'s own games.';
+
 function score(v, max) {
   if (v === '' || v == null) return null;
   const n = Number(v);
@@ -462,6 +471,7 @@ const OPS = {
     // only 'score.totals' switches an entry between per-bowler games and totals: a desk still showing
     // the other mode must reload, or its score would be ignored (or flip the entry's mode)
     if (pair !== !!s.scores[`${e.ev}:${e.id}:*`]) return { status: 409, error: `This entry was switched to ${pair ? 'one score per bowler' : 'totals only'} on another desk. Reload the page and type the score again.` };
+    if (pair && capRule(s, e)) return { error: CAP_MSG };
     const v = score(b.value, pair ? 300 * e.members.length : 300);
     if (v === undefined) return { error: `Scores are whole numbers from 0 to ${pair ? 300 * e.members.length : 300}.` };
     const k = `${e.ev}:${e.id}:${b.member}`;
@@ -473,9 +483,9 @@ const OPS = {
     return { log: { key: k, game: b.game + 1, before, after: v } };
   },
   // Switch an entry to totals only (houses that report one pair/team total per game) or back to
-  // per-bowler games. Switching on makes each game already typed that game's total and leaves games
-  // not bowled blank. The per-bowler games are kept, so switching back shows them again; the
-  // totals are removed then (the change log keeps them).
+  // per-bowler games. Switching on makes each game already typed that game's total, leaves games not
+  // bowled blank, and removes the per-bowler games (they live on in the totals and the change log) so
+  // nothing else (all-events, squad status) keeps counting them. Switching back removes the totals.
   'score.totals': (s, b) => {
     const e = s.entries.find(x => x.id === b.entry);
     if (!e) return { error: 'That entry is gone.' };
@@ -483,25 +493,29 @@ const OPS = {
     const n = (s.tournament.events.find(x => x.id === e.ev) || { games: 3 }).games || 3;
     const k = `${e.ev}:${e.id}:*`;
     const before = s.scores[k] || null;
+    let members;
     if (b.on) {
       if (before) return { error: 'This entry is already totals only.' };
+      if (capRule(s, e)) return { error: CAP_MSG };
       const gs = Array(n).fill(null);
       for (const m of e.members) (s.scores[`${e.ev}:${e.id}:${m}`] || []).forEach((x, i) => { if (x != null && i < n) gs[i] = (gs[i] || 0) + x; });
       // Totals only adds the entry's handicap once per game. With a game only some bowlers have bowled,
-      // or a handicap held down by a max-score rule, that would change the standing: refuse instead.
+      // that would change the standing: refuse instead.
       const was = TM.entryLine(s, e);
       s.scores[k] = gs;
       const now = TM.entryLine(s, e);
       if (['scratch', 'hdcp', 'total', 'done'].some(f => was[f] !== now[f])) {
         delete s.scores[k];
-        return { error: `Totals only would change this entry's total (${was.total} → ${now.total}): some games don't have every bowler's score yet, ` +
-          'or a handicap is held down by the maximum-score rule. Finish or clear the per-bowler games first.' };
+        return { error: `Totals only would change this entry's total (${was.total} → ${now.total}): some games don't have every bowler's score yet. ` +
+          'Finish or clear the per-bowler games first.' };
       }
+      members = {};
+      for (const m of e.members) { const mk = `${e.ev}:${e.id}:${m}`; if (s.scores[mk]) { members[mk] = s.scores[mk]; delete s.scores[mk]; } }
     } else {
       if (!before) return { error: 'This entry is already per bowler.' };
       delete s.scores[k];
     }
-    return { log: { key: k, on: !!b.on, before, after: s.scores[k] || null } };
+    return { log: { key: k, on: !!b.on, before, after: s.scores[k] || null, members } };
   },
   'squad.final': (s, b) => {
     if (!s.tournament.squads.some(q => q.id === b.id)) return { error: 'Unknown squad.' };
