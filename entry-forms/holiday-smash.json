@@ -1,5 +1,6 @@
 {
   "tournament": "Holiday Smash",
+  "closed": "Online entries are closed for this tournament. In-person entries only.",
   "pdf": "forms/holiday-smash-entry.pdf",
   "fee_per_person": 40,
   "fee_unit": "team",
