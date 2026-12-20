@@ -316,6 +316,18 @@
       const name = (prompt('Correct the name for ' + b.name + ':', b.name) || '').trim();
       if (name && name !== b.name) op({ op: 'bowler.update', id, set: { name } }, 'Name saved');
     };
+    const setAvg = (e, m) => {   // entering average from check-in; the handicap follows it
+      const b = TM.bowler(s, m), cur = TM.avgIn(s, e, m), p = postedFor(b);
+      const hint = p && p.best ? '\nPosted ' + posted.season + ': ' + p.leagues.map(l => l.a + ' (' + l.l + ', ' + l.g + ' g)').join(', ') : '';
+      const v = prompt('Average for ' + b.name + ' (now ' + (cur ?? 'blank') + '):' + hint, cur ?? (p && p.best ? p.best.a : ''));
+      if (v == null || v.trim() === '' || +v === cur) return;
+      const a = Number(v.trim());
+      if (!Number.isInteger(a) || a < 0 || a > 300) { alert('The average must be a whole number from 0 to 300.'); return; }
+      const own = e.avg && e.avg[m] != null;
+      const after = e.members.map(x => x === m ? a : TM.avgIn(s, e, x));
+      op(own ? { op: 'entry.update', id: e.id, set: { avg: { [m]: a } } } : { op: 'bowler.update', id: m, set: { avg: a } },
+        b.name + ': average ' + a + (e.members.length > 1 && after.every(x => x != null && x !== '') ? ' · team average now ' + after.reduce((t, x) => t + +x, 0) : ''));
+    };
     const small = (label, title, fn, off) => h('button', { type: 'button', class: 'bd-btn small', title, 'aria-label': title, disabled: off, onclick: fn }, label);
     const people = [...new Set(inSquad.flatMap(e => e.members))];
     $('l-totals').replaceChildren(h('span', null, h('b', null, inSquad.length), ' entries'),
@@ -335,6 +347,7 @@
         dbl && spots.length ? h('b', { class: 'bd-spot', title: 'Lane ' + (pk ? (+pk + i) : '') }, spots[i]) : null,
         h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: !!ck[m],
           onchange: ev => op({ op: 'checkin', bowler: m, in: ev.target.checked }, ev.target.checked ? 'Checked in' : 'Check-in removed') }), TM.bowler(s, m).name),
+        ' ', small('Avg ' + (TM.avgIn(s, e, m) ?? '?'), 'Change ' + TM.bowler(s, m).name + '\'s average', () => setAvg(e, m)),
         (x => (x ? [' ', avgBadge(x)] : null))(avgIssue(e, m)),
         ' ', small('✎', 'Fix the spelling of ' + TM.bowler(s, m).name, () => rename(m)), ' ',
         small('Sub', 'Replace ' + TM.bowler(s, m).name + ' with another bowler', () => replace(e, i)), ' ',
