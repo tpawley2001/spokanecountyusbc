@@ -100,7 +100,9 @@
       parts.push(h('section', { class: 'rp-event' }, h('h3', null, ev.name),
         h('div', { class: 'tm-note' }, lines.length + ' entr' + (lines.length === 1 ? 'y' : 'ies') + ' · ' + (ev.games || 3) + ' games · ' +
           (div === 'hdcp' ? 'handicap' : 'scratch') + (ratio && cash ? ' · top ' + cash + (smart() ? ' earn SMART scholarship money' : ' cash') : '')),
-        table(ev.id, div)));
+        table(ev.id, div),
+        cash && lines.some(l => l.started) ? h('div', { class: 'tm-legend' }, h('span', null, 'Green bar = prize place: the top ' + cash +
+          (smart() ? ' earn SMART scholarship money' : ' win cash') + (allFinal() ? '' : ' (standings not final yet)'))) : null));
     }
     if (t.allEvents) {
       const { lines } = TM.allEvents(s, 'hdcp');
