@@ -6,7 +6,7 @@
   const { h } = TM;
   const $ = id => document.getElementById(id);
   const slug = decodeURIComponent(location.pathname.replace(/\/+$/, '').split('/').pop());
-  let s = null, forms = {};
+  let s = null, forms = {}, posted = { season: '', rows: {} };
   const ui = { openEdit: new Set(), tab: 'entries', filter: 'all', q: '', unpaid: false, gone: false, squad: '', sev: '', lsquad: '', lq: '', lnotin: false, lunpaid: false };
   const SRC = { online: ['Online form', 'badge-blue'], paper: ['Paper form', 'badge-gold'], board: ['Board', 'badge-green'],
     tb: ['TournamentBowl', 'badge-blue'], walkin: ['Walk-in', 'badge-gold'] };
@@ -36,6 +36,45 @@
   const isDoubles = list => list.length > 0 && list.every(e => e.members.length === 2);
   const pairTeams = (list, key) => list.filter(e => pairKey(e) === key).sort(pairSort);
   const letter = i => String.fromCharCode(65 + i);
+  // ---------- check against the posted season averages (by USBC #) ----------
+  // Flags every bowler whose entering average isn't their highest posted average with 21+ games.
+  // Lower than posted, or 10+ pins off, is red; a few pins higher (maybe a league outside the county) is amber.
+  const postedFor = b => { const u = String(b.usbc || '').replace(/\s+/g, ''); return u ? posted.rows[u] || null : null; };
+  function avgIssue(e, m) {
+    const b = TM.bowler(s, m), p = postedFor(b);
+    if (!p || !p.best) return null;
+    const a = TM.avgIn(s, e, m);
+    if (a === p.best.a) return null;
+    const bad = a == null || a === '' || a < p.best.a || Math.abs(a - p.best.a) >= 10;
+    return { e, m, b, a, p, bad };
+  }
+  const avgIssues = () => active().flatMap(e => e.members.map(m => avgIssue(e, m)).filter(Boolean));
+  function usePosted(x) {
+    const own = x.e.avg && x.e.avg[x.m] != null;
+    op(own ? { op: 'entry.update', id: x.e.id, set: { avg: { [x.m]: x.p.best.a } } } : { op: 'bowler.update', id: x.m, set: { avg: x.p.best.a } },
+      x.b.name + ': average set to ' + x.p.best.a);
+  }
+  const avgBadge = x => h('span', { class: 'badge ' + (x.bad ? 'badge-red' : 'badge-gold'), title: 'Posted ' + posted.season + ': ' + x.p.leagues.map(l => l.a + ' (' + l.l + ', ' + l.g + ' g)').join(', ') },
+    'Avg ' + (x.a ?? '?') + ' · posted ' + x.p.best.a);
+  function renderAvgCheck() {
+    const box = $('e-avgcheck');
+    if (!posted.season) { box.replaceChildren(); return; }
+    const list = avgIssues().sort((a, b) => b.bad - a.bad || Math.abs((b.a || 0) - b.p.best.a) - Math.abs((a.a || 0) - a.p.best.a));
+    const onList = new Set(active().flatMap(e => e.members).filter(m => postedFor(TM.bowler(s, m))));
+    if (!list.length) { box.replaceChildren(h('p', { class: 'tm-note' }, '✓ Every bowler on the posted ' + posted.season + ' averages list (' + onList.size + ') is entered at their highest 21+ game average.')); return; }
+    const red = list.filter(x => x.bad).length;
+    box.replaceChildren(h('details', { class: 'bd-avgcheck', open: ui.avgOpen, ontoggle: ev => { ui.avgOpen = ev.target.open; } },
+      h('summary', null, '⚠ ' + list.length + ' average' + (list.length === 1 ? '' : 's') + ' differ from the posted ' + posted.season + ' list' + (red ? ' (' + red + ' lower or 10+ pins off)' : '')),
+      h('p', { class: 'tm-note' }, 'Matched by USBC #. "Posted" is the bowler\'s highest ' + posted.season + ' league average with 21+ games. Youth bowlers can qualify with 12 games, and leagues outside the county aren\'t on the list, so check before changing. Changing an average changes the handicap.'),
+      h('div', { class: 'table-wrap' }, h('table', { class: 'tm-table' },
+        h('thead', null, h('tr', null, h('th', null, 'Bowler'), h('th', null, 'Entry'), h('th', null, 'Entered'), h('th', null, 'Posted (league, games)'), h('th', null, ''))),
+        h('tbody', null, ...list.map(x => h('tr', null,
+          h('td', null, h('strong', null, x.b.name), h('div', { class: 'bd-mini' }, x.b.usbc)),
+          h('td', null, TM.entryName(s, x.e), h('div', { class: 'bd-mini' }, evName(x.e.ev) + (x.e.squad ? ' · ' + TM.squad(s, x.e.squad).label : ''))),
+          h('td', null, h('span', { class: 'badge ' + (x.bad ? 'badge-red' : 'badge-gold') }, x.a ?? '–')),
+          h('td', null, h('strong', null, x.p.best.a), ' (' + x.p.best.l + ', ' + x.p.best.g + ' g)', x.p.leagues.length > 1 ? h('div', { class: 'bd-mini' }, 'All: ' + x.p.leagues.map(l => l.a + ' ' + l.l + ' ' + l.g + 'g').join(' · ')) : null),
+          h('td', null, h('button', { type: 'button', class: 'bd-btn small', onclick: () => { if (confirm('Change ' + x.b.name + '\'s average from ' + (x.a ?? 'blank') + ' to ' + x.p.best.a + '? The handicap changes with it.')) usePosted(x); } }, 'Use ' + x.p.best.a)))))))));
+  }
 
   // ---------- tabs ----------
   $('bd-tabs').addEventListener('click', e => {
@@ -82,11 +121,18 @@
     try {
       const r = await fetch('../bowler?' + (u ? 'usbc=' + encodeURIComponent(u) : 'name=' + encodeURIComponent(n)));
       const d = await r.json();
+      const pb = d.posted && d.posted.best;
+      const pnote = d.posted ? ' Posted ' + d.posted.season + ' list: ' + (pb ? 'highest ' + pb.a + ' (' + pb.l + ', ' + pb.g + ' games)' : 'no league with 21+ games (' + d.posted.leagues.map(x => x.a + ' in ' + x.g + ' g').join(', ') + ')') + '.' : '';
+      if ((!d.hits || !d.hits.length) && d.posted) {
+        if (!name.value) name.value = d.posted.name;
+        if (!avg.value && pb) avg.value = pb.a;
+        msg.className = 'bd-mini ok'; msg.textContent = 'From the posted averages.' + pnote + ' Check it is the average this tournament uses.'; return;
+      }
       if (!d.hits || !d.hits.length) { msg.className = 'bd-mini warn'; msg.textContent = 'Not in any tournament here yet. Type the name and average from bowl.com or the entry form.'; return; }
       const hit = d.hits[0];
       if (u || d.hits.length === 1) {
         name.value = hit.name; if (!usbc.value) usbc.value = hit.usbc || ''; if (!avg.value && hit.avg != null) avg.value = hit.avg;
-        msg.className = 'bd-mini ok'; msg.textContent = 'Found in ' + hit.tournament + ' (avg ' + (hit.avg ?? '?') + '). Check the average is the one this tournament uses.';
+        msg.className = 'bd-mini ok'; msg.textContent = 'Found in ' + hit.tournament + ' (avg ' + (hit.avg ?? '?') + ').' + pnote + ' Check the average is the one this tournament uses.';
       } else {
         msg.className = 'bd-mini'; msg.replaceChildren('Pick: ', ...d.hits.slice(0, 6).map(x => h('button', { type: 'button', class: 'bd-btn small', style: 'margin:0.1rem',
           onclick: () => { name.value = x.name; usbc.value = x.usbc || ''; avg.value = x.avg ?? ''; msg.className = 'bd-mini ok'; msg.textContent = 'From ' + x.tournament + '.'; } },
@@ -187,6 +233,7 @@
       h('span', null, h('b', null, act.filter(e => !e.paid).length), ' unpaid'),
       owed ? h('span', null, 'Fees ', h('b', null, money(paid)), ' of ' + money(owed) + ' paid') : null,
       ...s.tournament.events.map(ev => h('span', null, ev.name + ' ', h('b', null, act.filter(e => e.ev === ev.id).length))));
+    renderAvgCheck();
     $('e-body').replaceChildren(...list.slice().reverse().map(entryRow));
     if (!list.length) $('e-body').replaceChildren(h('tr', null, h('td', { colspan: 6 }, s.entries.length ? 'No entries match.' : 'No entries yet.')));
   }
@@ -288,6 +335,7 @@
         dbl && spots.length ? h('b', { class: 'bd-spot', title: 'Lane ' + (pk ? (+pk + i) : '') }, spots[i]) : null,
         h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: !!ck[m],
           onchange: ev => op({ op: 'checkin', bowler: m, in: ev.target.checked }, ev.target.checked ? 'Checked in' : 'Check-in removed') }), TM.bowler(s, m).name),
+        (x => (x ? [' ', avgBadge(x)] : null))(avgIssue(e, m)),
         ' ', small('✎', 'Fix the spelling of ' + TM.bowler(s, m).name, () => rename(m)), ' ',
         small('Sub', 'Replace ' + TM.bowler(s, m).name + ' with another bowler', () => replace(e, i)), ' ',
         h('button', { type: 'button', class: 'bd-btn small bd-pay ' + (TM.memberPaid(e, m) ? 'paid' : 'owes'),
@@ -714,5 +762,6 @@
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   fetch('../forms').then(r => r.json()).then(d => { forms = d.forms || {}; render(); }).catch(() => {});
+  fetch('../posted-avgs').then(r => r.json()).then(d => { posted = d && d.rows ? d : posted; render(); }).catch(() => {});
   poll();
 })();

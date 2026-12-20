@@ -287,6 +287,39 @@ const FORM_KEYS = {
   'open-championship': ['team_hdcp:Team, handicap', 'team_scratch:Team, scratch', 'doubles_hdcp:Doubles, handicap', 'doubles_scratch:Doubles, scratch',
     'singles_hdcp:Singles, handicap', 'singles_scratch:Singles, scratch'],
 };
+// Posted season averages (averages/<season>.json, the newest file; one row per bowler per league).
+// The desk checks entry averages against them by USBC #: `best` is the highest average with 21+ games
+// (the usual tournament rule, e.g. Holiday Smash: highest 2025-26 league average, 21+ games for adults).
+let postedCache = null;
+function postedAverages() {
+  const dir = path.join(__dirname, 'averages');
+  let files = [];
+  try { files = fs.readdirSync(dir).filter(f => /^\d{4}-\d{2}\.json$/.test(f)).sort(); } catch {}
+  const f = files.pop();
+  if (!f) return { season: '', rows: {} };
+  const full = path.join(dir, f);
+  let mt = 0; try { mt = fs.statSync(full).mtimeMs; } catch {}
+  if (postedCache && postedCache.file === full && postedCache.mt === mt) return postedCache.data;
+  const rows = {};
+  try {
+    for (const r of JSON.parse(fs.readFileSync(full, 'utf-8'))) {
+      const id = String(r.id || '').replace(/\s+/g, '');
+      if (!id || !Number.isFinite(r.a)) continue;
+      const row = rows[id] || (rows[id] = { n: String(r.n || ''), leagues: [] });
+      row.leagues.push({ a: r.a, g: r.g || 0, l: String(r.l || '') });
+    }
+    for (const row of Object.values(rows)) {
+      row.leagues.sort((x, y) => y.a - x.a || y.g - x.g);
+      const ok = row.leagues.filter(x => x.g >= 21);
+      row.best = ok.length ? ok[0] : null;
+    }
+  } catch {}
+  const data = { season: f.slice(0, -5), rows };
+  postedCache = { file: full, mt, data };
+  return data;
+}
+const postedName = n => { const p = String(n).split(',').map(x => x.trim()).filter(Boolean); return p.length < 2 ? String(n) : [p[1], p[0], ...p.slice(2)].join(' '); };
+
 function formList() {
   const out = {};
   let files = [];
@@ -796,6 +829,7 @@ function mount(app) {
   });
   board.get('/guide', (req, res) => res.type('html').sendFile(path.join(ASSET_DIR, 'guide.html')));
   board.get('/forms', (req, res) => res.json({ forms: formList() }));
+  board.get('/posted-avgs', (req, res) => res.json(postedAverages()));
   // Look a bowler up by USBC # or name across every tournament in the system (newest wins)
   board.get('/bowler', (req, res) => {
     const u = clean(req.query.usbc, 20), n = normName(req.query.name);
@@ -809,7 +843,8 @@ function mount(app) {
       }
     }
     hits.sort((a, b) => b.start.localeCompare(a.start));
-    res.json({ hits: hits.slice(0, 12) });
+    const pa = postedAverages(), pr = u ? pa.rows[u.replace(/\s+/g, '')] : null;
+    res.json({ hits: hits.slice(0, 12), posted: pr ? { season: pa.season, name: postedName(pr.n), best: pr.best, leagues: pr.leagues } : null });
   });
   board.get('/:slug/', (req, res, next) => {
     if (!load(req.params.slug)) return next();
