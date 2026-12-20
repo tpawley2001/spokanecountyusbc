@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const slug = decodeURIComponent(location.pathname.replace(/\/+$/, '').split('/').pop());
   let s = null, forms = {};
-  const ui = { openEdit: new Set(), tab: 'entries', filter: 'all', q: '', unpaid: false, gone: false, squad: '', sev: '', lsquad: '', lq: '' };
+  const ui = { openEdit: new Set(), tab: 'entries', filter: 'all', q: '', unpaid: false, gone: false, squad: '', sev: '', lsquad: '', lq: '', lnotin: false };
   const SRC = { online: ['Online form', 'badge-blue'], paper: ['Paper form', 'badge-gold'], board: ['Board', 'badge-green'],
     tb: ['TournamentBowl', 'badge-blue'], walkin: ['Walk-in', 'badge-gold'] };
   const money = n => '$' + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0 });
@@ -251,7 +251,7 @@
     const dbl = isDoubles(inSquad);
     const spotOf = new Map();   // entry id → index in its lane pair (doubles)
     if (dbl) [...new Set(inSquad.map(pairKey).filter(Boolean))].forEach(k => pairTeams(inSquad, k).forEach((e, i) => spotOf.set(e.id, i)));
-    const list = active().filter(e => e.squad === ui.lsquad && (!q || TM.entryName(s, e).toLowerCase().includes(q)))
+    const list = active().filter(e => e.squad === ui.lsquad && (!q || TM.entryName(s, e).toLowerCase().includes(q)) && (!ui.lnotin || e.members.some(m => !ck[m])))
       .sort(dbl ? (a, b) => (parseInt(pairKey(a), 10) || 999) - (parseInt(pairKey(b), 10) || 999) || (spotOf.get(a.id) ?? 99) - (spotOf.get(b.id) ?? 99) || pairSort(a, b)
         : (a, b) => (parseInt(a.lane, 10) || 999) - (parseInt(b.lane, 10) || 999) || a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b)));
     const moveTeam = (e, d) => {
@@ -298,10 +298,11 @@
       h('td', null, h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: e.paid, onchange: ev => op({ op: 'entry.update', id: e.id, set: { paid: ev.target.checked } }, ev.target.checked ? 'Marked paid' : 'Marked unpaid') }),
         e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e) - TM.paidAmount(s, e))))));
     }));
-    if (!list.length) $('l-body').replaceChildren(h('tr', null, h('td', { colspan: 5 }, 'No entries in this squad.')));
+    if (!list.length) $('l-body').replaceChildren(h('tr', null, h('td', { colspan: 5 }, ui.lnotin ? 'Everyone in this squad is checked in.' : 'No entries in this squad.')));
   }
   $('l-squad').addEventListener('change', e => { ui.lsquad = e.target.value; renderLanes(); });
   $('l-search').addEventListener('input', e => { ui.lq = e.target.value.trim(); renderLanes(); });
+  $('l-notin').addEventListener('change', e => { ui.lnotin = e.target.checked; renderLanes(); });
   $('l-auto').addEventListener('click', async () => {
     const sq = TM.squad(s, ui.lsquad);
     const first = parseInt(prompt('Start at lane number:', '1'), 10);
