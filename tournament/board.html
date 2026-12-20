@@ -96,9 +96,10 @@
       <input type="search" id="l-search" placeholder="Find a bowler…" aria-label="Find a bowler">
       <button type="button" class="bd-btn" id="l-auto">Auto-assign lanes</button>
       <button type="button" class="bd-btn" id="l-print">Print lane sheet</button>
+      <button type="button" class="bd-btn" id="l-recap">Print recap sheets</button>
     </div>
     <div class="bd-totals" id="l-totals"></div>
-    <p class="tm-note">Type a lane and press Tab; it saves. Tick each bowler as they arrive. Auto-assign fills only the lanes that are blank, two entries a lane for singles/doubles and one for teams, starting at the lane you give.</p>
+    <p class="tm-note">Type a lane and press Tab; it saves. Tick each bowler as they arrive. Auto-assign fills only the lanes that are blank, two entries a lane for singles/doubles and one for teams, starting at the lane you give. Print recap sheets prints one score sheet per lane (two lanes to a page) for the squad picked above, with each bowler's name and lane and boxes to write in every game.</p>
     <div class="table-wrap">
       <table class="tm-table">
         <thead><tr><th>Lane</th><th>Entry</th><th>Event</th><th>Checked in</th><th>Paid</th></tr></thead>
@@ -201,6 +202,7 @@
 <div class="bd-toast" id="bd-toast" role="status"></div>
 
 <script src="/site.js"></script>
+<div id="recap" aria-hidden="true"></div>
 <script src="../assets/core.js"></script>
 <script src="../assets/board.js"></script>
 </body>

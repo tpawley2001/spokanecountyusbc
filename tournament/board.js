@@ -282,6 +282,56 @@
   });
   $('l-print').addEventListener('click', () => window.print());
 
+  // Recap sheets: one block per lane, two lanes to a printed page, with each bowler's name, lane and
+  // average and blank boxes for every game, a total, and a team-total row for doubles and teams.
+  // Lanes with fewer entries than the busiest lane get blank rows for a walk-in.
+  function buildRecap() {
+    const sq = TM.squad(s, ui.lsquad), t = s.tournament;
+    const inSquad = active().filter(e => e.squad === ui.lsquad);
+    const nG = Math.max(3, ...inSquad.map(e => TM.nGames(s, e.ev)));
+    const byLane = new Map(), loose = [];
+    inSquad.forEach(e => { if (!e.lane) loose.push([e]); else { if (!byLane.has(e.lane)) byLane.set(e.lane, []); byLane.get(e.lane).push(e); } });
+    const order = [...byLane.keys()].sort((a, b) => (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999) || a.localeCompare(b));
+    const most = Math.max(1, ...[...byLane.values()].map(l => l.length));
+    const size = Math.max(1, ...inSquad.map(e => TM.evOf(s, e.ev).size || 1));
+    const boxes = () => Array.from({ length: nG + 1 }, () => h('td', { class: 'rc-box' }));
+    const groups = (lane, list) => {
+      const rows = [];
+      list.sort((a, b) => a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b))).forEach(e => {
+        const ev = TM.evOf(s, e.ev);
+        e.members.forEach((m, i) => rows.push(h('tr', { class: i ? '' : 'rc-first' },
+          h('td', { class: 'rc-lane' }, lane || ''),
+          h('td', null, h('strong', null, TM.bowler(s, m).name), i ? null : h('div', { class: 'rc-ev' }, (e.members.length > 1 && e.name ? e.name + ' · ' : '') + ev.name)),
+          h('td', { class: 'rc-avg' }, TM.avgIn(s, e, m) ?? ''), ...boxes())));
+        if (e.members.length > 1) rows.push(h('tr', { class: 'rc-team' }, h('td'), h('td', { colspan: 2 }, 'Team total'), ...boxes()));
+      });
+      for (let k = list.length; k < (lane ? most : 1); k++) {
+        for (let i = 0; i < size; i++) rows.push(h('tr', { class: i ? '' : 'rc-first' }, h('td', { class: 'rc-lane' }, lane || ''), h('td'), h('td', { class: 'rc-avg' }), ...boxes()));
+        if (size > 1) rows.push(h('tr', { class: 'rc-team' }, h('td'), h('td', { colspan: 2 }, 'Team total'), ...boxes()));
+      }
+      return rows;
+    };
+    const sheet = (lane, list) => h('section', { class: 'rc-sheet' },
+      h('div', { class: 'rc-head' }, h('div', { class: 'rc-big' }, lane ? 'Lane ' + lane : 'Lane ______'),
+        h('div', { class: 'rc-meta' }, h('strong', null, t.name), h('div', null, sq.label + (t.center ? ' · ' + t.center : '')))),
+      h('table', { class: 'rc-table' },
+        h('thead', null, h('tr', null, h('th', { class: 'rc-lane' }, 'Lane'), h('th', null, 'Bowler'), h('th', { class: 'rc-avg' }, 'Avg'),
+          ...Array.from({ length: nG }, (_, i) => h('th', { class: 'rc-box' }, 'Game ' + (i + 1))), h('th', { class: 'rc-box' }, 'Total'))),
+        h('tbody', null, ...groups(lane, list))),
+      h('div', { class: 'rc-sign' }, 'Scorekeeper: ______________________'));
+    const sheets = order.map(k => sheet(k, byLane.get(k))).concat(loose.map(l => sheet('', l)));
+    sheets.forEach((x, i) => { if (i % 2 === 1 && i < sheets.length - 1) x.classList.add('rc-break'); });
+    $('recap').replaceChildren(...sheets);
+    return sheets.length;
+  }
+  $('l-recap').addEventListener('click', () => {
+    if (!ui.lsquad) return toast('Pick a squad first', true);
+    if (!buildRecap()) return toast('No entries in this squad', true);
+    document.body.classList.add('print-recap');
+    window.print();
+  });
+  window.addEventListener('afterprint', () => document.body.classList.remove('print-recap'));
+
   // ---------- scores ----------
   function renderScores() {
     const t = s.tournament;
