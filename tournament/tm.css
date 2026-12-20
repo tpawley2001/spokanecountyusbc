@@ -82,6 +82,7 @@ table.tm-table tr.flash td { animation: tm-flash 2.4s ease-out; }
 .bd-lanes { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0.9rem; }
 .bd-lane { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
 .bd-lane-h { background: var(--navy); color: var(--white); padding: 0.4rem 0.8rem; font-weight: 700; display: flex; justify-content: space-between; }
+.bd-lane-h a { color: inherit; text-decoration: underline; }
 .bd-entry { padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--border); }
 .bd-entry:last-child { border-bottom: 0; }
 .bd-entry-name { font-weight: 700; color: var(--navy); font-size: 0.88rem; margin-bottom: 0.25rem; }
