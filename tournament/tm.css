@@ -163,6 +163,8 @@ tr.bd-withdrawn td:last-child { text-decoration: none; }
 .rc-table tr.rc-first td { border-top: 2px solid #000; }
 .rc-table .rc-lane { width: 0.5in; text-align: center; font-weight: 700; }
 .rc-table .rc-avg { width: 0.5in; text-align: center; }
+.rc-table .rc-spot { width: 0.45in; text-align: center; }
+.rc-table td.rc-spot { font-size: 15pt; font-weight: 800; }
 .rc-table .rc-box { width: 0.85in; text-align: center; border-left: 1px solid #888; }
 .rc-table tr.rc-team td { background: #eee; font-weight: 700; font-size: 9.5pt; height: 0.36in; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .rc-ev { font-size: 8.5pt; color: #444; }

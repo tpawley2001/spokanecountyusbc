@@ -282,7 +282,7 @@
   });
   $('l-print').addEventListener('click', () => window.print());
 
-  // Recap sheets: one block per lane, two lanes to a printed page, with each bowler's name, lane and
+  // Recap sheets: one block per lane, two lanes to a printed page, with each bowler's spot, name, lane and
   // average and blank boxes for every game, a total, and a team-total row for doubles and teams.
   // Lanes with fewer entries than the busiest lane get blank rows for a walk-in.
   function buildRecap() {
@@ -295,19 +295,22 @@
     const most = Math.max(1, ...[...byLane.values()].map(l => l.length));
     const size = Math.max(1, ...inSquad.map(e => TM.evOf(s, e.ev).size || 1));
     const boxes = () => Array.from({ length: nG + 1 }, () => h('td', { class: 'rc-box' }));
+    // bowler spots: A, B, C, D… on odd lanes and 1, 2, 3, 4… on even lanes (blank when the lane isn't a number)
+    const spot = (lane, i) => { const n = parseInt(lane, 10); return !n ? '' : n % 2 ? String.fromCharCode(65 + i) : String(i + 1); };
     const groups = (lane, list) => {
       const rows = [];
+      let pos = 0;
       list.sort((a, b) => a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b))).forEach(e => {
         const ev = TM.evOf(s, e.ev);
         e.members.forEach((m, i) => rows.push(h('tr', { class: i ? '' : 'rc-first' },
-          h('td', { class: 'rc-lane' }, lane || ''),
+          h('td', { class: 'rc-lane' }, lane || ''), h('td', { class: 'rc-spot' }, spot(lane, pos++)),
           h('td', null, h('strong', null, TM.bowler(s, m).name), i ? null : h('div', { class: 'rc-ev' }, (e.members.length > 1 && e.name ? e.name + ' · ' : '') + ev.name)),
           h('td', { class: 'rc-avg' }, TM.avgIn(s, e, m) ?? ''), ...boxes())));
-        if (e.members.length > 1) rows.push(h('tr', { class: 'rc-team' }, h('td'), h('td', { colspan: 2 }, 'Team total'), ...boxes()));
+        if (e.members.length > 1) rows.push(h('tr', { class: 'rc-team' }, h('td'), h('td', { colspan: 3 }, 'Team total'), ...boxes()));
       });
       for (let k = list.length; k < (lane ? most : 1); k++) {
-        for (let i = 0; i < size; i++) rows.push(h('tr', { class: i ? '' : 'rc-first' }, h('td', { class: 'rc-lane' }, lane || ''), h('td'), h('td', { class: 'rc-avg' }), ...boxes()));
-        if (size > 1) rows.push(h('tr', { class: 'rc-team' }, h('td'), h('td', { colspan: 2 }, 'Team total'), ...boxes()));
+        for (let i = 0; i < size; i++) rows.push(h('tr', { class: i ? '' : 'rc-first' }, h('td', { class: 'rc-lane' }, lane || ''), h('td', { class: 'rc-spot' }, spot(lane, pos++)), h('td'), h('td', { class: 'rc-avg' }), ...boxes()));
+        if (size > 1) rows.push(h('tr', { class: 'rc-team' }, h('td'), h('td', { colspan: 3 }, 'Team total'), ...boxes()));
       }
       return rows;
     };
@@ -315,7 +318,7 @@
       h('div', { class: 'rc-head' }, h('div', { class: 'rc-big' }, lane ? 'Lane ' + lane : 'Lane ______'),
         h('div', { class: 'rc-meta' }, h('strong', null, t.name), h('div', null, sq.label + (t.center ? ' · ' + t.center : '')))),
       h('table', { class: 'rc-table' },
-        h('thead', null, h('tr', null, h('th', { class: 'rc-lane' }, 'Lane'), h('th', null, 'Bowler'), h('th', { class: 'rc-avg' }, 'Avg'),
+        h('thead', null, h('tr', null, h('th', { class: 'rc-lane' }, 'Lane'), h('th', { class: 'rc-spot' }, 'Spot'), h('th', null, 'Bowler'), h('th', { class: 'rc-avg' }, 'Avg'),
           ...Array.from({ length: nG }, (_, i) => h('th', { class: 'rc-box' }, 'Game ' + (i + 1))), h('th', { class: 'rc-box' }, 'Total'))),
         h('tbody', null, ...groups(lane, list))),
       h('div', { class: 'rc-sign' }, 'Scorekeeper: ______________________'));
