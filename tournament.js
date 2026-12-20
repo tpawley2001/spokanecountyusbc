@@ -556,6 +556,13 @@ const OPS = {
     if (r.cover === p.id) r.cover = '';
     return { log: { id: p.id, caption: p.caption } };
   },
+  // Score-sheet photos: uploads go through POST /:slug/sheet; removing one only unlists it.
+  'sheet.remove': (s, b) => {
+    const i = (s.sheets || []).findIndex(x => x.id === b.id);
+    if (i < 0) return { error: 'That score sheet is already gone.' };
+    const [p] = s.sheets.splice(i, 1);
+    return { log: { id: p.id, squad: p.squad, lanes: p.lanes } };
+  },
   'recap.cover': (s, b) => {
     const r = recapOf(s);
     if (b.id && !r.photos.some(x => x.id === b.id)) return { error: 'That photo is gone. Reload the page.' };
@@ -991,6 +998,30 @@ function mount(app) {
     r.photos.push(p);
     save(slug, s);
     audit(slug, req, { op: 'recap.photo.add', id, bytes: req.body.length });
+    res.json({ success: true, state: s, result: { id } });
+  });
+  // Score-sheet photos (the lane recap sheets as bowled): board-only, never in publicState or the
+  // public photo route (that one serves recap.photos ids only). ?squad=<id>&lanes=15-16[&note=]
+  board.post('/:slug/sheet', express.raw({ type: Object.keys(PHOTO_TYPES), limit: '15mb' }), (req, res) => {
+    const slug = req.params.slug, s = load(slug);
+    if (!s) return res.status(404).json({ error: 'Not found' });
+    const ext = PHOTO_TYPES[(req.get('content-type') || '').split(';')[0].trim()];
+    if (!ext || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Send a JPEG, PNG or WebP photo.' });
+    if (!s.tournament.squads.some(q => q.id === req.query.squad)) return res.status(400).json({ error: 'Pick the squad this sheet is from.' });
+    const m = /^(\d{1,3})(?:-(\d{1,3}))?$/.exec(String(req.query.lanes || '').trim());
+    const a = m && +m[1], z = m && +(m[2] || m[1]);
+    if (!m || z < a || z - a > 3) return res.status(400).json({ error: 'Lanes must look like 15 or 15-16.' });
+    s.sheets = s.sheets || [];
+    if (s.sheets.length >= MAX_PHOTOS) return res.status(400).json({ error: 'This tournament already has ' + MAX_PHOTOS + ' score sheets.' });
+    const id = require('crypto').randomBytes(8).toString('hex') + '.' + ext;
+    const dir = path.join(PHOTO_DIR, slug);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(dir, id), req.body, { mode: 0o600 });
+    const lanes = Array.from({ length: z - a + 1 }, (_, i) => String(a + i));
+    const p = { id, squad: req.query.squad, lanes, note: clean(req.query.note, 100), at: new Date().toISOString(), by: who(req) };
+    s.sheets.push(p);
+    save(slug, s);
+    audit(slug, req, { op: 'sheet.add', id, squad: p.squad, lanes, note: p.note, bytes: req.body.length });
     res.json({ success: true, state: s, result: { id } });
   });
   board.post('/:slug/op', (req, res) => {

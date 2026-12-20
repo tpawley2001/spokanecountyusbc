@@ -633,10 +633,31 @@
     const lanes = new Map();
     entries.forEach(e => { const k = e.lane || '?'; if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(e); });
     const order = [...lanes.keys()].sort((a, b) => (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999));
+    // score-sheet photos for this squad, newest first; each lane links its newest sheet
+    const sheets = (s.sheets || []).filter(p => p.squad === ui.squad).sort((a, b) => (a.at < b.at ? 1 : -1));
+    const sheetLink = (p, label) => h('a', { href: 'photo/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener', title: 'Score sheet photo, ' + sheetTime(p) }, label);
+    renderSheets(sheets);
     $('s-lanes').replaceChildren(...order.map(k => h('div', { class: 'bd-lane' },
-      h('div', { class: 'bd-lane-h' }, h('span', null, k === '?' ? 'Lane not recorded' : 'Lane ' + k), h('span', null, lanes.get(k).length + ' entr' + (lanes.get(k).length === 1 ? 'y' : 'ies'))),
+      h('div', { class: 'bd-lane-h' }, h('span', null, k === '?' ? 'Lane not recorded' : 'Lane ' + k),
+        h('span', null, ...(() => { const p = sheets.find(x => x.lanes.includes(String(k))); return p ? [sheetLink(p, '📄 Sheet'), ' · '] : []; })(),
+          lanes.get(k).length + ' entr' + (lanes.get(k).length === 1 ? 'y' : 'ies'))),
       ...lanes.get(k).sort((a, b) => TM.entryName(s, a).localeCompare(TM.entryName(s, b))).map(e => scoreEntry(e, fin)))));
     if (!entries.length) $('s-lanes').replaceChildren(h('p', { class: 'tm-note' }, 'No entries in this squad for this event.'));
+  }
+  function sheetTime(p) { return new Date(p.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+  // One line per lane pair: the newest photo ("final") plus any earlier ones, each removable.
+  function renderSheets(sheets) {
+    const groups = new Map();
+    sheets.forEach(p => { const k = p.lanes.length > 1 ? p.lanes[0] + '–' + p.lanes[p.lanes.length - 1] : p.lanes[0]; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+    const keys = [...groups.keys()].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+    const link = (p, label) => h('a', { href: 'photo/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener' }, label);
+    const del = p => h('button', { type: 'button', class: 'bd-btn small', title: 'Remove this photo from the desk', 'aria-label': 'Remove score sheet photo from ' + sheetTime(p),
+      onclick: () => { if (confirm('Remove this score sheet photo (' + sheetTime(p) + ')? The scores stay as they are.')) op({ op: 'sheet.remove', id: p.id }, 'Score sheet removed'); } }, '×');
+    $('s-sheets').hidden = !keys.length;
+    $('s-sheets').replaceChildren(...(keys.length ? [h('div', { class: 'bd-lane-h' }, h('span', null, 'Score sheet photos'), h('span', null, sheets.length + ' photo' + (sheets.length === 1 ? '' : 's')))] : []),
+      ...keys.map(k => { const [last, ...older] = groups.get(k);
+        return h('div', { class: 'bd-mini' }, h('strong', null, 'Lanes ' + k + ': '), link(last, '📄 ' + sheetTime(last)), ' ', del(last),
+          ...older.flatMap(p => [' · earlier ', link(p, sheetTime(p)), ' ', del(p)])); }));
   }
   function scoreGrid(n) { return 'grid-template-columns: 1fr repeat(' + n + ', 3.3rem) 3.6rem'; }
   function scoreEntry(e, fin) {
@@ -773,6 +794,8 @@
           case 'entry.lineup': return 'Lineup of ' + ent(l.id) + ': ' + l.after.map(bwl).join(', then ');
           case 'entry.order': return 'Spot order: ' + l.ids.map((id, i) => letter(i) + '+' + (i + 1) + ' ' + ent(id)).join('; ');
           case 'recap.set': return 'Recap: ' + (diff(l.before, l.after) || 'no visible change');
+          case 'sheet.add': return 'Score sheet photo added: lanes ' + (l.lanes || []).join('–') + (l.note ? ' (' + l.note + ')' : '');
+          case 'sheet.remove': return 'Score sheet photo removed: lanes ' + (l.lanes || []).join('–');
           case 'recap.photo.add': return 'Recap: added a photo';
           case 'recap.photo': return 'Recap photo caption: ' + v(l.before.caption) + ' → ' + v(l.after.caption);
           case 'recap.photo.move': return 'Recap: moved photo ' + l.from + ' to ' + l.to;
