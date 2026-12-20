@@ -117,13 +117,28 @@
   }
 
   // ---------- tabs ----------
-  $('bd-tabs').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    ui.tab = b.dataset.tab;
+  function showTab(tab) {
+    const b = $('bd-tabs').querySelector('button[data-tab="' + tab + '"]'); if (!b) return false;
+    ui.tab = tab;
     $('bd-tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     document.querySelectorAll('.bd-panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + ui.tab));
+    return true;
+  }
+  $('bd-tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    showTab(b.dataset.tab);
     render(true);
   });
+  // A reload keeps the tab and the squads picked on Check-in and Scores (this browser tab only).
+  const UI_KEY = 'bd-ui:' + location.pathname, UI_KEEP = ['tab', 'squad', 'sev', 'lsquad'];
+  window.addEventListener('pagehide', () => {
+    try { sessionStorage.setItem(UI_KEY, JSON.stringify(Object.fromEntries(UI_KEEP.map(k => [k, ui[k]])))); } catch (_) { /* private mode */ }
+  });
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(UI_KEY) || '{}');
+    if (saved.tab) showTab(String(saved.tab));
+    for (const k of ['squad', 'sev', 'lsquad']) if (typeof saved[k] === 'string') ui[k] = saved[k];
+  } catch (_) { /* nothing saved */ }
 
   // ---------- add-entry form ----------
   function formEvent() { return s.tournament.events.find(e => e.id === $('f-ev').value); }
@@ -915,7 +930,9 @@
     clearTimeout(timer);
     try {
       const r = await fetch('state' + (s ? '?since=' + s.rev : ''), { cache: 'no-store' });
-      if (r.ok) { const d = await r.json(); if (d.tournament) { const first = !s; s = d; first ? (buildForm(), render(true)) : render(); } }
+      if (r.ok) { const d = await r.json(); if (d.tournament) { const first = !s; s = d;
+        if (first) for (const k of ['squad', 'lsquad']) if (ui[k] && !s.tournament.squads.some(q => q.id === ui[k])) ui[k] = '';   // a saved squad since removed
+        first ? (buildForm(), render(true)) : render(); } }
       else if (r.status === 401 || r.status === 403 || r.status === 404) toast('Signed out? Reload the page.', true);
     } catch (e) { /* try again next tick */ }
     timer = setTimeout(poll, document.hidden ? 30000 : 4000);
