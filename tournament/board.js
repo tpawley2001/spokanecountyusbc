@@ -28,6 +28,14 @@
   }
   const evName = id => TM.evOf(s, id).name;
   const active = () => s.entries.filter(e => !e.withdrawn);
+  // Doubles lineup: partners bowl across a lane pair. Teams of a pair in spot order (A+1, B+2, …):
+  // a set order first (entry.order), then the odd lane's teams, then the even lane's.
+  const laneNum = e => parseInt(e.lane, 10) || 0;
+  const pairKey = e => { const n = laneNum(e); return n > 0 ? String(n % 2 ? n : n - 1) : ''; };
+  const pairSort = (a, b) => (a.order ?? 999) - (b.order ?? 999) || laneNum(a) - laneNum(b) || a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b));
+  const isDoubles = list => list.length > 0 && list.every(e => e.members.length === 2);
+  const pairTeams = (list, key) => list.filter(e => pairKey(e) === key).sort(pairSort);
+  const letter = i => String.fromCharCode(65 + i);
 
   // ---------- tabs ----------
   $('bd-tabs').addEventListener('click', e => {
@@ -238,21 +246,53 @@
     squadOptions($('l-squad'), ui.lsquad);
     const ck = s.checkin || {};
     const q = ui.lq.toLowerCase();
-    const list = active().filter(e => e.squad === ui.lsquad && (!q || TM.entryName(s, e).toLowerCase().includes(q)))
-      .sort((a, b) => (parseInt(a.lane, 10) || 999) - (parseInt(b.lane, 10) || 999) || a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b)));
     const inSquad = active().filter(e => e.squad === ui.lsquad);
+    const dbl = isDoubles(inSquad);
+    const spotOf = new Map();   // entry id → index in its lane pair (doubles)
+    if (dbl) [...new Set(inSquad.map(pairKey).filter(Boolean))].forEach(k => pairTeams(inSquad, k).forEach((e, i) => spotOf.set(e.id, i)));
+    const list = active().filter(e => e.squad === ui.lsquad && (!q || TM.entryName(s, e).toLowerCase().includes(q)))
+      .sort(dbl ? (a, b) => (parseInt(pairKey(a), 10) || 999) - (parseInt(pairKey(b), 10) || 999) || (spotOf.get(a.id) ?? 99) - (spotOf.get(b.id) ?? 99) || pairSort(a, b)
+        : (a, b) => (parseInt(a.lane, 10) || 999) - (parseInt(b.lane, 10) || 999) || a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b)));
+    const moveTeam = (e, d) => {
+      const teams = pairTeams(inSquad, pairKey(e)), i = teams.indexOf(e), j = i + d;
+      if (i < 0 || j < 0 || j >= teams.length) return;
+      [teams[i], teams[j]] = [teams[j], teams[i]];
+      op({ op: 'entry.order', ids: teams.map(x => x.id) }, 'Lineup saved');
+    };
+    const moveBowler = (e, i) => {   // bowler i goes up one (for doubles: swap partners between the lanes)
+      const m = e.members.slice(); [m[i - 1], m[i]] = [m[i], m[i - 1]];
+      op({ op: 'entry.lineup', id: e.id, members: m }, 'Lineup saved');
+    };
+    const rename = id => {
+      const b = TM.bowler(s, id);
+      const name = (prompt('Correct the name for ' + b.name + ':', b.name) || '').trim();
+      if (name && name !== b.name) op({ op: 'bowler.update', id, set: { name } }, 'Name saved');
+    };
+    const small = (label, title, fn, off) => h('button', { type: 'button', class: 'bd-btn small', title, 'aria-label': title, disabled: off, onclick: fn }, label);
     const people = [...new Set(inSquad.flatMap(e => e.members))];
     $('l-totals').replaceChildren(h('span', null, h('b', null, inSquad.length), ' entries'),
       h('span', null, h('b', null, people.filter(p => ck[p]).length), ' of ' + people.length + ' bowlers checked in'),
       h('span', null, h('b', null, inSquad.filter(e => !e.paid).length), ' unpaid'),
       h('span', null, h('b', null, inSquad.filter(e => !e.lane).length), ' without a lane'));
-    $('l-body').replaceChildren(...list.map(e => h('tr', null,
+    $('l-body').replaceChildren(...list.map(e => { const sp = spotOf.get(e.id), n = laneNum(e), pk = pairKey(e);
+      const spots = sp == null ? [] : [letter(sp), String(sp + 1)];
+      const pairLen = pk ? pairTeams(inSquad, pk).length : 0;
+      return h('tr', null,
       h('td', null, h('input', { class: 'bd-lane-input', value: e.lane || '', maxlength: 8, 'aria-label': 'Lane', onchange: ev => op({ op: 'entry.update', id: e.id, set: { lane: ev.target.value } }, 'Lane saved') })),
-      h('td', null, h('strong', null, TM.entryName(s, e))), h('td', null, evName(e.ev)),
-      h('td', null, ...e.members.map(m => h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: !!ck[m],
-        onchange: ev => op({ op: 'checkin', bowler: m, in: ev.target.checked }, ev.target.checked ? 'Checked in' : 'Check-in removed') }), TM.bowler(s, m).name))),
+      h('td', { class: 'bd-lineup' }, sp == null ? (dbl ? '–' : '') : h('div', null, h('b', { class: 'bd-spot' }, spots[0] + ' + ' + spots[1]),
+        h('div', { class: 'bd-mini' }, small('↑', 'Move team up a spot', () => moveTeam(e, -1), sp === 0), ' ',
+          small('↓', 'Move team down a spot', () => moveTeam(e, 1), sp >= pairLen - 1)))),
+      h('td', null, h('strong', null, TM.entryName(s, e)), h('div', { class: 'bd-mini' }, evName(e.ev))),
+      h('td', null, ...e.members.map((m, i) => h('div', { class: 'bd-ckrow' },
+        dbl && spots.length ? h('b', { class: 'bd-spot', title: 'Lane ' + (pk ? (+pk + i) : '') }, spots[i]) : null,
+        h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: !!ck[m],
+          onchange: ev => op({ op: 'checkin', bowler: m, in: ev.target.checked }, ev.target.checked ? 'Checked in' : 'Check-in removed') }), TM.bowler(s, m).name),
+        ' ', small('✎', 'Fix the spelling of ' + TM.bowler(s, m).name, () => rename(m)), ' ',
+        small('Sub', 'Replace ' + TM.bowler(s, m).name + ' with another bowler', () => replace(e, i)),
+        i > 0 ? [' ', small(dbl ? '⇅ Swap' : '↑', dbl ? 'Swap partners between the two lanes' : 'Move ' + TM.bowler(s, m).name + ' up in the lineup', () => moveBowler(e, i))] : null))),
       h('td', null, h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: e.paid, onchange: ev => op({ op: 'entry.update', id: e.id, set: { paid: ev.target.checked } }, ev.target.checked ? 'Marked paid' : 'Marked unpaid') }),
-        e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e))))))));
+        e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e))))));
+    }));
     if (!list.length) $('l-body').replaceChildren(h('tr', null, h('td', { colspan: 5 }, 'No entries in this squad.')));
   }
   $('l-squad').addEventListener('change', e => { ui.lsquad = e.target.value; renderLanes(); });
@@ -323,7 +363,7 @@
           ...Array.from({ length: nG }, (_, i) => h('th', { class: 'rc-box' }, 'Game ' + (i + 1))), h('th', { class: 'rc-box' }, 'Total'))),
         h('tbody', null, ...groups(lane, list))),
       h('div', { class: 'rc-sign' }, 'Scorekeeper: ______________________'));
-    if (inSquad.length && inSquad.every(e => e.members.length === 2)) return pairRecap(inSquad, sq, t, nG, boxes);
+    if (isDoubles(inSquad)) return pairRecap(inSquad, sq, t, nG, boxes);
     const sheets = order.map(k => sheet(k, byLane.get(k))).concat(loose.map(l => sheet('', l)));
     sheets.forEach((x, i) => { if (i % 2 === 1 && i < sheets.length - 1) x.classList.add('rc-break'); });
     $('recap').replaceChildren(...sheets);
@@ -344,13 +384,11 @@
     const num = k => (k[0] === 'x' ? 9999 : parseInt(k, 10));
     const keys = [...pairs.keys()].sort((a, b) => num(a) - num(b));
     const most = Math.max(...keys.filter(k => k[0] !== 'x').map(k => pairs.get(k).length), 1);
-    const byName = (a, b) => a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b));
     const pages = keys.map(k => {
       const known = k[0] !== 'x', odd = known ? +k : 0, even = odd + 1;
       const L = n => (known ? String(n) : '');
-      const teams = pairs.get(k).sort((a, b) => (parseInt(a.lane, 10) || 0) - (parseInt(b.lane, 10) || 0) || byName(a, b));
+      const teams = pairs.get(k).sort(pairSort);
       const slots = Math.max(teams.length, known ? most : 1);
-      const letter = i => String.fromCharCode(65 + i);
       const nameOf = (e, j) => (e ? TM.bowler(s, e.members[j]).name : '');
       const laneRows = side => Array.from({ length: slots }, (_, i) => {
         const e = teams[i], me = side ? String(i + 1) : letter(i), mate = side ? letter(i) : String(i + 1);
@@ -538,6 +576,8 @@
           case 'entry.update': return 'Changed ' + ent(l.id) + ': ' + (diff(l.before, l.after, ['created', 'by', 'members', 'tb']) || 'no visible change');
           case 'entry.withdraw': return (l.withdrawn ? 'Withdrew ' : 'Un-withdrew ') + ent(l.id);
           case 'entry.replace': return 'Replaced ' + bwl(l.out) + ' with ' + bwl(l.in) + ' in ' + ent(l.id);
+          case 'entry.lineup': return 'Lineup of ' + ent(l.id) + ': ' + l.after.map(bwl).join(', then ');
+          case 'entry.order': return 'Spot order: ' + l.ids.map((id, i) => letter(i) + '+' + (i + 1) + ' ' + ent(id)).join('; ');
           case 'bowler.update': return 'Changed bowler ' + bwl(l.id) + ': ' + (diff(l.before, l.after) || 'no visible change');
           case 'checkin': return (l.in ? 'Checked in ' : 'Un-checked ') + bwl(l.bowler);
           case 'score.totals': return (l.on ? 'Totals only: ' : 'Back to per bowler: ') + ent(l.key.split(':')[1]);

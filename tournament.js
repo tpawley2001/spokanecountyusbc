@@ -401,7 +401,7 @@ const OPS = {
     if (!e) return { error: 'That entry is gone.' };
     const before = { ...e };
     const set = b.set || {};
-    if ('lane' in set) e.lane = clean(set.lane, 8);
+    if ('lane' in set) { const l = clean(set.lane, 8); if (l !== e.lane) delete e.order; e.lane = l; }   // a new lane pair starts a new lineup
     if ('paid' in set) e.paid = !!set.paid;
     if ('method' in set) e.method = clean(set.method, 20);
     if ('note' in set) e.note = clean(set.note, 300);
@@ -447,6 +447,24 @@ const OPS = {
     if (e.members.includes(nb.id)) return { error: 'That bowler is already in this entry.' };
     e.members[b.index] = nb.id;
     return { log: { id: e.id, out: old, in: nb.id } };
+  },
+  // Lineup: the bowling order inside an entry (for doubles, first bowler = odd lane, partner = even lane).
+  'entry.lineup': (s, b) => {
+    const e = s.entries.find(x => x.id === b.id);
+    if (!e) return { error: 'That entry is gone.' };
+    const m = Array.isArray(b.members) ? b.members.map(String) : [];
+    if (m.length !== e.members.length || [...m].sort().join('|') !== [...e.members].sort().join('|')) return { error: 'The lineup changed on another desk. Reload the page.' };
+    const before = e.members.slice();
+    e.members = m;
+    return { log: { id: e.id, before, after: m.slice() } };
+  },
+  // Team order inside a lane pair (spots A+1, B+2, …): ids in their new order.
+  'entry.order': (s, b) => {
+    const ids = Array.isArray(b.ids) ? b.ids.map(String) : [];
+    const list = ids.map(id => s.entries.find(x => x.id === id));
+    if (!ids.length || ids.length > 20 || list.some(x => !x) || new Set(ids).size !== ids.length) return { error: 'Those entries changed on another desk. Reload the page.' };
+    list.forEach((e, i) => { e.order = i + 1; });
+    return { log: { ids } };
   },
   'bowler.update': (s, b) => {
     const bw = s.bowlers.find(x => x.id === b.id);

@@ -176,3 +176,6 @@ tr.bd-withdrawn td:last-child { text-decoration: none; }
 .rc-lh { font-size: 15pt; font-weight: 800; margin-bottom: 0.03in; }
 .rc-table .rc-pair { width: 0.75in; text-align: center; font-weight: 800; }
 .rc-totals td { height: 0.36in; }
+.bd-ckrow { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; margin: 0.15rem 0; }
+.bd-spot { display: inline-block; min-width: 1.4rem; text-align: center; font-weight: 800; color: var(--navy); }
+.bd-lineup .bd-mini { margin-top: 0.2rem; white-space: nowrap; }
