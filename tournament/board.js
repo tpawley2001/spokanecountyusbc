@@ -323,10 +323,63 @@
           ...Array.from({ length: nG }, (_, i) => h('th', { class: 'rc-box' }, 'Game ' + (i + 1))), h('th', { class: 'rc-box' }, 'Total'))),
         h('tbody', null, ...groups(lane, list))),
       h('div', { class: 'rc-sign' }, 'Scorekeeper: ______________________'));
+    if (inSquad.length && inSquad.every(e => e.members.length === 2)) return pairRecap(inSquad, sq, t, nG, boxes);
     const sheets = order.map(k => sheet(k, byLane.get(k))).concat(loose.map(l => sheet('', l)));
     sheets.forEach((x, i) => { if (i % 2 === 1 && i < sheets.length - 1) x.classList.add('rc-break'); });
     $('recap').replaceChildren(...sheets);
     return sheets.length;
+  }
+  // Doubles: partners bowl across from each other, so one page per lane pair. The first bowler of
+  // each team is on the odd lane (A, B, C, D…) and the partner on the even lane (1, 2, 3, 4…): A↔1, B↔2.
+  // Teams on the odd lane come first, then the even lane's. A team-totals table closes the page.
+  // Pairs with fewer teams than the busiest pair get blank spots for a walk-in.
+  function pairRecap(inSquad, sq, t, nG, boxes) {
+    const pairs = new Map();
+    inSquad.forEach((e, i) => {
+      const n = parseInt(e.lane, 10);
+      const key = n > 0 ? String(n % 2 ? n : n - 1) : 'x' + i;
+      if (!pairs.has(key)) pairs.set(key, []);
+      pairs.get(key).push(e);
+    });
+    const num = k => (k[0] === 'x' ? 9999 : parseInt(k, 10));
+    const keys = [...pairs.keys()].sort((a, b) => num(a) - num(b));
+    const most = Math.max(...keys.filter(k => k[0] !== 'x').map(k => pairs.get(k).length), 1);
+    const byName = (a, b) => a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b));
+    const pages = keys.map(k => {
+      const known = k[0] !== 'x', odd = known ? +k : 0, even = odd + 1;
+      const L = n => (known ? String(n) : '');
+      const teams = pairs.get(k).sort((a, b) => (parseInt(a.lane, 10) || 0) - (parseInt(b.lane, 10) || 0) || byName(a, b));
+      const slots = Math.max(teams.length, known ? most : 1);
+      const letter = i => String.fromCharCode(65 + i);
+      const nameOf = (e, j) => (e ? TM.bowler(s, e.members[j]).name : '');
+      const laneRows = side => Array.from({ length: slots }, (_, i) => {
+        const e = teams[i], me = side ? String(i + 1) : letter(i), mate = side ? letter(i) : String(i + 1);
+        return h('tr', null, h('td', { class: 'rc-lane' }, L(side ? even : odd)), h('td', { class: 'rc-spot' }, me),
+          h('td', null, h('strong', null, nameOf(e, side)),
+            h('div', { class: 'rc-ev' }, 'Partner: ' + mate + (e ? ' · ' + nameOf(e, 1 - side) + ' · ' + TM.evOf(s, e.ev).name : ''))),
+          h('td', { class: 'rc-avg' }, e ? TM.avgIn(s, e, e.members[side]) ?? '' : ''), ...boxes());
+      });
+      const head = () => h('thead', null, h('tr', null, h('th', { class: 'rc-lane' }, 'Lane'), h('th', { class: 'rc-spot' }, 'Spot'), h('th', null, 'Bowler'), h('th', { class: 'rc-avg' }, 'Avg'),
+        ...Array.from({ length: nG }, (_, i) => h('th', { class: 'rc-box' }, 'Game ' + (i + 1))), h('th', { class: 'rc-box' }, 'Total')));
+      const laneBlock = side => h('div', { class: 'rc-block' }, h('div', { class: 'rc-lh' }, known ? 'Lane ' + (side ? even : odd) : 'Lane ______'),
+        h('table', { class: 'rc-table' }, head(), h('tbody', null, ...laneRows(side))));
+      const totals = h('div', { class: 'rc-block' }, h('div', { class: 'rc-lh' }, 'Team totals'),
+        h('table', { class: 'rc-table rc-totals' },
+          h('thead', null, h('tr', null, h('th', { class: 'rc-pair' }, 'Spots'), h('th', null, 'Team'),
+            ...Array.from({ length: nG }, (_, i) => h('th', { class: 'rc-box' }, 'Game ' + (i + 1))), h('th', { class: 'rc-box' }, 'Total'))),
+          h('tbody', null, ...Array.from({ length: slots }, (_, i) => { const e = teams[i];
+            return h('tr', null, h('td', { class: 'rc-pair' }, letter(i) + ' + ' + (i + 1)),
+              h('td', null, e ? nameOf(e, 0) + ' & ' + nameOf(e, 1) : '', e ? h('div', { class: 'rc-ev' }, TM.evOf(s, e.ev).name) : null), ...boxes()); }))));
+      return h('section', { class: 'rc-sheet rc-page' },
+        h('div', { class: 'rc-head' }, h('img', { class: 'rc-logo', src: '/images/entry/scusbc-logo-black.png', alt: 'Spokane County USBC' }),
+          h('div', { class: 'rc-big' }, known ? 'Lanes ' + odd + ' & ' + even : 'Lanes ____ & ____'),
+          h('div', { class: 'rc-meta' }, h('strong', null, t.name), h('div', null, sq.label + (t.center ? ' · ' + t.center : '')))),
+        laneBlock(0), laneBlock(1), totals,
+        h('div', { class: 'rc-sign' }, 'Scorekeeper: ______________________'));
+    });
+    pages.forEach((x, i) => { if (i < pages.length - 1) x.classList.add('rc-break'); });
+    $('recap').replaceChildren(...pages);
+    return pages.length;
   }
   $('l-recap').addEventListener('click', () => {
     if (!ui.lsquad) return toast('Pick a squad first', true);
