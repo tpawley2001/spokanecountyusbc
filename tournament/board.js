@@ -315,7 +315,8 @@
       return rows;
     };
     const sheet = (lane, list) => h('section', { class: 'rc-sheet' },
-      h('div', { class: 'rc-head' }, h('div', { class: 'rc-big' }, lane ? 'Lane ' + lane : 'Lane ______'),
+      h('div', { class: 'rc-head' }, h('img', { class: 'rc-logo', src: '/images/entry/scusbc-logo-black.png', alt: 'Spokane County USBC' }),
+        h('div', { class: 'rc-big' }, lane ? 'Lane ' + lane : 'Lane ______'),
         h('div', { class: 'rc-meta' }, h('strong', null, t.name), h('div', null, sq.label + (t.center ? ' · ' + t.center : '')))),
       h('table', { class: 'rc-table' },
         h('thead', null, h('tr', null, h('th', { class: 'rc-lane' }, 'Lane'), h('th', { class: 'rc-spot' }, 'Spot'), h('th', null, 'Bowler'), h('th', { class: 'rc-avg' }, 'Avg'),
@@ -331,7 +332,8 @@
     if (!ui.lsquad) return toast('Pick a squad first', true);
     if (!buildRecap()) return toast('No entries in this squad', true);
     document.body.classList.add('print-recap');
-    window.print();
+    // wait for the logo so it is on every page of the printout
+    Promise.all([...$('recap').querySelectorAll('img')].map(i => i.decode().catch(() => {}))).then(() => window.print());
   });
   window.addEventListener('afterprint', () => document.body.classList.remove('print-recap'));
 
