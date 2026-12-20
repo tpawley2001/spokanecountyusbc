@@ -156,7 +156,8 @@
       h('td', null, evName(e.ev)),
       h('td', { class: 'hide-sm' }, (e.squad ? TM.squad(s, e.squad).label : h('span', { class: 'badge badge-red' }, 'no squad')), e.lane ? ' · L' + e.lane : ''),
       h('td', null, h('span', { class: 'badge ' + (SRC[e.src] || SRC.board)[1] }, (SRC[e.src] || SRC.board)[0])),
-      h('td', null, e.withdrawn ? '' : paid, e.paid && e.method ? h('span', { class: 'tm-mem' }, e.method) : null),
+      h('td', null, e.withdrawn ? '' : paid, e.paid && e.method ? h('span', { class: 'tm-mem' }, e.method) : null,
+        !e.paid && e.paidBy ? h('span', { class: 'tm-mem' }, e.members.filter(m => TM.memberPaid(e, m)).map(m => TM.bowler(s, m).name.split(' ')[0]).join(', ') + ' paid') : null),
       h('td', null, h('button', { type: 'button', class: 'bd-btn small', onclick: () => {
         if (!e.withdrawn && !confirm('Withdraw ' + TM.entryName(s, e) + ' from ' + evName(e.ev) + '? It drops off the standings (you can undo this).')) return;
         op({ op: 'entry.withdraw', id: e.id, undo: !!e.withdrawn }, e.withdrawn ? 'Entry put back' : 'Entry withdrawn');
@@ -179,7 +180,7 @@
       (!q || TM.entryName(s, e).toLowerCase().includes(q) || (e.name || '').toLowerCase().includes(q) || e.members.some(m => (TM.bowler(s, m).usbc || '').includes(q))));
     const act = active();
     const owed = act.reduce((a, e) => a + TM.feeFor(s, e), 0);
-    const paid = act.filter(e => e.paid).reduce((a, e) => a + TM.feeFor(s, e), 0);
+    const paid = act.reduce((a, e) => a + TM.paidAmount(s, e), 0);
     const bowlers = new Set(act.flatMap(e => e.members)).size;
     $('e-totals').replaceChildren(
       h('span', null, h('b', null, act.length), ' entries'), h('span', null, h('b', null, bowlers), ' bowlers'),
@@ -288,10 +289,14 @@
         h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: !!ck[m],
           onchange: ev => op({ op: 'checkin', bowler: m, in: ev.target.checked }, ev.target.checked ? 'Checked in' : 'Check-in removed') }), TM.bowler(s, m).name),
         ' ', small('✎', 'Fix the spelling of ' + TM.bowler(s, m).name, () => rename(m)), ' ',
-        small('Sub', 'Replace ' + TM.bowler(s, m).name + ' with another bowler', () => replace(e, i)),
+        small('Sub', 'Replace ' + TM.bowler(s, m).name + ' with another bowler', () => replace(e, i)), ' ',
+        h('button', { type: 'button', class: 'bd-btn small bd-pay ' + (TM.memberPaid(e, m) ? 'paid' : 'owes'),
+          title: TM.memberPaid(e, m) ? 'Paid. Click to mark ' + TM.bowler(s, m).name + ' unpaid' : 'Click when ' + TM.bowler(s, m).name + ' pays',
+          onclick: () => op({ op: 'entry.update', id: e.id, set: { paidBy: { [m]: !TM.memberPaid(e, m) } } }, TM.bowler(s, m).name + (TM.memberPaid(e, m) ? ' marked unpaid' : ' marked paid')) },
+          TM.memberPaid(e, m) ? '✓ Paid' : 'Owes ' + money(TM.shareFor(s, e))),
         i > 0 ? [' ', small(dbl ? '⇅ Swap' : '↑', dbl ? 'Swap partners between the two lanes' : 'Move ' + TM.bowler(s, m).name + ' up in the lineup', () => moveBowler(e, i))] : null))),
       h('td', null, h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: e.paid, onchange: ev => op({ op: 'entry.update', id: e.id, set: { paid: ev.target.checked } }, ev.target.checked ? 'Marked paid' : 'Marked unpaid') }),
-        e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e))))));
+        e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e) - TM.paidAmount(s, e))))));
     }));
     if (!list.length) $('l-body').replaceChildren(h('tr', null, h('td', { colspan: 5 }, 'No entries in this squad.')));
   }
@@ -573,7 +578,12 @@
           case 'score': { const [, eid, m] = l.key.split(':'); const e = s.entries.find(x => x.id === eid);
             return 'Score: ' + ent(eid) + (m === '*' ? ', entry total' : e && e.members.length === 1 ? '' : ', ' + bwl(m)) + ', game ' + l.game + ': ' + v(l.before) + ' → ' + v(l.after); }
           case 'entry.add': return 'Added ' + ent(l.after.id) + (l.after.paid ? ', paid' : ', unpaid');
-          case 'entry.update': return 'Changed ' + ent(l.id) + ': ' + (diff(l.before, l.after, ['created', 'by', 'members', 'tb']) || 'no visible change');
+          case 'entry.update': {
+            const mp = (x, m) => !!(x.paid || (x.paidBy && x.paidBy[m]));
+            const ms = l.after.members || [], ch = ms.filter(m => mp(l.before, m) !== mp(l.after, m));
+            const pay = !ch.length ? '' : ch.length === ms.length && ms.length > 1 ? (l.after.paid ? 'paid in full' : 'marked unpaid')
+              : ch.map(m => bwl(m) + (mp(l.after, m) ? ' paid' : ' unpaid')).join(', ');
+            return 'Changed ' + ent(l.id) + ': ' + ([pay, diff(l.before, l.after, ['created', 'by', 'members', 'tb', 'paid', 'paidBy'])].filter(Boolean).join(', ') || 'no visible change'); }
           case 'entry.withdraw': return (l.withdrawn ? 'Withdrew ' : 'Un-withdrew ') + ent(l.id);
           case 'entry.replace': return 'Replaced ' + bwl(l.out) + ' with ' + bwl(l.in) + ' in ' + ent(l.id);
           case 'entry.lineup': return 'Lineup of ' + ent(l.id) + ': ' + l.after.map(bwl).join(', then ');

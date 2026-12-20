@@ -179,3 +179,5 @@ tr.bd-withdrawn td:last-child { text-decoration: none; }
 .bd-ckrow { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; margin: 0.15rem 0; }
 .bd-spot { display: inline-block; min-width: 1.4rem; text-align: center; font-weight: 800; color: var(--navy); }
 .bd-lineup .bd-mini { margin-top: 0.2rem; white-space: nowrap; }
+.bd-btn.bd-pay.owes { background: #fdecea; color: var(--red); border-color: #f3b8b2; }
+.bd-btn.bd-pay.paid { background: #d4edda; color: #155724; border-color: #a9d5b5; }

@@ -186,6 +186,11 @@
     const ev = evOf(s, e.ev);
     return ev.feePer === 'entry' ? (ev.fee || 0) : (ev.fee || 0) * e.members.length;
   }
+  // Paid per bowler: e.paid is the whole entry; e.paidBy {bowlerId: true} holds bowlers who paid their
+  // share of an entry not yet paid in full. Each bowler's share is the fee split evenly.
+  const memberPaid = (e, m) => !!(e.paid || (e.paidBy && e.paidBy[m]));
+  const shareFor = (s, e) => feeFor(s, e) / (e.members.length || 1);
+  const paidAmount = (s, e) => shareFor(s, e) * e.members.filter(m => memberPaid(e, m)).length;
 
   // Tiny DOM helper: h('td', {class: 'x'}, 'text', childNode)
   function h(tag, attrs, ...kids) {
@@ -202,5 +207,5 @@
   }
 
   window.TM = { PAIR, inAE, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
-    bowler, squad, squadState, entryName, feeFor, isScratchEvent, h };
+    bowler, squad, squadState, entryName, feeFor, memberPaid, shareFor, paidAmount, isScratchEvent, h };
 })();

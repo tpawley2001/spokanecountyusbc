@@ -402,7 +402,15 @@ const OPS = {
     const before = { ...e };
     const set = b.set || {};
     if ('lane' in set) { const l = clean(set.lane, 8); if (l !== e.lane) delete e.order; e.lane = l; }   // a new lane pair starts a new lineup
-    if ('paid' in set) e.paid = !!set.paid;
+    if ('paid' in set) { e.paid = !!set.paid; delete e.paidBy; }
+    if (set.paidBy && typeof set.paidBy === 'object') {   // per bowler: {bowlerId: true|false}
+      if (Object.keys(set.paidBy).some(m => !e.members.includes(m))) return { error: 'That bowler is not in this entry.' };
+      const pb = {};
+      e.members.forEach(m => { if (e.paid || (e.paidBy && e.paidBy[m])) pb[m] = true; });
+      for (const [m, v] of Object.entries(set.paidBy)) { if (v) pb[m] = true; else delete pb[m]; }
+      e.paid = e.members.every(m => pb[m]);
+      if (e.paid || !Object.keys(pb).length) delete e.paidBy; else e.paidBy = pb;
+    }
     if ('method' in set) e.method = clean(set.method, 20);
     if ('note' in set) e.note = clean(set.note, 300);
     if ('name' in set) e.name = clean(set.name, 60);
@@ -446,6 +454,7 @@ const OPS = {
     const nb = upsertBowler(s, b.member || {});
     if (e.members.includes(nb.id)) return { error: 'That bowler is already in this entry.' };
     e.members[b.index] = nb.id;
+    if (e.paidBy && e.paidBy[old]) { delete e.paidBy[old]; e.paidBy[nb.id] = true; }   // the sub takes over a paid share
     return { log: { id: e.id, out: old, in: nb.id } };
   },
   // Lineup: the bowling order inside an entry (for doubles, first bowler = odd lane, partner = even lane).
@@ -621,7 +630,7 @@ function csv(s) {
   const rows = [['Event', 'Squad', 'Lane', 'Team', 'Bowler', 'USBC #', 'Average', 'All-events', 'Paid', 'Method', 'Source', 'Contact', 'Email', 'Phone', 'Note', 'Withdrawn']];
   for (const e of s.entries) for (const m of e.members) {
     const b = s.bowlers.find(x => x.id === m) || {};
-    rows.push([ev(e.ev), sq(e.squad), e.lane, e.name, b.name, b.usbc, b.avg, [(b.aeH || b.ae) && 'hdcp', (b.aeS || b.ae) && 'scratch'].filter(Boolean).join(' + '), e.paid ? 'yes' : 'no', e.method, e.src,
+    rows.push([ev(e.ev), sq(e.squad), e.lane, e.name, b.name, b.usbc, b.avg, [(b.aeH || b.ae) && 'hdcp', (b.aeS || b.ae) && 'scratch'].filter(Boolean).join(' + '), (e.paid || (e.paidBy && e.paidBy[m])) ? 'yes' : 'no', e.method, e.src,
       e.contact && e.contact.name, e.contact && e.contact.email, e.contact && e.contact.phone, e.note, e.withdrawn ? 'yes' : '']);
   }
   return rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
