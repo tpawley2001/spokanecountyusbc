@@ -635,7 +635,7 @@
     const order = [...lanes.keys()].sort((a, b) => (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999));
     // score-sheet photos for this squad, newest first; each lane links its newest sheet
     const sheets = (s.sheets || []).filter(p => p.squad === ui.squad).sort((a, b) => (a.at < b.at ? 1 : -1));
-    const sheetLink = (p, label) => h('a', { href: 'photo/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener', title: 'Score sheet photo, ' + sheetTime(p) }, label);
+    const sheetLink = (p, label) => h('a', { href: 'photo/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener', title: 'Score sheet photo' + (p.note ? ' (' + p.note + ')' : '') + ', added ' + sheetTime(p) }, label);
     renderSheets(sheets);
     $('s-lanes').replaceChildren(...order.map(k => h('div', { class: 'bd-lane' },
       h('div', { class: 'bd-lane-h' }, h('span', null, k === '?' ? 'Lane not recorded' : 'Lane ' + k),
@@ -650,14 +650,15 @@
     const groups = new Map();
     sheets.forEach(p => { const k = p.lanes.length > 1 ? p.lanes[0] + '–' + p.lanes[p.lanes.length - 1] : p.lanes[0]; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
     const keys = [...groups.keys()].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-    const link = (p, label) => h('a', { href: 'photo/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener' }, label);
+    const link = (p, label) => h('a', { href: 'photo/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener', title: 'Added ' + sheetTime(p) + (p.by && p.by !== 'lan' ? ' by ' + p.by : '') }, label);
+    const tag = p => p.note || sheetTime(p);
     const del = p => h('button', { type: 'button', class: 'bd-btn small', title: 'Remove this photo from the desk', 'aria-label': 'Remove score sheet photo from ' + sheetTime(p),
       onclick: () => { if (confirm('Remove this score sheet photo (' + sheetTime(p) + ')? The scores stay as they are.')) op({ op: 'sheet.remove', id: p.id }, 'Score sheet removed'); } }, '×');
     $('s-sheets').hidden = !keys.length;
     $('s-sheets').replaceChildren(...(keys.length ? [h('div', { class: 'bd-lane-h' }, h('span', null, 'Score sheet photos'), h('span', null, sheets.length + ' photo' + (sheets.length === 1 ? '' : 's')))] : []),
       ...keys.map(k => { const [last, ...older] = groups.get(k);
-        return h('div', { class: 'bd-mini' }, h('strong', null, 'Lanes ' + k + ': '), link(last, '📄 ' + sheetTime(last)), ' ', del(last),
-          ...older.flatMap(p => [' · earlier ', link(p, sheetTime(p)), ' ', del(p)])); }));
+        return h('div', { class: 'bd-mini' }, h('strong', null, 'Lanes ' + k + ': '), link(last, '📄 ' + tag(last)), ' ', del(last),
+          ...older.flatMap(p => [' · earlier ', link(p, tag(p)), ' ', del(p)])); }));
   }
   function scoreGrid(n) { return 'grid-template-columns: 1fr repeat(' + n + ', 3.3rem) 3.6rem'; }
   function scoreEntry(e, fin) {
