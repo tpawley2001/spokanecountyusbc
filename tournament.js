@@ -320,12 +320,13 @@ function postedAverages() {
       const id = String(r.id || '').replace(/\s+/g, '');
       if (!id || !Number.isFinite(r.a)) continue;
       const row = rows[id] || (rows[id] = { n: String(r.n || ''), leagues: [] });
-      row.leagues.push({ a: r.a, g: r.g || 0, l: String(r.l || '') });
+      // S = Sport league on the yearbook (182S): a Sport average isn't compared with a standard one
+      row.leagues.push({ a: r.a, g: r.g || 0, l: String(r.l || ''), ...(/S/.test(String(r.t || '')) ? { s: true } : {}) });
     }
     for (const row of Object.values(rows)) {
       row.leagues.sort((x, y) => y.a - x.a || y.g - x.g);
-      const ok = row.leagues.filter(x => x.g >= 21);
-      row.best = ok.length ? ok[0] : null;
+      row.best = row.leagues.find(x => x.g >= 21 && !x.s) || null;    // highest standard-league average
+      row.sport = row.leagues.find(x => x.g >= 21 && x.s) || null;    // highest Sport-league average
     }
   } catch {}
   const data = { season: f.slice(0, -5), rows };
@@ -442,6 +443,28 @@ function score(v, max) {
   return Number.isInteger(n) && n >= 0 && n <= max ? n : undefined;
 }
 
+// After an average changes: move each entry whose team average no longer fits its division to the
+// division it fits (same squad, same bowlers per entry). Scores go with it when the game count matches.
+function rediv(s, entries) {
+  const moved = [], notes = [];
+  for (const e of entries) {
+    if (!e || e.withdrawn) continue;
+    const to = TM.divEvent(s, e), name = TM.entryName(s, e), ta = TM.teamAvg(s, e);
+    if (to === e.ev) continue;
+    const from = TM.evOf(s, e.ev), dest = to && TM.evOf(s, to);
+    if (!dest) { notes.push(`${name}: team average ${ta} fits no division`); continue; }
+    if (s.final && s.final[e.squad]) { notes.push(`${name} belongs in ${dest.name}, but the squad is final`); continue; }
+    const keys = Object.keys(s.scores).filter(k => k.startsWith(e.ev + ':' + e.id + ':'));
+    if ((dest.games || 3) !== (from.games || 3) && keys.some(k => s.scores[k].some(x => x != null))) { notes.push(`${name} belongs in ${dest.name}; clear its scores to move it`); continue; }
+    for (const k of keys) { const v = s.scores[k]; delete s.scores[k]; if ((dest.games || 3) === (from.games || 3)) s.scores[to + k.slice(e.ev.length)] = v; }
+    moved.push({ id: e.id, from: e.ev, to, avg: ta });
+    notes.push(`${name} moved to ${dest.name} (team average ${ta})`);
+    e.ev = to;
+  }
+  return { moved, note: notes.join('; ') };
+}
+const withDiv = (r, d) => (r.error ? r : { ...r, log: { ...r.log, ...(d.moved.length ? { moved: d.moved } : {}) }, result: { ...(r.result || {}), ...(d.note ? { note: d.note } : {}) } });
+
 const OPS = {
   'entry.add': (s, b, req) => {
     const r = addEntry(s, b, 'board', who(req));
@@ -475,6 +498,7 @@ const OPS = {
       }
       if (!Object.keys(e.avg).length) delete e.avg;
     }
+    const div = set.avg && typeof set.avg === 'object' && !('ev' in set);
     if ('squad' in set) {
       if (set.squad && !s.tournament.squads.some(q => q.id === set.squad)) return { error: 'Unknown squad.' };
       e.squad = set.squad;
@@ -487,7 +511,8 @@ const OPS = {
       keys.forEach(k => delete s.scores[k]);   // a blank totals-only switch doesn't carry over
       e.ev = set.ev;
     }
-    return { log: { id: e.id, before, after: { ...e } } };
+    const r = { log: { id: e.id, before, after: { ...e } } };
+    return div ? withDiv(r, rediv(s, [e])) : r;
   },
   'entry.withdraw': (s, b) => {
     const e = s.entries.find(x => x.id === b.id);
@@ -506,7 +531,7 @@ const OPS = {
     if (e.members.includes(nb.id)) return { error: 'That bowler is already in this entry.' };
     e.members[b.index] = nb.id;
     if (e.paidBy && e.paidBy[old]) { delete e.paidBy[old]; e.paidBy[nb.id] = true; }   // the sub takes over a paid share
-    return { log: { id: e.id, out: old, in: nb.id } };
+    return withDiv({ log: { id: e.id, out: old, in: nb.id } }, rediv(s, [e]));
   },
   // Lineup: the bowling order inside an entry (for doubles, first bowler = odd lane, partner = even lane).
   'entry.lineup': (s, b) => {
@@ -580,7 +605,8 @@ const OPS = {
     if ('ae' in set) { bw.aeH = bw.aeS = !!set.ae; delete bw.ae; }
     for (const k of ['aeH', 'aeS']) if (k in set) { if (bw.ae) { bw.aeH = bw.aeS = true; delete bw.ae; } bw[k] = !!set[k]; }
     if ('gender' in set) bw.gender = /^[MF]$/.test(set.gender) ? set.gender : undefined;
-    return { log: { id: bw.id, before, after: { ...bw } } };
+    const r = { log: { id: bw.id, before, after: { ...bw } } };
+    return 'avg' in set ? withDiv(r, rediv(s, s.entries.filter(e => e.members.includes(bw.id)))) : r;
   },
   // One game. member is a bowler id, or '*' for a pair/team total (houses that only report totals).
   'score': (s, b) => {
@@ -676,6 +702,9 @@ const OPS = {
     if (!ev) { ev = { id: newId('ev') }; t.events.push(ev); }
     Object.assign(ev, { name, size, games, fee: Math.max(0, Number(x.fee) || 0), feePer: x.feePer === 'entry' ? 'entry' : 'bowler',
       div: ['hdcp', 'scratch'].includes(x.div) ? x.div : 'hdcp', prizeRatio: parseInt(x.prizeRatio, 10) || undefined });
+    // division by team average (combined entering average), blank = no limit
+    for (const k of ['minAvg', 'maxAvg']) { const n = x[k] === '' || x[k] == null ? NaN : Number(x[k]); if (Number.isInteger(n) && n >= 0 && n <= 2000) ev[k] = n; else delete ev[k]; }
+    if (ev.minAvg != null && ev.maxAvg != null && ev.minAvg > ev.maxAvg) return { error: 'The lowest team average is above the highest.' };
     // an event's own handicap rules (imported from TB where events differ) stay unless the caller sends new ones or null
     if (x.hdcp) ev.hdcp = hdcpCfg(x.hdcp, ev.hdcp || t.hdcp); else if (x.hdcp === null) delete ev.hdcp;
     return { log: { before, after: ev }, result: { id: ev.id } };

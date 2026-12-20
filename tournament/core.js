@@ -29,6 +29,25 @@
   // An entry may carry its own entering average for a bowler (e.avg[bowlerId]); TournamentBowl
   // kept one per entry, e.g. a re-rate between a 10 AM and a 1 PM Holiday Smash entry.
   function avgIn(s, e, m) { return e && e.avg && e.avg[m] != null ? e.avg[m] : bowler(s, m).avg; }
+  // Divisions by team average: an event may set minAvg / maxAvg for the entry's combined entering
+  // average (Holiday Smash: Div A 350 and up, Div B 349 and under).
+  function teamAvg(s, e) {
+    const a = e.members.map(m => avgIn(s, e, m));
+    return a.some(x => x == null || x === '') ? null : a.reduce((t, x) => t + Number(x), 0);
+  }
+  const hasRange = ev => !!ev && (ev.minAvg != null || ev.maxAvg != null);
+  const fitsDiv = (ev, a) => (ev.minAvg == null || a >= ev.minAvg) && (ev.maxAvg == null || a <= ev.maxAvg);
+  // The event this entry belongs in by its team average: its own when it fits (or has no range, or an
+  // average is missing), else the event of its squad with the same bowlers and type whose range fits;
+  // null when none does.
+  function divEvent(s, e) {
+    const ev = evOf(s, e.ev), a = teamAvg(s, e);
+    if (!hasRange(ev) || a == null || fitsDiv(ev, a)) return e.ev;
+    const q = squad(s, e.squad), inSq = q.events && q.events.length ? q.events : null;
+    const to = s.tournament.events.find(x => x.id !== e.ev && x.size === ev.size && (x.div || 'hdcp') === (ev.div || 'hdcp')
+      && hasRange(x) && fitsDiv(x, a) && (!inSq || inSq.includes(x.id)));
+    return to ? to.id : null;
+  }
   function bowler(s, id) { return s.bowlers.find(b => b.id === id) || { id, name: '?', avg: null }; }
   function squad(s, id) { return s.tournament.squads.find(q => q.id === id) || { id, label: id || 'No squad', events: [] }; }
   function blank(n) { return Array.from({ length: n }, () => null); }
@@ -207,5 +226,5 @@
   }
 
   window.TM = { PAIR, inAE, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
-    bowler, squad, squadState, entryName, feeFor, memberPaid, shareFor, paidAmount, isScratchEvent, h };
+    bowler, squad, squadState, entryName, feeFor, memberPaid, shareFor, paidAmount, isScratchEvent, teamAvg, fitsDiv, divEvent, h };
 })();

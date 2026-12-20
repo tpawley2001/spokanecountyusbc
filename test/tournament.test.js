@@ -262,3 +262,38 @@ test('recap: hidden until published; photo order, cover and removal', () => {
   assert.ok(run(s, 'recap.photo', { id: 'nope', set: { caption: 'x' } }).error);
   assert.ok(!('at' in r.photos[0]) && !('by' in r.photos[0]), 'who uploaded stays off the public page');
 });
+
+test('an average change moves a doubles team to the division its team average fits', () => {
+  const s = blankTournament('Div test');
+  s.tournament.events = [
+    { id: 'A', name: 'Div A', size: 2, games: 3, div: 'hdcp', minAvg: 350 },
+    { id: 'B', name: 'Div B', size: 2, games: 3, div: 'hdcp', maxAvg: 349 }];
+  s.tournament.squads = [{ id: 'q1', label: 'Sun 10 AM', events: ['A', 'B'] }];
+  s.bowlers = [{ id: 'b1', name: 'Pat Example', avg: 180 }, { id: 'b2', name: 'Sam Example', avg: 175 }, { id: 'b3', name: 'Lee Example', avg: 150 }];
+  s.entries = [{ id: 'e1', ev: 'A', squad: 'q1', members: ['b1', 'b2'] }, { id: 'e2', ev: 'B', squad: 'q1', members: ['b3', 'b2'] }];
+  s.scores['A:e1:b1'] = [190, null, null];
+  // 180 + 175 = 355 (A) → 170 + 175 = 345: e1 goes to B with its game; e2 (150 + 165 = 315) stays in B
+  let r = OPS['bowler.update'](s, { id: 'b1', set: { avg: 170 } });
+  assert.strictEqual(s.entries[0].ev, 'B');
+  assert.deepStrictEqual(s.scores['B:e1:b1'], [190, null, null]);
+  assert.ok(!s.scores['A:e1:b1']);
+  assert.match(r.result.note, /moved to Div B \(team average 345\)/);
+  assert.deepStrictEqual(r.log.moved, [{ id: 'e1', from: 'A', to: 'B', avg: 345 }]);
+  // a per-entry average moves it back up
+  r = OPS['entry.update'](s, { id: 'e1', set: { avg: { b1: 190 } } });
+  assert.strictEqual(s.entries[0].ev, 'A');
+  // an exact boundary stays: 349 is B
+  r = OPS['entry.update'](s, { id: 'e2', set: { avg: { b3: 174 } } });
+  assert.strictEqual(s.entries[1].ev, 'B');
+  r = OPS['entry.update'](s, { id: 'e2', set: { avg: { b3: 175 } } });
+  assert.strictEqual(s.entries[1].ev, 'A');
+  // a final squad is left alone, with a note
+  s.final = { q1: true };
+  r = OPS['entry.update'](s, { id: 'e2', set: { avg: { b3: 100 } } });
+  assert.strictEqual(s.entries[1].ev, 'A');
+  assert.match(r.result.note, /squad is final/);
+  // event.save keeps the range; blank clears it
+  OPS['event.save'](s, { event: { id: 'A', name: 'Div A', size: 2, games: 3, div: 'hdcp', minAvg: '360', maxAvg: '' } });
+  assert.strictEqual(s.tournament.events[0].minAvg, 360);
+  assert.ok(!('maxAvg' in s.tournament.events[0]));
+});
