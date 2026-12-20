@@ -40,8 +40,13 @@
   // The event this entry belongs in by its team average: its own when it fits (or has no range, or an
   // average is missing), else the event of its squad with the same bowlers and type whose range fits;
   // null when none does.
+  // e.divKeep = the event the board kept it in on purpose ("Keep as is") at team average e.divKeepAvg: it stays
+  // there until an average changes; then the range decides again (Tyson 12-20: an average change that moves
+  // divisions is applied).
+  const divKept = (s, e) => !!e.divKeep && e.divKeep === e.ev && e.divKeepAvg === teamAvg(s, e);
   function divEvent(s, e) {
     const ev = evOf(s, e.ev), a = teamAvg(s, e);
+    if (divKept(s, e)) return e.ev;
     if (!hasRange(ev) || a == null || fitsDiv(ev, a)) return e.ev;
     const q = squad(s, e.squad), inSq = q.events && q.events.length ? q.events : null;
     const to = s.tournament.events.find(x => x.id !== e.ev && x.size === ev.size && (x.div || 'hdcp') === (ev.div || 'hdcp')
@@ -226,5 +231,5 @@
   }
 
   window.TM = { PAIR, inAE, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
-    bowler, squad, squadState, entryName, feeFor, memberPaid, shareFor, paidAmount, isScratchEvent, teamAvg, fitsDiv, divEvent, h };
+    bowler, squad, squadState, entryName, feeFor, memberPaid, shareFor, paidAmount, isScratchEvent, teamAvg, fitsDiv, divEvent, divKept, h };
 })();

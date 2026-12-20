@@ -459,7 +459,7 @@ function rediv(s, entries) {
     for (const k of keys) { const v = s.scores[k]; delete s.scores[k]; if ((dest.games || 3) === (from.games || 3)) s.scores[to + k.slice(e.ev.length)] = v; }
     moved.push({ id: e.id, from: e.ev, to, avg: ta });
     notes.push(`${name} moved to ${dest.name} (team average ${ta})`);
-    e.ev = to;
+    e.ev = to; delete e.divKeep; delete e.divKeepAvg;
   }
   return { moved, note: notes.join('; ') };
 }
@@ -510,6 +510,8 @@ const OPS = {
       if (keys.some(k => s.scores[k].some(x => x != null))) return { error: 'It has scores; clear them before moving it.' };
       keys.forEach(k => delete s.scores[k]);   // a blank totals-only switch doesn't carry over
       e.ev = set.ev;
+      // Put by hand in a division its team average doesn't fit = the board's call: keep it there.
+      if (TM.divEvent(s, { ...e, divKeep: undefined }) !== e.ev) { e.divKeep = e.ev; e.divKeepAvg = TM.teamAvg(s, e); } else { delete e.divKeep; delete e.divKeepAvg; }
     }
     const r = { log: { id: e.id, before, after: { ...e } } };
     return div ? withDiv(r, rediv(s, [e])) : r;
@@ -541,6 +543,26 @@ const OPS = {
     const d = rediv(s, list);
     if (!d.moved.length) return { error: d.note || 'Every team is already in its division.' };
     return withDiv({ log: b.id ? { id: b.id } : {} }, d);
+  },
+  // "Keep as is" on a desk warning, after the board checked it: kind 'div' keeps the entry in its division
+  // (no warning, no auto-move); kind 'avg' accepts the bowler's average in this entry as it stands now
+  // (the warning comes back only if that average changes). undo takes it back.
+  'entry.keep': (s, b) => {
+    const e = s.entries.find(x => x.id === b.id);
+    if (!e) return { error: 'That entry is gone.' };
+    if (b.kind === 'div') {
+      if (b.undo) { delete e.divKeep; delete e.divKeepAvg; } else { e.divKeep = e.ev; e.divKeepAvg = TM.teamAvg(s, e); }
+      return { log: { id: e.id, kind: 'div', undo: !!b.undo, ev: e.ev, avg: TM.teamAvg(s, e) } };   // undo: the warning (and Move) comes back
+    }
+    if (b.kind === 'avg') {
+      const m = String(b.bowler || '');
+      if (!e.members.includes(m)) return { error: 'That bowler isn\'t in this entry.' };
+      const a = TM.avgIn(s, e, m);
+      if (b.undo) { if (e.avgOk) delete e.avgOk[m]; } else (e.avgOk = e.avgOk || {})[m] = a;
+      if (e.avgOk && !Object.keys(e.avgOk).length) delete e.avgOk;
+      return { log: { id: e.id, kind: 'avg', undo: !!b.undo, bowler: m, avg: a } };
+    }
+    return { error: 'Unknown warning.' };
   },
   // Lineup: the bowling order inside an entry (for doubles, first bowler = odd lane, partner = even lane).
   'entry.lineup': (s, b) => {

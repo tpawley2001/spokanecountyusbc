@@ -48,6 +48,7 @@
     const b = TM.bowler(s, m), p = postedFor(b);
     if (!p) return null;
     const a = TM.avgIn(s, e, m), blank = a == null || a === '';
+    if (avgKept(e, m)) return null;
     if (p.best) {
       if (a === p.best.a) return null;
       if (p.sport && a === p.sport.a) return { e, m, b, a, p, ref: p.best, kind: 'sport', bad: true };
@@ -56,6 +57,12 @@
     if (!p.sport) return null;
     return { e, m, b, a, p, ref: p.sport, kind: 'sportOnly', bad: blank || a < p.sport.a };
   }
+  // "Keep as is": the board checked it. Division: e.divKeep; average: e.avgOk[bowler] = the average accepted
+  // (a later change to it brings the warning back).
+  const avgKept = (e, m) => !!e.avgOk && m in e.avgOk && e.avgOk[m] === (TM.avgIn(s, e, m) ?? null);
+  const keepBtn = (label, title, body, msg) => h('button', { type: 'button', class: 'bd-btn small', title,
+    onclick: () => confirm(title + '?') && op({ op: 'entry.keep', ...body }, msg) }, label);
+  const keepAvg = x => keepBtn('Keep as is', 'Keep ' + x.b.name + '\'s average at ' + (x.a ?? 'blank') + ' (checked)', { id: x.e.id, kind: 'avg', bowler: x.m }, x.b.name + ': average kept');
   const avgIssues = () => active().flatMap(e => e.members.map(m => avgIssue(e, m)).filter(Boolean));
   function usePosted(x) {
     if (!x.p.best) return;
@@ -75,7 +82,8 @@
   }
   const divBadge = x => [h('span', { class: 'badge badge-red', title: x.to ? 'Team average ' + x.a + ' fits ' + evName(x.to) : 'No division fits a team average of ' + x.a },
       'Team avg ' + x.a + (x.to ? ': belongs in ' + (TM.evOf(s, x.to).short || evName(x.to)) : ': fits no division')),
-    x.to ? [' ', h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'entry.rediv', id: x.e.id }, TM.entryName(s, x.e) + ' moved to ' + evName(x.to)) }, 'Move to ' + evName(x.to))] : null];
+    x.to ? [' ', h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'entry.rediv', id: x.e.id }, TM.entryName(s, x.e) + ' moved to ' + evName(x.to)) }, 'Move to ' + evName(x.to))] : null,
+    ' ', keepBtn('Keep as is', 'Keep ' + TM.entryName(s, x.e) + ' in ' + evName(x.e.ev) + ' (checked)', { id: x.e.id, kind: 'div' }, TM.entryName(s, x.e) + ' kept in ' + evName(x.e.ev))];
   function renderAvgCheck() {
     const box = $('e-avgcheck');
     if (!posted.season) { box.replaceChildren(); return; }
@@ -83,9 +91,14 @@
     const divBox = divs.length ? h('div', { class: 'bd-avgcheck tm-note' }, h('strong', null, '⚠ ' + divs.length + ' team' + (divs.length === 1 ? ' is' : 's are') + ' outside their division\'s team-average range'),
       divs.filter(x => x.to).length > 1 ? [' ', h('button', { type: 'button', class: 'bd-btn small', onclick: () => confirm('Move all ' + divs.filter(x => x.to).length + ' teams to the division their team average fits? Their scores go with them.') && op({ op: 'entry.rediv' }, 'Teams moved') }, 'Move all')] : null,
       ...divs.map(x => h('div', null, TM.entryName(s, x.e) + ' · ' + evName(x.e.ev) + (x.e.squad ? ' · ' + TM.squad(s, x.e.squad).label : '') + ' ', ...divBadge(x)))) : null;
+    const kept = active().flatMap(e => [
+      ...(TM.divKept(s, e) ? [{ e, label: TM.entryName(s, e) + ': kept in ' + evName(e.ev) + ' (team avg ' + TM.teamAvg(s, e) + ')', body: { id: e.id, kind: 'div' } }] : []),
+      ...e.members.filter(m => avgKept(e, m)).map(m => ({ e, label: TM.bowler(s, m).name + ': average ' + (TM.avgIn(s, e, m) ?? 'blank') + ' kept (' + TM.entryName(s, e) + ')', body: { id: e.id, kind: 'avg', bowler: m } }))]);
+    const keptBox = kept.length ? h('details', { class: 'bd-avgcheck' }, h('summary', null, '✓ Kept as is after checking (' + kept.length + ')'),
+      ...kept.map(k => h('div', null, k.label + ' ', h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'entry.keep', ...k.body, undo: true }, 'Warning back on') }, 'Undo')))) : null;
     const list = avgIssues().sort((a, b) => b.bad - a.bad || Math.abs((b.a || 0) - b.ref.a) - Math.abs((a.a || 0) - a.ref.a));
     const onList = new Set(active().flatMap(e => e.members).filter(m => postedFor(TM.bowler(s, m))));
-    if (!list.length) { box.replaceChildren(...[divBox, h('p', { class: 'tm-note' }, '✓ Every bowler on the posted ' + posted.season + ' averages list (' + onList.size + ') is entered at their highest 21+ game average.')].filter(Boolean)); return; }
+    if (!list.length) { box.replaceChildren(...[divBox, h('p', { class: 'tm-note' }, '✓ Every bowler on the posted ' + posted.season + ' averages list (' + onList.size + ') is entered at their highest 21+ game average.'), keptBox].filter(Boolean)); return; }
     const red = list.filter(x => x.bad).length;
     box.replaceChildren(...[divBox].filter(Boolean), h('details', { class: 'bd-avgcheck', open: ui.avgOpen, ontoggle: ev => { ui.avgOpen = ev.target.open; } },
       h('summary', null, '⚠ ' + list.length + ' average' + (list.length === 1 ? '' : 's') + ' differ from the posted ' + posted.season + ' list' + (red ? ' (' + red + ' lower or 10+ pins off)' : '')),
@@ -100,7 +113,7 @@
             x.kind === 'sport' ? h('div', { class: 'bd-mini' }, 'Entered at their Sport average ' + x.p.sport.a + ' (' + x.p.sport.l + ')') : null,
             x.kind === 'sportOnly' ? h('div', { class: 'bd-mini' }, 'Sport league only: rerate with the USBC Sport chart') : null,
             x.p.leagues.length > 1 ? h('div', { class: 'bd-mini' }, 'All: ' + x.p.leagues.map(l => l.a + (l.s ? 'S' : '') + ' ' + l.l + ' ' + l.g + 'g').join(' · ')) : null),
-          h('td', null, !x.p.best ? '' : h('button', { type: 'button', class: 'bd-btn small', onclick: () => { if (confirm('Change ' + x.b.name + '\'s average from ' + (x.a ?? 'blank') + ' to ' + x.p.best.a + '? The handicap changes with it.')) usePosted(x); } }, 'Use ' + x.p.best.a)))))))));
+          h('td', null, !x.p.best ? '' : [h('button', { type: 'button', class: 'bd-btn small', onclick: () => { if (confirm('Change ' + x.b.name + '\'s average from ' + (x.a ?? 'blank') + ' to ' + x.p.best.a + '? The handicap changes with it.')) usePosted(x); } }, 'Use ' + x.p.best.a), ' '], keepAvg(x)))))))), keptBox);
   }
 
   // ---------- tabs ----------
@@ -379,7 +392,7 @@
         h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: !!ck[m],
           onchange: ev => op({ op: 'checkin', bowler: m, in: ev.target.checked }, ev.target.checked ? 'Checked in' : 'Check-in removed') }), TM.bowler(s, m).name),
         ' ', small('Avg ' + (TM.avgIn(s, e, m) ?? '?'), 'Change ' + TM.bowler(s, m).name + '\'s average', () => setAvg(e, m)),
-        (x => (x ? [' ', avgBadge(x)] : null))(avgIssue(e, m)),
+        (x => (x ? [' ', avgBadge(x), ' ', keepAvg(x)] : null))(avgIssue(e, m)),
         ' ', small('✎', 'Fix the spelling of ' + TM.bowler(s, m).name, () => rename(m)), ' ',
         small('Sub', 'Replace ' + TM.bowler(s, m).name + ' with another bowler', () => replace(e, i)), ' ',
         h('button', { type: 'button', class: 'bd-btn small bd-pay ' + (TM.memberPaid(e, m) ? 'paid' : 'owes'),
@@ -849,6 +862,7 @@
           case 'recap.photo.move': return 'Recap: moved photo ' + l.from + ' to ' + l.to;
           case 'recap.photo.remove': return 'Recap: removed a photo' + (l.caption ? ' (' + l.caption + ')' : '');
           case 'recap.cover': return 'Recap: ' + (l.after ? 'new cover photo' : 'cover photo cleared');
+          case 'entry.keep': return (l.undo ? 'Warning back on: ' : 'Kept as is: ') + (l.kind === 'div' ? ent(l.id) + ' stays in ' + evName(l.ev) + ' (team avg ' + l.avg + ')' : bwl(l.bowler) + ' average ' + v(l.avg) + ' in ' + ent(l.id));
           case 'entry.rediv': return 'Moved ' + (l.moved || []).length + ' team' + ((l.moved || []).length === 1 ? '' : 's') + ' to the division their team average fits';
           case 'bowler.update': return 'Changed bowler ' + bwl(l.id) + ': ' + (diff(l.before, l.after) || 'no visible change');
           case 'checkin': return (l.in ? 'Checked in ' : 'Un-checked ') + bwl(l.bowler);
