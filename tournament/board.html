@@ -95,12 +95,14 @@
       <select id="l-squad" aria-label="Squad"></select>
       <input type="search" id="l-search" placeholder="Find a bowler…" aria-label="Find a bowler">
       <label class="bd-check" style="margin:0"><input type="checkbox" id="l-notin"> Not checked in only</label>
+      <label class="bd-check" style="margin:0"><input type="checkbox" id="l-unpaid"> Unpaid only</label>
       <button type="button" class="bd-btn" id="l-auto">Auto-assign lanes</button>
       <button type="button" class="bd-btn" id="l-print">Print lane sheet</button>
       <button type="button" class="bd-btn" id="l-recap">Print recap sheets</button>
+      <button type="button" class="bd-btn" id="l-qrsign">Print QR signs</button>
     </div>
     <div class="bd-totals" id="l-totals"></div>
-    <p class="tm-note">Type a lane and press Tab; it saves. Tick each bowler as they arrive. ✎ fixes a name's spelling, Sub swaps in a different bowler, Owes / ✓ Paid marks one bowler's share paid (the Paid box marks the whole team). Doubles: the first bowler bowls on the odd lane (A–D) and the partner on the even lane (1–4); ⇅ Swap switches the partners' lanes, and ↑ ↓ move the team to another spot in its lane pair. The recap sheets follow this lineup. Auto-assign fills only the lanes that are blank, two entries a lane for singles/doubles and one for teams, starting at the lane you give. Print recap sheets prints score sheets for the squad picked above. Doubles get one page per lane pair with partners across from each other: the first bowler on the odd lane (A, B, C, D), the partner on the even lane (1, 2, 3, 4), so A bowls with 1, B with 2, and a team-totals table. Other events print one sheet per lane.</p>
+    <p class="tm-note">Type a lane and press Tab; it saves. Tick each bowler as they arrive. ✎ fixes a name's spelling, Sub swaps in a different bowler, Owes / ✓ Paid marks one bowler's share paid (the Paid box marks the whole team; QR shows Venmo and PayPal codes for what's owed). Print QR signs prints a large code for the live results page and a payment sign. Doubles: the first bowler bowls on the odd lane (A–D) and the partner on the even lane (1–4); ⇅ Swap switches the partners' lanes, and ↑ ↓ move the team to another spot in its lane pair. The recap sheets follow this lineup. Auto-assign fills only the lanes that are blank, two entries a lane for singles/doubles and one for teams, starting at the lane you give. Print recap sheets prints score sheets for the squad picked above. Doubles get one page per lane pair with partners across from each other: the first bowler on the odd lane (A, B, C, D), the partner on the even lane (1, 2, 3, 4), so A bowls with 1, B with 2, and a team-totals table. Other events print one sheet per lane.</p>
     <div class="table-wrap">
       <table class="tm-table">
         <thead><tr><th>Lane</th><th>Spots</th><th>Entry</th><th>Bowlers · checked in</th><th>Paid</th></tr></thead>
@@ -205,6 +207,7 @@
 <script src="/site.js"></script>
 <div id="recap" aria-hidden="true"></div>
 <script src="../assets/core.js"></script>
+<script src="../assets/qrcode.js"></script>
 <script src="../assets/board.js"></script>
 </body>
 </html>

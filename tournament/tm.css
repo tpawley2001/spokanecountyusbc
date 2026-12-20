@@ -181,3 +181,27 @@ tr.bd-withdrawn td:last-child { text-decoration: none; }
 .bd-lineup .bd-mini { margin-top: 0.2rem; white-space: nowrap; }
 .bd-btn.bd-pay.owes { background: #fdecea; color: var(--red); border-color: #f3b8b2; }
 .bd-btn.bd-pay.paid { background: #d4edda; color: #155724; border-color: #a9d5b5; }
+/* desk pay panel (QR) */
+.bd-ov { position: fixed; inset: 0; z-index: 60; background: rgba(10, 20, 40, 0.6); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.bd-ov-box { background: #fff; border-radius: 14px; padding: 1rem 1.3rem; width: 100%; max-width: 760px; max-height: 96vh; overflow: auto; }
+.bd-ov-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.bd-ov-seg { margin: 0.7rem 0 0; flex-wrap: wrap; }
+.bd-ov-foot { display: flex; justify-content: center; margin-top: 0.4rem; }
+.bd-amt { font-size: 2.6rem; font-weight: 800; text-align: center; margin: 0.4rem 0; }
+.bd-qr-row { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; }
+.bd-qr-card { text-align: center; font-weight: 600; }
+.bd-qr-card .bd-qr { width: min(300px, 80vw); height: auto; display: block; margin: 0.3rem auto; border: 1px solid var(--border); border-radius: 8px; }
+.bd-qr-name { font-size: 1.3rem; font-weight: 800; }
+.bd-qr-name.venmo { color: #008cff; } .bd-qr-name.paypal { color: #003087; }
+/* printed QR signs */
+.qs-page { text-align: center; color: #000; font-family: Arial, Helvetica, sans-serif; break-inside: avoid; }
+.qs-page.rc-break { break-after: page; page-break-after: always; }
+.qs-logo { height: 1.2in; width: auto; margin-top: 0.1in; }
+.qs-title { font-size: 34pt; font-weight: 800; margin-top: 0.12in; }
+.qs-sub { font-size: 15pt; margin: 0.06in 0; }
+.qs-qr { width: 6.4in; height: 6.4in; display: block; margin: 0.1in auto; }
+.qs-url { font-size: 17pt; font-weight: 700; }
+.qs-row { display: flex; justify-content: space-around; margin: 0.4in 0 0.3in; }
+.qs-name { font-size: 24pt; font-weight: 800; }
+.qs-pay { width: 3.2in; height: 3.2in; display: block; margin: 0.08in auto; }
+@media print { .bd-ov { display: none !important; } }

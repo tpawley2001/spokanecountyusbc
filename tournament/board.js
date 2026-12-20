@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const slug = decodeURIComponent(location.pathname.replace(/\/+$/, '').split('/').pop());
   let s = null, forms = {};
-  const ui = { openEdit: new Set(), tab: 'entries', filter: 'all', q: '', unpaid: false, gone: false, squad: '', sev: '', lsquad: '', lq: '', lnotin: false };
+  const ui = { openEdit: new Set(), tab: 'entries', filter: 'all', q: '', unpaid: false, gone: false, squad: '', sev: '', lsquad: '', lq: '', lnotin: false, lunpaid: false };
   const SRC = { online: ['Online form', 'badge-blue'], paper: ['Paper form', 'badge-gold'], board: ['Board', 'badge-green'],
     tb: ['TournamentBowl', 'badge-blue'], walkin: ['Walk-in', 'badge-gold'] };
   const money = n => '$' + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0 });
@@ -251,7 +251,7 @@
     const dbl = isDoubles(inSquad);
     const spotOf = new Map();   // entry id → index in its lane pair (doubles)
     if (dbl) [...new Set(inSquad.map(pairKey).filter(Boolean))].forEach(k => pairTeams(inSquad, k).forEach((e, i) => spotOf.set(e.id, i)));
-    const list = active().filter(e => e.squad === ui.lsquad && (!q || TM.entryName(s, e).toLowerCase().includes(q)) && (!ui.lnotin || e.members.some(m => !ck[m])))
+    const list = active().filter(e => e.squad === ui.lsquad && (!q || TM.entryName(s, e).toLowerCase().includes(q)) && (!ui.lnotin || e.members.some(m => !ck[m])) && (!ui.lunpaid || !e.paid))
       .sort(dbl ? (a, b) => (parseInt(pairKey(a), 10) || 999) - (parseInt(pairKey(b), 10) || 999) || (spotOf.get(a.id) ?? 99) - (spotOf.get(b.id) ?? 99) || pairSort(a, b)
         : (a, b) => (parseInt(a.lane, 10) || 999) - (parseInt(b.lane, 10) || 999) || a.ev.localeCompare(b.ev) || TM.entryName(s, a).localeCompare(TM.entryName(s, b)));
     const moveTeam = (e, d) => {
@@ -296,13 +296,15 @@
           TM.memberPaid(e, m) ? '✓ Paid' : 'Owes ' + money(TM.shareFor(s, e))),
         i > 0 ? [' ', small(dbl ? '⇅ Swap' : '↑', dbl ? 'Swap partners between the two lanes' : 'Move ' + TM.bowler(s, m).name + ' up in the lineup', () => moveBowler(e, i))] : null))),
       h('td', null, h('label', { class: 'bd-check', style: 'margin:0' }, h('input', { type: 'checkbox', checked: e.paid, onchange: ev => op({ op: 'entry.update', id: e.id, set: { paid: ev.target.checked } }, ev.target.checked ? 'Marked paid' : 'Marked unpaid') }),
-        e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e) - TM.paidAmount(s, e))))));
+        e.paid ? h('span', { class: 'badge badge-green' }, 'Paid') : h('span', { class: 'badge badge-red' }, 'Owes ' + money(TM.feeFor(s, e) - TM.paidAmount(s, e)))),
+        e.paid ? null : [' ', small('QR', 'Show Venmo and PayPal QR codes for ' + TM.entryName(s, e), () => payQR(e))]));
     }));
-    if (!list.length) $('l-body').replaceChildren(h('tr', null, h('td', { colspan: 5 }, ui.lnotin ? 'Everyone in this squad is checked in.' : 'No entries in this squad.')));
+    if (!list.length) $('l-body').replaceChildren(h('tr', null, h('td', { colspan: 5 }, ui.lnotin || ui.lunpaid ? 'No entries match the filters.' : 'No entries in this squad.')));
   }
   $('l-squad').addEventListener('change', e => { ui.lsquad = e.target.value; renderLanes(); });
   $('l-search').addEventListener('input', e => { ui.lq = e.target.value.trim(); renderLanes(); });
   $('l-notin').addEventListener('change', e => { ui.lnotin = e.target.checked; renderLanes(); });
+  $('l-unpaid').addEventListener('change', e => { ui.lunpaid = e.target.checked; renderLanes(); });
   $('l-auto').addEventListener('click', async () => {
     const sq = TM.squad(s, ui.lsquad);
     const first = parseInt(prompt('Start at lane number:', '1'), 10);
@@ -425,6 +427,72 @@
     $('recap').replaceChildren(...pages);
     return pages.length;
   }
+  // ---------- QR codes: payment (Venmo / PayPal, amount filled in) and the live results page ----------
+  const PUBLIC_ORIGIN = 'https://spokanecountyusbc.org';
+  const payTo = () => Object.assign({ venmo: 'Spokane-USBC', paypal: 'SCUSBC' }, ((forms[s.tournament.form] || {}).pay) || {});
+  const venmoUrl = (amt, note) => 'https://venmo.com/' + encodeURIComponent(payTo().venmo) + '?txn=pay' + (amt ? '&amount=' + amt : '') + (note ? '&note=' + encodeURIComponent(note) : '');
+  const paypalUrl = amt => 'https://paypal.me/' + encodeURIComponent(payTo().paypal) + (amt ? '/' + amt : '');
+  function qrSvg(text, cls) {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), pad = 3, N = n + pad * 2, NS = 'http://www.w3.org/2000/svg';
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + pad) + ' ' + (r + pad) + 'h1v1h-1z';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + N + ' ' + N); svg.setAttribute('shape-rendering', 'crispEdges'); svg.setAttribute('class', cls || 'bd-qr');
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'QR code: ' + text);
+    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', N); bg.setAttribute('height', N); bg.setAttribute('fill', '#fff');
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', '#000');
+    svg.append(bg, p);
+    return svg;
+  }
+  function closeOverlay() { const o = $('bd-ov'); if (o) o.remove(); }
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeOverlay(); });
+  // Full-screen pay panel for one entry: the whole amount still owed, or one bowler's share.
+  function payQR(e0) {
+    closeOverlay();
+    let pick = 'all';
+    const ov = h('div', { id: 'bd-ov', class: 'bd-ov', onclick: ev => { if (ev.target.id === 'bd-ov') closeOverlay(); } });
+    const draw = () => {
+      const e = s.entries.find(x => x.id === e0.id) || e0;
+      const unpaid = e.members.filter(m => !TM.memberPaid(e, m));
+      if (pick !== 'all' && !unpaid.includes(pick)) pick = 'all';
+      const amt = Math.round((pick === 'all' ? TM.feeFor(s, e) - TM.paidAmount(s, e) : TM.shareFor(s, e)) * 100) / 100;
+      const who = pick === 'all' ? TM.entryName(s, e) : TM.bowler(s, pick).name;
+      const note = (s.tournament.name || 'Tournament') + ' - ' + who;
+      const done = () => op({ op: 'entry.update', id: e.id, set: pick === 'all' ? { paid: true, method: 'PayPal/Venmo' } : { paidBy: { [pick]: true }, method: 'PayPal/Venmo' } },
+        who + ' marked paid').then(r => { if (r) closeOverlay(); });
+      ov.replaceChildren(h('div', { class: 'bd-ov-box', role: 'dialog', 'aria-label': 'Pay by Venmo or PayPal' },
+        h('div', { class: 'bd-ov-head' }, h('div', null, h('strong', null, TM.entryName(s, e)), h('div', { class: 'bd-mini' }, evName(e.ev))),
+          h('button', { type: 'button', class: 'bd-btn small', onclick: closeOverlay }, 'Close')),
+        unpaid.length > 1 ? h('div', { class: 'tm-seg bd-ov-seg', role: 'group', 'aria-label': 'Who is paying' },
+          h('button', { type: 'button', 'aria-pressed': String(pick === 'all'), onclick: () => { pick = 'all'; draw(); } }, 'Whole team ' + money(TM.feeFor(s, e) - TM.paidAmount(s, e))),
+          ...unpaid.map(m => h('button', { type: 'button', 'aria-pressed': String(pick === m), onclick: () => { pick = m; draw(); } }, TM.bowler(s, m).name + ' ' + money(TM.shareFor(s, e))))) : null,
+        h('div', { class: 'bd-amt' }, money(amt)),
+        h('div', { class: 'bd-qr-row' },
+          h('div', { class: 'bd-qr-card' }, h('div', { class: 'bd-qr-name venmo' }, 'Venmo'), qrSvg(venmoUrl(amt, note)), h('div', null, '@' + payTo().venmo)),
+          h('div', { class: 'bd-qr-card' }, h('div', { class: 'bd-qr-name paypal' }, 'PayPal'), qrSvg(paypalUrl(amt)), h('div', null, 'paypal.me/' + payTo().paypal))),
+        h('p', { class: 'tm-note', style: 'text-align:center' }, 'Scan with the phone camera. The amount is filled in; for PayPal, put "' + note + '" in the note.'),
+        h('div', { class: 'bd-ov-foot' }, h('button', { type: 'button', class: 'bd-btn', onclick: done }, 'Mark ' + (pick === 'all' ? 'paid' : TM.bowler(s, pick).name + ' paid') + ' (Venmo/PayPal)'))));
+    };
+    draw();
+    document.body.append(ov);
+  }
+  // Printed signs: page 1 a large code for the live results page, page 2 Venmo / PayPal for entry fees.
+  $('l-qrsign').addEventListener('click', () => {
+    const t = s.tournament, url = PUBLIC_ORIGIN + '/t/' + encodeURIComponent(slug);
+    const logo = () => h('img', { class: 'qs-logo', src: '/images/entry/scusbc-logo-black.png', alt: 'Spokane County USBC' });
+    $('recap').replaceChildren(
+      h('section', { class: 'qs-page rc-break' }, logo(), h('div', { class: 'qs-title' }, 'Live Scores & Results'), h('div', { class: 'qs-sub' }, t.name),
+        h('div', { class: 'qs-big' }, qrSvg(url, 'qs-qr')), h('div', { class: 'qs-url' }, url.replace(/^https:\/\//, '')),
+        h('div', { class: 'qs-sub' }, 'Scan with your phone camera to follow the standings live.')),
+      h('section', { class: 'qs-page' }, logo(), h('div', { class: 'qs-title' }, 'Pay Your Entry Fee'), h('div', { class: 'qs-sub' }, t.name),
+        h('div', { class: 'qs-row' },
+          h('div', null, h('div', { class: 'qs-name' }, 'Venmo'), qrSvg(venmoUrl(0, t.name || ''), 'qs-pay'), h('div', { class: 'qs-url' }, '@' + payTo().venmo)),
+          h('div', null, h('div', { class: 'qs-name' }, 'PayPal'), qrSvg(paypalUrl(0), 'qs-pay'), h('div', { class: 'qs-url' }, 'paypal.me/' + payTo().paypal))),
+        h('div', { class: 'qs-sub' }, 'Put your name(s) and team in the payment note, then show the desk.')));
+    document.body.classList.add('print-recap');
+    Promise.all([...$('recap').querySelectorAll('img')].map(i => i.decode().catch(() => {}))).then(() => window.print());
+  });
   $('l-recap').addEventListener('click', () => {
     if (!ui.lsquad) return toast('Pick a squad first', true);
     if (!buildRecap()) return toast('No entries in this squad', true);

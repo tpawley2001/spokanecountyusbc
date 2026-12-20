@@ -32,7 +32,7 @@ const SITE_URL = process.env.SITE_URL || 'https://spokanecountyusbc.org';
 const ALLOWED = (process.env.TOURNAMENT_EMAILS || process.env.CHECKIN_EMAILS || '')
   .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const SLUG = /^[a-z0-9][a-z0-9-]{1,60}$/;
-const ASSETS = { 'core.js': 'application/javascript', 'live.js': 'application/javascript', 'board.js': 'application/javascript',
+const ASSETS = { 'core.js': 'application/javascript', 'live.js': 'application/javascript', 'board.js': 'application/javascript', 'qrcode.js': 'application/javascript',
   'desk.js': 'application/javascript', 'tm.css': 'text/css' };
 
 function allowed(req) {
@@ -293,9 +293,13 @@ function formList() {
   try { files = fs.readdirSync(path.join(__dirname, 'entry-forms')).filter(f => f.endsWith('.json')); } catch {}
   for (const f of files) {
     const slug = f.slice(0, -5);
-    let name = slug;
-    try { name = JSON.parse(fs.readFileSync(path.join(__dirname, 'entry-forms', f), 'utf-8')).tournament || slug; } catch {}
-    out[slug] = { name, keys: (FORM_KEYS[slug] || []).map(k => ({ key: k.split(':')[0], label: k.slice(k.indexOf(':') + 1) })) };
+    let name = slug, pay = null;
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'entry-forms', f), 'utf-8'));
+      name = j.tournament || slug;
+      if (j.payment) pay = { venmo: j.payment.venmo || '', paypal: j.payment.paypal || '' };   // desk payment QR codes
+    } catch {}
+    out[slug] = { name, pay, keys: (FORM_KEYS[slug] || []).map(k => ({ key: k.split(':')[0], label: k.slice(k.indexOf(':') + 1) })) };
   }
   return out;
 }
