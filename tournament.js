@@ -533,6 +533,15 @@ const OPS = {
     if (e.paidBy && e.paidBy[old]) { delete e.paidBy[old]; e.paidBy[nb.id] = true; }   // the sub takes over a paid share
     return withDiv({ log: { id: e.id, out: old, in: nb.id } }, rediv(s, [e]));
   },
+  // Move entries entered outside their division's team-average range to the division they fit, scores
+  // and all (b.id = one entry, else every entry). Same rules as the move after an average change.
+  'entry.rediv': (s, b) => {
+    const list = b.id ? s.entries.filter(e => e.id === b.id) : s.entries;
+    if (b.id && !list.length) return { error: 'That entry is gone.' };
+    const d = rediv(s, list);
+    if (!d.moved.length) return { error: d.note || 'Every team is already in its division.' };
+    return withDiv({ log: b.id ? { id: b.id } : {} }, d);
+  },
   // Lineup: the bowling order inside an entry (for doubles, first bowler = odd lane, partner = even lane).
   'entry.lineup': (s, b) => {
     const e = s.entries.find(x => x.id === b.id);

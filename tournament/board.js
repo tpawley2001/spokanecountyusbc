@@ -75,12 +75,13 @@
   }
   const divBadge = x => [h('span', { class: 'badge badge-red', title: x.to ? 'Team average ' + x.a + ' fits ' + evName(x.to) : 'No division fits a team average of ' + x.a },
       'Team avg ' + x.a + (x.to ? ': belongs in ' + (TM.evOf(s, x.to).short || evName(x.to)) : ': fits no division')),
-    x.to ? [' ', h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'entry.update', id: x.e.id, set: { ev: x.to } }, TM.entryName(s, x.e) + ' moved to ' + evName(x.to)) }, 'Move to ' + evName(x.to))] : null];
+    x.to ? [' ', h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'entry.rediv', id: x.e.id }, TM.entryName(s, x.e) + ' moved to ' + evName(x.to)) }, 'Move to ' + evName(x.to))] : null];
   function renderAvgCheck() {
     const box = $('e-avgcheck');
     if (!posted.season) { box.replaceChildren(); return; }
     const divs = active().map(divIssue).filter(Boolean);
     const divBox = divs.length ? h('div', { class: 'bd-avgcheck tm-note' }, h('strong', null, '⚠ ' + divs.length + ' team' + (divs.length === 1 ? ' is' : 's are') + ' outside their division\'s team-average range'),
+      divs.filter(x => x.to).length > 1 ? [' ', h('button', { type: 'button', class: 'bd-btn small', onclick: () => confirm('Move all ' + divs.filter(x => x.to).length + ' teams to the division their team average fits? Their scores go with them.') && op({ op: 'entry.rediv' }, 'Teams moved') }, 'Move all')] : null,
       ...divs.map(x => h('div', null, TM.entryName(s, x.e) + ' · ' + evName(x.e.ev) + (x.e.squad ? ' · ' + TM.squad(s, x.e.squad).label : '') + ' ', ...divBadge(x)))) : null;
     const list = avgIssues().sort((a, b) => b.bad - a.bad || Math.abs((b.a || 0) - b.ref.a) - Math.abs((a.a || 0) - a.ref.a));
     const onList = new Set(active().flatMap(e => e.members).filter(m => postedFor(TM.bowler(s, m))));
@@ -848,6 +849,7 @@
           case 'recap.photo.move': return 'Recap: moved photo ' + l.from + ' to ' + l.to;
           case 'recap.photo.remove': return 'Recap: removed a photo' + (l.caption ? ' (' + l.caption + ')' : '');
           case 'recap.cover': return 'Recap: ' + (l.after ? 'new cover photo' : 'cover photo cleared');
+          case 'entry.rediv': return 'Moved ' + (l.moved || []).length + ' team' + ((l.moved || []).length === 1 ? '' : 's') + ' to the division their team average fits';
           case 'bowler.update': return 'Changed bowler ' + bwl(l.id) + ': ' + (diff(l.before, l.after) || 'no visible change');
           case 'checkin': return (l.in ? 'Checked in ' : 'Un-checked ') + bwl(l.bowler);
           case 'score.totals': return (l.on ? 'Totals only: ' : 'Back to per bowler: ') + ent(l.key.split(':')[1]);
