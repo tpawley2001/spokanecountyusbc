@@ -33,6 +33,9 @@
       h('span', { class: 'tm-chip ' + (allFinal ? 'final' : 'wait') }, allFinal ? 'Final results' : 'No squad bowling right now'));
     $('tm-updated').textContent = 'Updated ' + new Date(s.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     if (t.publicNote) { $('tm-pubnote').hidden = false; $('tm-pubnote').textContent = t.publicNote; }
+    let rl = $('tm-recaplink');
+    if (s.recap && !rl) $('tm-pubnote').before(h('a', { id: 'tm-recaplink', class: 'tm-recaplink', href: '/t/' + encodeURIComponent(slug) + '/recap' }, '📸 Tournament recap: champions, highlights & photos →'));
+    else if (!s.recap && rl) rl.remove();
     $('tm-squads').replaceChildren(...t.squads.map(q => {
       const st = TM.squadState(s, q.id);
       const evs = (q.events || []).map(e => TM.evOf(s, e).name).join(' + ');

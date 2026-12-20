@@ -475,6 +475,73 @@
     $('recap').replaceChildren(...pages);
     return pages.length;
   }
+  // ---------- recap page: write-up, publish, photos ----------
+  function renderRecap() {
+    const r = s.recap || { photos: [] }, t = s.tournament;
+    const keep = el => document.activeElement === el;
+    if (!keep($('r-title'))) $('r-title').value = r.title || '';
+    $('r-title').placeholder = t.name + ' Recap';
+    if (!keep($('r-intro'))) $('r-intro').value = r.intro || '';
+    $('r-pub').checked = !!r.published;
+    $('r-public').hidden = !(r.published && t.public);
+    $('r-public').href = '/t/' + encodeURIComponent(slug) + '/recap';
+    $('r-state').textContent = r.published ? (t.public ? 'Published.' : 'Published, but the tournament itself is not public yet (Setup tab), so nobody can see it.') : 'Not published: only the board can see the preview.';
+    const list = r.photos || [];
+    const cover = r.cover || (list[0] && list[0].id);
+    if (busy0('#r-photos')) return;
+    $('r-photos').replaceChildren(...list.map((p, i) => h('div', { class: 'bd-photo' + (p.id === cover ? ' cover' : '') },
+      h('a', { href: 'photo/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener' }, h('img', { src: 'photo/' + encodeURIComponent(p.id), alt: p.caption || 'Photo ' + (i + 1), loading: 'lazy' })),
+      h('input', { value: p.caption || '', placeholder: 'Caption (optional)', maxlength: 300, 'aria-label': 'Caption for photo ' + (i + 1),
+        onchange: ev => op({ op: 'recap.photo', id: p.id, set: { caption: ev.target.value } }, 'Caption saved') }),
+      h('div', { class: 'bd-photo-btns' },
+        h('button', { type: 'button', class: 'bd-btn small', disabled: i === 0, 'aria-label': 'Move earlier', onclick: () => op({ op: 'recap.photo.move', id: p.id, by: -1 }) }, '←'),
+        h('button', { type: 'button', class: 'bd-btn small', disabled: i === list.length - 1, 'aria-label': 'Move later', onclick: () => op({ op: 'recap.photo.move', id: p.id, by: 1 }) }, '→'),
+        h('button', { type: 'button', class: 'bd-btn small', 'aria-pressed': String(p.id === cover), title: 'Use as the cover photo',
+          onclick: () => op({ op: 'recap.cover', id: p.id }, 'Cover photo set') }, p.id === cover ? '★ Cover' : '☆ Cover'),
+        h('button', { type: 'button', class: 'bd-btn small', onclick: () => { if (confirm('Remove this photo from the recap?')) op({ op: 'recap.photo.remove', id: p.id }, 'Photo removed'); } }, 'Remove')))));
+    if (!list.length) $('r-photos').replaceChildren(h('p', { class: 'tm-note' }, 'No photos yet.'));
+  }
+  const busy0 = id => document.activeElement && document.activeElement.closest && document.activeElement.closest(id) && document.activeElement.matches('input');
+  $('r-title').addEventListener('change', e => op({ op: 'recap.set', set: { title: e.target.value } }, 'Title saved'));
+  $('r-intro').addEventListener('change', e => op({ op: 'recap.set', set: { intro: e.target.value } }, 'Write-up saved'));
+  $('r-pub').addEventListener('change', e => {
+    if (e.target.checked && !confirm('Publish the recap page on the public site?' + (s.tournament.public ? '' : '\n\nThe tournament itself is not public yet, so it will not show until it is.'))) { e.target.checked = false; return; }
+    op({ op: 'recap.set', set: { published: e.target.checked } }, e.target.checked ? 'Recap published' : 'Recap unpublished');
+  });
+  // Shrink on this device: ~2000 px long side, JPEG. Re-drawing also drops EXIF (GPS) data.
+  async function shrink(file) {
+    let img;
+    try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) {
+      img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); });
+    }
+    const W = img.width || img.naturalWidth, H = img.height || img.naturalHeight;
+    const k = Math.min(1, 2000 / Math.max(W, H)), w = Math.round(W * k), hh = Math.round(H * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = hh;
+    c.getContext('2d').drawImage(img, 0, 0, w, hh);
+    if (img.close) img.close();
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('could not encode');
+    return { blob, w, h: hh };
+  }
+  $('r-files').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    const msg = $('r-upmsg'), bad = [];
+    let ok = 0;
+    for (let i = 0; i < files.length; i++) {
+      msg.textContent = 'Uploading ' + (i + 1) + ' of ' + files.length + '…';
+      try {
+        const p = await shrink(files[i]);
+        const r = await fetch('photo?w=' + p.w + '&h=' + p.h, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: p.blob });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { bad.push(files[i].name + ' (' + (d.error || r.status) + ')'); continue; }
+        s = d.state; ok++; render();
+      } catch (err) { bad.push(files[i].name + ' (this device could not read it)'); }
+    }
+    msg.textContent = ok + ' photo' + (ok === 1 ? '' : 's') + ' uploaded.' + (bad.length ? ' Not uploaded: ' + bad.join(', ') : '');
+    msg.className = 'bd-mini' + (bad.length ? ' warn' : ' ok');
+  });
+
   // ---------- QR codes: payment (Venmo / PayPal, amount filled in) and the live results page ----------
   const PUBLIC_ORIGIN = 'https://spokanecountyusbc.org';
   const payTo = () => Object.assign({ venmo: 'Spokane-USBC', paypal: 'SCUSBC' }, ((forms[s.tournament.form] || {}).pay) || {});
@@ -705,6 +772,12 @@
           case 'entry.replace': return 'Replaced ' + bwl(l.out) + ' with ' + bwl(l.in) + ' in ' + ent(l.id);
           case 'entry.lineup': return 'Lineup of ' + ent(l.id) + ': ' + l.after.map(bwl).join(', then ');
           case 'entry.order': return 'Spot order: ' + l.ids.map((id, i) => letter(i) + '+' + (i + 1) + ' ' + ent(id)).join('; ');
+          case 'recap.set': return 'Recap: ' + (diff(l.before, l.after) || 'no visible change');
+          case 'recap.photo.add': return 'Recap: added a photo';
+          case 'recap.photo': return 'Recap photo caption: ' + v(l.before.caption) + ' → ' + v(l.after.caption);
+          case 'recap.photo.move': return 'Recap: moved photo ' + l.from + ' to ' + l.to;
+          case 'recap.photo.remove': return 'Recap: removed a photo' + (l.caption ? ' (' + l.caption + ')' : '');
+          case 'recap.cover': return 'Recap: ' + (l.after ? 'new cover photo' : 'cover photo cleared');
           case 'bowler.update': return 'Changed bowler ' + bwl(l.id) + ': ' + (diff(l.before, l.after) || 'no visible change');
           case 'checkin': return (l.in ? 'Checked in ' : 'Un-checked ') + bwl(l.bowler);
           case 'score.totals': return (l.on ? 'Totals only: ' : 'Back to per bowler: ') + ent(l.key.split(':')[1]);
@@ -743,12 +816,13 @@
   function render(tabChange) {
     if (!s) return;
     header(); renderInbox();
-    const busy = id => document.activeElement && document.activeElement.closest && document.activeElement.closest(id) && document.activeElement.matches('input:not([type=checkbox]),select');
+    const busy = id => document.activeElement && document.activeElement.closest && document.activeElement.closest(id) && document.activeElement.matches('input:not([type=checkbox]),select,textarea');
     if (ui.tab === 'entries') { if (!busy('#bd-form')) buildForm(true); if (!busy('#e-body')) renderEntries(); }
     if (ui.tab === 'lanes' && !busy('#l-body')) renderLanes();
     if (ui.tab === 'scores' && (tabChange || !busy('#s-lanes'))) renderScores();
     if (ui.tab === 'settings' && (tabChange || !busy('#p-settings'))) renderSettings();
     if (ui.tab === 'log' && tabChange) renderLog();
+    if (ui.tab === 'recap' && (tabChange || !busy('#p-recap'))) renderRecap();
   }
   let timer;
   async function poll() {

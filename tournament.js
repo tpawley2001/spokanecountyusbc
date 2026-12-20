@@ -24,7 +24,7 @@ const ASSET_DIR = path.join(__dirname, 'tournament');
 // Cloudflare caches /t/assets for hours: the public pages link them with a content hash, so a fix
 // reaches phones on the next page load
 const ASSET_V = require('crypto').createHash('sha1')
-  .update(['core.js', 'live.js', 'tm.css'].map(f => fs.readFileSync(path.join(ASSET_DIR, f))).join('')).digest('hex').slice(0, 10);
+  .update(['core.js', 'live.js', 'recap.js', 'tm.css'].map(f => fs.readFileSync(path.join(ASSET_DIR, f))).join('')).digest('hex').slice(0, 10);
 const ENTRY_DIR = path.join(__dirname, 'entries');
 // The scoring math the pages use (tournament/core.js), so the server can check a change keeps a standing the same
 const TM = (() => { const ctx = { window: {} }; require('vm').runInNewContext(fs.readFileSync(path.join(ASSET_DIR, 'core.js'), 'utf-8'), ctx); return ctx.window.TM; })();
@@ -33,7 +33,13 @@ const ALLOWED = (process.env.TOURNAMENT_EMAILS || process.env.CHECKIN_EMAILS || 
   .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const SLUG = /^[a-z0-9][a-z0-9-]{1,60}$/;
 const ASSETS = { 'core.js': 'application/javascript', 'live.js': 'application/javascript', 'board.js': 'application/javascript', 'qrcode.js': 'application/javascript',
-  'desk.js': 'application/javascript', 'tm.css': 'text/css' };
+  'desk.js': 'application/javascript', 'recap.js': 'application/javascript', 'tm.css': 'text/css' };
+// Recap photos: tournament-data/photos/<slug>/<id>. The desk resizes them in the browser before
+// upload (which also drops the camera's EXIF/GPS data); the server only checks the type and size.
+const PHOTO_DIR = path.join(DATA_DIR, 'photos');
+const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const PHOTO_ID = /^[0-9a-f]{16}\.(jpg|png|webp)$/;
+const MAX_PHOTOS = 400;
 
 function allowed(req) {
   if (!req.get('cf-connecting-ip')) return true;   // straight to the box on the LAN
@@ -73,7 +79,7 @@ function summary(slug, s) {
   const live = s.entries.filter(e => !e.withdrawn);
   return { slug, name: t.name, dates: t.dates, start: t.start || '', center: t.center, status: t.status, public: !!t.public,
     entries: live.length, unpaid: live.filter(e => !e.paid).length,
-    holds: (s.inbox || []).filter(i => i.status === 'hold').length, tb: t.tb ? t.tb.id : null };
+    holds: (s.inbox || []).filter(i => i.status === 'hold').length, tb: t.tb ? t.tb.id : null, recap: !!(s.recap && s.recap.published) };
 }
 function blankTournament(name) {
   return {
@@ -101,8 +107,16 @@ function publicState(s) {
   pt.entryCount = s.entries.filter(e => !e.withdrawn).length;
   return { rev: s.rev, updated: s.updated, tournament: pt,
     bowlers: s.bowlers.filter(b => used.has(b.id)).map(b => ({ id: b.id, name: b.name, avg: b.avg, aeH: !!(b.aeH || b.ae), aeS: !!(b.aeS || b.ae) })),
-    entries, scores: show ? s.scores : {}, final: s.final };
+    entries, scores: show ? s.scores : {}, final: s.final, recap: recapPublic(s) };
 }
+// The recap (write-up + photos) is public only once the board publishes it; preview shows it anyway.
+function recapPublic(s, preview) {
+  const r = s.recap;
+  if (!r || !(r.published || preview)) return null;
+  return { title: r.title || '', intro: r.intro || '', cover: r.cover || '', published: !!r.published,
+    photos: (r.photos || []).map(p => ({ id: p.id, caption: p.caption || '', w: p.w || 0, h: p.h || 0 })) };
+}
+const recapOf = s => (s.recap = s.recap || { published: false, title: '', intro: '', cover: '', photos: [] });
 
 // ── bowlers + entries ──────────────────────────────────────────────
 const normName = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -512,6 +526,42 @@ const OPS = {
     list.forEach((e, i) => { e.order = i + 1; });
     return { log: { ids } };
   },
+  // Recap page: write-up, publish switch, photo captions / order / cover / removal. Uploads go
+  // through POST /:slug/photo; a removed photo's file stays on disk (only listed photos are served).
+  'recap.set': (s, b) => {
+    const r = recapOf(s), set = b.set || {}, before = { published: r.published, title: r.title, intro: r.intro };
+    if ('published' in set) r.published = !!set.published;
+    if ('title' in set) r.title = clean(set.title, 120);
+    if ('intro' in set) r.intro = String(set.intro ?? '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 8000);
+    return { log: { before, after: { published: r.published, title: r.title, intro: r.intro } } };
+  },
+  'recap.photo': (s, b) => {
+    const r = recapOf(s), p = r.photos.find(x => x.id === b.id);
+    if (!p) return { error: 'That photo is gone. Reload the page.' };
+    const before = { caption: p.caption };
+    if (b.set && 'caption' in b.set) p.caption = clean(b.set.caption, 300);
+    return { log: { id: p.id, before, after: { caption: p.caption } } };
+  },
+  'recap.photo.move': (s, b) => {
+    const r = recapOf(s), i = r.photos.findIndex(x => x.id === b.id);
+    if (i < 0) return { error: 'That photo is gone. Reload the page.' };
+    const j = Math.max(0, Math.min(r.photos.length - 1, i + (b.by | 0)));
+    const [p] = r.photos.splice(i, 1); r.photos.splice(j, 0, p);
+    return { log: { id: p.id, from: i + 1, to: j + 1 } };
+  },
+  'recap.photo.remove': (s, b) => {
+    const r = recapOf(s), i = r.photos.findIndex(x => x.id === b.id);
+    if (i < 0) return { error: 'That photo is already gone.' };
+    const [p] = r.photos.splice(i, 1);
+    if (r.cover === p.id) r.cover = '';
+    return { log: { id: p.id, caption: p.caption } };
+  },
+  'recap.cover': (s, b) => {
+    const r = recapOf(s);
+    if (b.id && !r.photos.some(x => x.id === b.id)) return { error: 'That photo is gone. Reload the page.' };
+    const before = r.cover; r.cover = b.id || '';
+    return { log: { before, after: r.cover } };
+  },
   'bowler.update': (s, b) => {
     const bw = s.bowlers.find(x => x.id === b.id);
     if (!bw) return { error: 'Unknown bowler.' };
@@ -680,7 +730,8 @@ function listPage(head) {
   const upcoming = all.filter(t => t.status !== 'final' && (!t.start || t.start >= today)).sort((a, b) => (a.start || '9').localeCompare(b.start || '9'));
   const done = all.filter(t => !upcoming.includes(t)).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
   const row = t => `<tr><td><a href="/t/${esc(t.slug)}"><strong>${esc(t.name)}</strong></a></td><td data-label="Dates">${esc(t.dates)}</td><td data-label="Center">${esc(t.center)}</td>` +
-    `<td data-label=""><a class="btn btn-navy" style="padding:0.3rem 0.8rem;font-size:0.82rem;white-space:nowrap" href="/t/${esc(t.slug)}">${t.status === 'final' ? 'Results' : t.status === 'live' ? 'Live scores' : 'Entries &amp; results'}</a></td></tr>`;
+    `<td data-label=""><a class="btn btn-navy" style="padding:0.3rem 0.8rem;font-size:0.82rem;white-space:nowrap" href="/t/${esc(t.slug)}">${t.status === 'final' ? 'Results' : t.status === 'live' ? 'Live scores' : 'Entries &amp; results'}</a>` +
+    (t.recap ? ` <a class="btn btn-primary" style="padding:0.3rem 0.8rem;font-size:0.82rem;white-space:nowrap" href="/t/${esc(t.slug)}/recap">Recap &amp; photos</a>` : '') + `</td></tr>`;
   const table = (title, list) => list.length ? `<h2>${title}</h2><div class="divider"></div><div class="table-wrap"><table class="table-stack"><thead><tr><th>Tournament</th><th>Dates</th><th>Center</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : '';
   return head + `<main class="tm-wrap"><section class="section" style="border-top:none;padding-top:0">
   ${table('Upcoming &amp; live', upcoming) || '<h2>Upcoming &amp; live</h2><div class="divider"></div><p>No tournament is open right now. See the <a href="/tournaments.html">tournament schedule</a>.</p>'}
@@ -751,6 +802,37 @@ const LIVE_BODY = `<main class="tm-wrap" id="tm-app" data-slug="">
     <span class="tm-board-link">· Tournament board: <a href="/api/t/{SLUG}/" rel="nofollow">check entries</a> (sign-in required)</span></p>
 </main>`;
 const FOOT = '\n<script src="/site.js"></script>\n</body>\n</html>\n';
+// Recap page (/t/<slug>/recap, and the board's preview at /api/t/<slug>/recap): the same template for
+// every tournament. recap.js fills it from the tournament data: final standings for each event,
+// highlights, the board's write-up and the photo gallery.
+function recapPage(slug, s, preview) {
+  const t = s.tournament, r = s.recap || {};
+  const title = r.title || t.name + ' Recap';
+  const desc = `${t.name}${t.dates ? ', ' + t.dates : ''}${t.center ? ' at ' + t.center : ''}: final standings, highlights and photos.`;
+  const cover = (r.photos || []).find(p => p.id === r.cover) || (r.photos || [])[0];
+  const og = `\n  <meta property="og:type" content="article">\n  <meta property="og:title" content="${esc(title)}">\n  <meta property="og:description" content="${esc(desc)}">` +
+    `\n  <meta property="og:url" content="${esc(SITE_URL + '/t/' + slug + '/recap')}">` +
+    (cover ? `\n  <meta property="og:image" content="${esc(SITE_URL + '/t/photo/' + slug + '/' + cover.id)}">\n  <meta name="twitter:card" content="summary_large_image">` : '') +
+    (preview ? '\n  <meta name="robots" content="noindex, nofollow">' : '') + '\n</head>';
+  return shell(title, '/t/' + slug + '/recap', desc).replace('\n</head>', og) +
+    `<main class="tm-wrap rp-wrap" id="rp-app" data-slug="${esc(slug)}" data-src="${preview ? './recap-data' : '/t/data/' + esc(slug)}" data-photo="${preview ? './photo/' : '/t/photo/' + esc(slug) + '/'}">
+  ${preview ? `<div class="rp-preview">Preview: ${r.published ? 'this recap is published.' : 'only the board can see this. Publish it on the desk\'s Recap tab.'}</div>` : ''}
+  <div id="rp-hero"><h1>${esc(title)}</h1></div>
+  <div id="rp-intro"></div>
+  <div id="rp-highlights"></div>
+  <div id="rp-standings"></div>
+  <div id="rp-gallery"></div>
+  <p class="tm-note rp-foot"><a href="/t/${esc(slug)}">Every game, bowler by bowler →</a> · <a href="/t/">All tournament results</a></p>
+</main>
+<div class="rp-lightbox" id="rp-lightbox" hidden role="dialog" aria-label="Photo"></div>
+<script src="/t/assets/core.js?v=${ASSET_V}"></script>
+<script src="/t/assets/recap.js?v=${ASSET_V}"></script>` + FOOT;
+}
+function sendPhoto(res, slug, id, cache) {
+  const f = path.join(PHOTO_DIR, slug, id);
+  if (!PHOTO_ID.test(id) || !fs.existsSync(f)) return res.status(404).type('text').send('Not found');
+  res.set('Cache-Control', cache).sendFile(f);
+}
 
 function mount(app) {
   // ── public ──
@@ -770,6 +852,16 @@ function mount(app) {
     res.set('Cache-Control', 'no-store');
     if (String(s.rev) === req.query.since) return res.json({ rev: s.rev });
     res.json(publicState(s));
+  });
+  pub.get('/photo/:slug/:id', (req, res) => {
+    const s = load(req.params.slug), r = s && recapPublic(s);
+    if (!s || !s.tournament.public || !r || !r.photos.some(p => p.id === req.params.id)) return res.status(404).type('text').send('Not found');
+    sendPhoto(res, req.params.slug, req.params.id, 'public, max-age=3600');
+  });
+  pub.get('/:slug/recap', (req, res, next) => {
+    const s = load(req.params.slug);
+    if (!s || !s.tournament.public || !recapPublic(s)) return next();
+    res.type('html').send(recapPage(req.params.slug, s, false));
   });
   pub.get('/:slug', (req, res, next) => {
     const s = load(req.params.slug);
@@ -869,6 +961,37 @@ function mount(app) {
     const s = load(req.params.slug);
     if (!s) return res.status(404).type('text').send('Not found');
     res.set('Content-Disposition', `attachment; filename="${req.params.slug}-entries.csv"`).type('text/csv').send(csv(s));
+  });
+  board.get('/:slug/recap', (req, res, next) => {
+    const s = load(req.params.slug);
+    if (!s) return next();
+    res.type('html').send(recapPage(req.params.slug, s, true));
+  });
+  board.get('/:slug/recap-data', (req, res) => {
+    const s = load(req.params.slug);
+    if (!s) return res.status(404).json({ error: 'Not found' });
+    const p = publicState(s);
+    p.recap = recapPublic(s, true);
+    res.set('Cache-Control', 'no-store').json(p);
+  });
+  board.get('/:slug/photo/:id', (req, res) => sendPhoto(res, req.params.slug, req.params.id, 'private, max-age=86400'));
+  board.post('/:slug/photo', express.raw({ type: Object.keys(PHOTO_TYPES), limit: '15mb' }), (req, res) => {
+    const slug = req.params.slug, s = load(slug);
+    if (!s) return res.status(404).json({ error: 'Not found' });
+    const ext = PHOTO_TYPES[(req.get('content-type') || '').split(';')[0].trim()];
+    if (!ext || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Send a JPEG, PNG or WebP photo.' });
+    const r = recapOf(s);
+    if (r.photos.length >= MAX_PHOTOS) return res.status(400).json({ error: 'This recap already has ' + MAX_PHOTOS + ' photos.' });
+    const id = require('crypto').randomBytes(8).toString('hex') + '.' + ext;
+    const dir = path.join(PHOTO_DIR, slug);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(dir, id), req.body, { mode: 0o600 });
+    const dim = v => Math.max(0, Math.min(20000, parseInt(v, 10) || 0));
+    const p = { id, caption: clean(req.query.caption, 300), w: dim(req.query.w), h: dim(req.query.h), at: new Date().toISOString(), by: who(req) };
+    r.photos.push(p);
+    save(slug, s);
+    audit(slug, req, { op: 'recap.photo.add', id, bytes: req.body.length });
+    res.json({ success: true, state: s, result: { id } });
   });
   board.post('/:slug/op', (req, res) => {
     const slug = req.params.slug;

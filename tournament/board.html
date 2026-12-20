@@ -42,6 +42,7 @@
       <button type="button" class="tm-tab" data-tab="lanes" aria-pressed="false">Squads, Lanes &amp; Check-in</button>
       <button type="button" class="tm-tab" data-tab="scores" aria-pressed="false">Scores</button>
       <button type="button" class="tm-tab" data-tab="settings" aria-pressed="false">Setup</button>
+      <button type="button" class="tm-tab" data-tab="recap" aria-pressed="false">Recap &amp; photos</button>
       <button type="button" class="tm-tab" data-tab="log" aria-pressed="false">Change log</button>
     </div>
   </div>
@@ -198,6 +199,35 @@
   </section>
 
   <!-- Log -->
+  <!-- Recap page -->
+  <section class="bd-panel" id="p-recap">
+    <div class="bd-card">
+      <h3>Recap page</h3>
+      <p class="tm-note">The recap page shows the final standings, champions, high game and high series for this tournament automatically, plus the write-up and photos below. It goes on the public site (and the results list links to it) once you tick Published. Preview it any time.</p>
+      <div class="bd-set">
+        <label>Title <small>blank shows the tournament name + "Recap"</small><input id="r-title" maxlength="120"></label>
+        <label class="bd-check" style="align-self:end"><input type="checkbox" id="r-pub"> Published on the public site</label>
+      </div>
+      <label class="bd-field" style="margin-top:0.8rem">Write-up <small>(a blank line starts a new paragraph; saves when you click away)</small>
+        <textarea id="r-intro" rows="7" maxlength="8000" placeholder="Thank the bowlers, the center and the volunteers; mention the champions and anything memorable."></textarea></label>
+      <div class="tm-controls" style="margin-top:0.8rem">
+        <a class="bd-btn" id="r-preview" href="recap" target="_blank" rel="noopener">Preview recap page ↗</a>
+        <a class="bd-btn" id="r-public" target="_blank" rel="noopener" hidden>Public recap page ↗</a>
+        <span class="bd-mini" id="r-state"></span>
+      </div>
+    </div>
+    <div class="bd-card" style="margin-top:1rem">
+      <h3>Photos</h3>
+      <p class="tm-note">Pick as many photos as you like. Each one is shrunk on this device before it uploads (about 2000 pixels on the long side), which also removes the camera's location data. Add a caption, use ← → to change the order, and ★ to pick the cover photo (the first photo is the cover until you pick one). Get permission before posting photos of youth bowlers.</p>
+      <div class="tm-controls">
+        <label class="bd-btn" for="r-files" style="cursor:pointer">＋ Upload photos</label>
+        <input type="file" id="r-files" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple hidden>
+        <span class="bd-mini" id="r-upmsg"></span>
+      </div>
+      <div class="bd-photos" id="r-photos"></div>
+    </div>
+  </section>
+
   <section class="bd-panel" id="p-log">
     <p class="tm-note">Newest first. Every change anyone makes on this desk, and every online entry brought in.</p>
     <div class="table-wrap"><table class="tm-table bd-log"><thead><tr><th>When</th><th>Who</th><th>Change</th></tr></thead><tbody id="g-body"></tbody></table></div>

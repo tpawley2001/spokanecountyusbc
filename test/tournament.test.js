@@ -240,3 +240,25 @@ test('a shorter handicap event does not cut games off the scratch side', () => {
   assert.strictEqual(l.done, 9);
   assert.strictEqual(l.scratch, 1200 + 720);
 });
+
+test('recap: hidden until published; photo order, cover and removal', () => {
+  const s = demo();
+  assert.strictEqual(publicState(s).recap, null);
+  run(s, 'recap.set', { set: { title: 'Demo Recap', intro: 'Line one\n\nLine two' } });
+  assert.strictEqual(publicState(s).recap, null, 'a written but unpublished recap stays private');
+  s.recap.photos.push({ id: 'aaaaaaaaaaaaaaaa.jpg', caption: '' }, { id: 'bbbbbbbbbbbbbbbb.jpg', caption: '' });
+  run(s, 'recap.set', { set: { published: true } });
+  run(s, 'recap.photo', { id: 'bbbbbbbbbbbbbbbb.jpg', set: { caption: 'Champs' } });
+  run(s, 'recap.photo.move', { id: 'bbbbbbbbbbbbbbbb.jpg', by: -1 });
+  run(s, 'recap.cover', { id: 'aaaaaaaaaaaaaaaa.jpg' });
+  let r = publicState(s).recap;
+  assert.deepStrictEqual(r.photos.map(p => [p.id[0], p.caption]), [['b', 'Champs'], ['a', '']]);
+  assert.strictEqual(r.cover, 'aaaaaaaaaaaaaaaa.jpg');
+  assert.strictEqual(r.intro, 'Line one\n\nLine two');
+  run(s, 'recap.photo.remove', { id: 'aaaaaaaaaaaaaaaa.jpg' });
+  r = publicState(s).recap;
+  assert.strictEqual(r.cover, '', 'removing the cover photo clears the cover');
+  assert.strictEqual(r.photos.length, 1);
+  assert.ok(run(s, 'recap.photo', { id: 'nope', set: { caption: 'x' } }).error);
+  assert.ok(!('at' in r.photos[0]) && !('by' in r.photos[0]), 'who uploaded stays off the public page');
+});
