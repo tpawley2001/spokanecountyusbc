@@ -395,3 +395,46 @@ test('stepladder: lowest seeds first, winner moves up, a tie waits for the roll-
   assert.deepStrictEqual(L.lines.map(l => [l.e.seed, l.place]), [[1, 1], [3, 2], [2, 3]]);
   assert.deepStrictEqual(TM.standings(s, 'sl', 'scratch').lines[0].e.id, sl[0].id);
 });
+
+test('a result by hand decides both sides of the match and goes when the pairing changes', () => {
+  const s = roundsDemo(8);
+  run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] });
+  const [a, b, c, d] = s.entries.filter(e => e.ev === 'mp').sort((x, y) => x.seed - y.seed);
+  run(s, 'match.pairs', { ev: 'mp', games: { 0: [[a.id, b.id], [c.id, d.id]] } });
+  run(s, 'match.result', { entry: a.id, game: 0, value: 'W' });
+  run(s, 'match.result', { entry: b.id, game: 0, value: 'W' });   // the other side wins instead: not both
+  assert.deepStrictEqual([TM.matchResult(s, 'mp', a, 0), TM.matchResult(s, 'mp', b, 0)], ['L', 'W']);
+  // same field advanced again: pairings and results stay
+  run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] });
+  assert.strictEqual(TM.matchResult(s, 'mp', b, 0), 'W');
+  // a different field while a result by hand stands: refused
+  assert.match(run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e5'] }).error, /by hand/);
+  // b now meets c: the result set against a no longer counts
+  run(s, 'match.pairs', { ev: 'mp', games: { 0: [[b.id, c.id], [a.id, d.id]] } });
+  assert.strictEqual(TM.matchResult(s, 'mp', b, 0), null);
+});
+
+test('public page carries the same pins as the desk when a qualifier is withdrawn after the cut', () => {
+  const s = roundsDemo(8);
+  run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] });
+  run(s, 'entry.withdraw', { id: 'e1' });
+  const lead = st => TM.standings(st, 'mp', 'scratch').lines.map(l => [l.e.id, l.grand]);
+  assert.deepStrictEqual(lead(publicState(JSON.parse(JSON.stringify(s)))), lead(s));
+  assert.strictEqual(TM.standings(s, 'q', 'scratch').lines.some(l => l.e.id === 'e1'), false);
+});
+
+test('stepladder: a roll-off result stays with its matchup when an earlier game is corrected', () => {
+  const s = roundsDemo(8);
+  run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] });
+  run(s, 'round.advance', { ev: 'sl', ids: ['e1', 'e2', 'e3'].map(f => s.entries.find(e => e.ev === 'mp' && e.from === f).id) });
+  const [s1, s2, s3] = s.entries.filter(e => e.ev === 'sl').sort((x, y) => x.seed - y.seed);
+  const sc = (e, g, v) => run(s, 'score', { entry: e.id, member: e.members[0], game: g, value: v });
+  sc(s3, 0, 210); sc(s2, 0, 200);       // seed 3 moves up
+  sc(s3, 1, 190); sc(s1, 1, 190);       // tied final
+  run(s, 'match.result', { entry: s1.id, game: 1, value: 'W' });   // seed 1 wins the roll-off
+  assert.strictEqual(TM.ladder(s, 'sl').lines[0].e.id, s1.id);
+  sc(s3, 0, 190);                        // correction: seed 2 won game 1 after all
+  const L = TM.ladder(s, 'sl');
+  assert.strictEqual(L.games[1].a.id, s2.id);
+  assert.strictEqual(L.games[1].win, null);   // the roll-off was against seed 3, not seed 2
+});

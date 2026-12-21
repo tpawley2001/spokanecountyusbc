@@ -57,6 +57,22 @@
 
   const matches = names => !ui.q || names.some(n => n.toLowerCase().includes(ui.q.toLowerCase()));
 
+  // The round after this event (match play, stepladder). Once entries have advanced, the rows that went
+  // through are marked (a roll-off at the cut can make that differ from the places); before that, a line
+  // under the top N, drawn only in the event's own standing (handicap or scratch) and only once scores are in.
+  function cutInfo(evId, lines, div) {
+    const next = TM.nextRounds(s, evId)[0];
+    if (!next) return null;
+    const went = new Set(s.entries.filter(e => e.ev === next.id && !e.withdrawn && e.from).map(e => e.from));
+    if (went.size) return { next, went };
+    const own = TM.isRound(s, evId) || (TM.isScratchEvent(s, evId) ? 'scratch' : 'hdcp') === div;
+    const n = TM.takeCount(s, next.id), started = lines.filter(l => l.started);
+    if (!own || !n || started.length <= n) return null;
+    const tied = started[n].place === started[n - 1].place;
+    return { next, n, label: '▲ top ' + n + ' advance to ' + next.name + (tied ? ' (tied at the cut: roll-off)' : '') };
+  }
+  const wentMark = (cut, l) => (cut && cut.went && cut.went.has(l.e.id) ? h('span', { class: 'tm-adv' }, ' → ' + cut.next.name) : null);
+
   function tieMark(l) {
     if (l.tie) return h('span', { class: 'tm-tie', title: l.rolloff ? 'Tied: settled by a roll-off' : 'Tied: shares the place; the prizes for the places they fill are split equally' }, l.rolloff ? ' RO' : ' T');
     if (l.onScratch) return h('span', { class: 'tm-tie', title: 'Tied on handicap total; placed by the higher scratch score' }, ' s');
@@ -84,8 +100,7 @@
     const rows = [];
     const totals = new Map();
     let cashDrawn = false, cutDrawn = false;
-    // the round after this one (match play, stepladder): a line under the places that advance
-    const next = TM.nextRounds(s, ui.ev)[0], cut = next ? TM.takeCount(s, next.id) : 0;
+    const cut = cutInfo(ui.ev, lines, div);
     if (!s.entries.length && !s.tournament.showRoster) {
       $('tm-note').textContent = '';
       $('tm-body').replaceChildren(h('tr', null, h('td', { colspan: cols }, s.tournament.entryCount ?
@@ -97,8 +112,8 @@
       if (ui.squad && l.e.squad !== ui.squad) return;
       if (!matches(l.members.map(m => m.b.name).concat(l.e.name || []))) return;
       const cashing = l.place != null && l.place <= cash;
-      if (cut && !cutDrawn && !ui.q && !ui.squad && rows.length && !(l.place != null && l.place <= cut)) {
-        rows.push(h('tr', { class: 'cutline' }, h('td', { colspan: cols }, '▲ advance to ' + next.name + ' (top ' + cut + ')')));
+      if (cut && cut.n && !cutDrawn && !ui.q && !ui.squad && rows.length && !(l.started && l.place <= cut.n)) {
+        rows.push(h('tr', { class: 'cutline' }, h('td', { colspan: cols }, cut.label)));
         cutDrawn = true;
       }
       if (cash && !cashing && !cashDrawn && !ui.q && !ui.squad && rows.length) {
@@ -106,7 +121,7 @@
         cashDrawn = true;
       }
       const sq = TM.squad(s, l.e.squad);
-      const nameCell = h('td', null, h('strong', null, TM.entryName(s, l.e)),
+      const nameCell = h('td', null, h('strong', null, TM.entryName(s, l.e)), wentMark(cut, l),
         h('span', { class: 'tm-mem' }, (ev.size > 2 ? l.members.map(m => m.b.name).join(', ') + ' · ' : '') +
           (s.tournament.squads.length > 1 ? sq.label : '') + (l.e.lane ? ' · Lane ' + l.e.lane : '')));
       const changed = lastTotals.size && lastTotals.get(l.e.id) !== l.scratch;
@@ -161,33 +176,35 @@
     $('tm-body').replaceChildren(...rows);
   }
 
-  // Match play: pins carried in, each game with W/L/T, won-lost, bonus pins, total.
+  // Later rounds: match play (pins carried in, each game with W/L/T, won-lost, bonus pins, total), or a
+  // standard round cut from the one before (carried pins + this round's games).
   function renderMatch() {
-    const ev = TM.evOf(s, ui.ev), n = ev.games || 3, hd = !TM.isScratchEvent(s, ui.ev);
+    const ev = TM.evOf(s, ui.ev), n = ev.games || 3, hd = !TM.isScratchEvent(s, ui.ev), mp = ev.format === 'match';
     const { lines } = TM.standings(s, ui.ev, hd ? 'hdcp' : 'scratch');
     const gcols = Array.from({ length: n }, (_, i) => i);
-    $('tm-note').textContent = lines.length + ' in ' + ev.name + ' · ' + n + ' games head to head' + (ev.bonus ? ' · ' + ev.bonus + ' bonus pins a win' : '') +
+    $('tm-note').textContent = lines.length + ' in ' + ev.name + ' · ' + n + ' games' + (mp ? ' head to head' : '') + (mp && ev.bonus ? ' · ' + ev.bonus + ' bonus pins a win' : '') +
       (ev.carry ? ' · pins carry over from ' + TM.evOf(s, ev.from).name : '') + (hd ? ' · games shown scratch; totals include handicap' : '') + tieNote(lines);
     $('tm-thead').replaceChildren(h('tr', null, h('th', null, 'Pl'), h('th', null, ev.size > 1 ? 'Entry' : 'Bowler'),
       ev.carry ? h('th', { class: 'num hide-sm' }, 'Carried') : null, ...gcols.map(i => h('th', { class: 'num hide-sm hide-md' }, 'G' + (i + 1))),
-      h('th', { class: 'num' }, 'W-L'), hd ? h('th', { class: 'num hide-sm' }, 'Hdcp') : null, h('th', { class: 'num hide-sm' }, 'Bonus'), h('th', { class: 'num' }, 'Total')));
-    const cols = 5 + n + (ev.carry ? 1 : 0) + (hd ? 1 : 0);
-    const next = TM.nextRounds(s, ui.ev)[0], cut = next ? TM.takeCount(s, next.id) : 0;
+      mp ? h('th', { class: 'num' }, 'W-L') : null, hd ? h('th', { class: 'num hide-sm' }, 'Hdcp') : null, mp ? h('th', { class: 'num hide-sm' }, 'Bonus') : null, h('th', { class: 'num' }, 'Total')));
+    const cols = 3 + n + (ev.carry ? 1 : 0) + (hd ? 1 : 0) + (mp ? 2 : 0);
+    const cut = cutInfo(ui.ev, lines, hd ? 'hdcp' : 'scratch');
     const rows = [];
     let cutDrawn = false;
     lines.forEach(l => {
       if (!matches(l.members.map(m => m.b.name).concat(l.e.name || []))) return;
-      if (cut && !cutDrawn && !ui.q && rows.length && !(l.place != null && l.place <= cut)) {
-        rows.push(h('tr', { class: 'cutline' }, h('td', { colspan: cols }, '▲ advance to ' + next.name + ' (top ' + cut + ')'))); cutDrawn = true;
+      if (cut && cut.n && !cutDrawn && !ui.q && rows.length && !(l.started && l.place <= cut.n)) {
+        rows.push(h('tr', { class: 'cutline' }, h('td', { colspan: cols }, cut.label))); cutDrawn = true;
       }
-      const g = i => l.games[i] == null ? h('span', { class: 'tm-dim' }, '–') : [String(l.games[i]), l.res[i] ? h('span', { class: 'tm-wl ' + l.res[i] }, l.res[i]) : null];
+      const r = i => (l.res && l.res[i]) || null;
+      const g = i => l.games[i] == null ? (r(i) ? h('span', { class: 'tm-wl ' + r(i) }, r(i)) : h('span', { class: 'tm-dim' }, '–')) : [String(l.games[i]), r(i) ? h('span', { class: 'tm-wl ' + r(i) }, r(i)) : null];
       rows.push(h('tr', { class: 'row' },
         h('td', { class: 'pl' }, l.place == null ? '–' : l.place, tieMark(l)),
-        h('td', null, h('strong', null, TM.entryName(s, l.e)), h('span', { class: 'tm-mem' }, l.e.seed ? 'Seed ' + l.e.seed : '')),
+        h('td', null, h('strong', null, TM.entryName(s, l.e)), wentMark(cut, l), h('span', { class: 'tm-mem' }, l.e.seed ? 'Seed ' + l.e.seed : '')),
         ev.carry ? cell(l.carry, 'hide-sm') : null, ...gcols.map(i => h('td', { class: 'num hide-sm hide-md' }, g(i))),
-        cell(l.w + '-' + l.l + (l.t ? '-' + l.t : '')), hd ? cell(l.hdcp, 'hide-sm') : null, cell(l.bonus, 'hide-sm'), cell(l.grand, 'tot')));
+        mp ? cell(l.w + '-' + l.l + (l.t ? '-' + l.t : '')) : null, hd ? cell(l.hdcp, 'hide-sm') : null, mp ? cell(l.bonus, 'hide-sm') : null, cell(l.grand, 'tot')));
     });
-    if (!rows.length) rows.push(h('tr', null, h('td', { colspan: cols }, lines.length ? 'No matches.' : 'Match play starts once the cut is made.')));
+    if (!rows.length) rows.push(h('tr', null, h('td', { colspan: cols }, lines.length ? 'No matches.' : ev.name + ' starts once the cut is made.')));
     $('tm-body').replaceChildren(...rows);
   }
   // Stepladder: each game in order, then the places.
@@ -216,7 +233,7 @@
     header();
     if (!ui.ev) { $('tm-thead').replaceChildren(); $('tm-body').replaceChildren(); $('tm-note').textContent = 'Events have not been set up yet.'; return; }
     const f = ui.ev === 'ae' ? '' : TM.fmt(s, ui.ev);
-    ui.ev === 'ae' ? renderAE() : f === 'match' ? renderMatch() : f === 'ladder' ? renderLadder() : renderEvent();
+    ui.ev === 'ae' ? renderAE() : f === 'ladder' ? renderLadder() : TM.isRound(s, ui.ev) ? renderMatch() : renderEvent();
   }
 
   $('tm-div').addEventListener('click', e => {

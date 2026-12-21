@@ -46,11 +46,11 @@
   const divKept = (s, e) => !!e.divKeep && e.divKeep === e.ev && e.divKeepAvg === teamAvg(s, e);
   function divEvent(s, e) {
     const ev = evOf(s, e.ev), a = teamAvg(s, e);
-    if (divKept(s, e)) return e.ev;
+    if (divKept(s, e) || isRound(s, e.ev)) return e.ev;   // later rounds are filled by advancing, never by average
     if (!hasRange(ev) || a == null || fitsDiv(ev, a)) return e.ev;
     const q = squad(s, e.squad), inSq = q.events && q.events.length ? q.events : null;
     const to = s.tournament.events.find(x => x.id !== e.ev && x.size === ev.size && (x.div || 'hdcp') === (ev.div || 'hdcp')
-      && hasRange(x) && fitsDiv(x, a) && (!inSq || inSq.includes(x.id)));
+      && hasRange(x) && fitsDiv(x, a) && !isRound(s, x.id) && (!inSq || inSq.includes(x.id)));
     return to ? to.id : null;
   }
   function bowler(s, id) { return s.bowlers.find(b => b.id === id) || { id, name: '?', avg: null }; }
@@ -145,7 +145,15 @@
     }
     return hd && cfg.mode === 'team' ? t + entryHc(s, e) : t;
   }
-  const setResult = (s, ev, id, i) => { const x = mstate(s, ev).set; return (x && x[id] && x[id][i]) || null; };
+  // A result set by hand counts only against the opponent it was set against (m.vs[id][g]; '' = no opponent):
+  // after a pairing change, or an earlier stepladder game that sends someone else up, it no longer applies.
+  // Results kept from before m.vs existed (none recorded) always count.
+  function setResult(s, ev, id, i, opp) {
+    const m = mstate(s, ev), r = m.set && m.set[id] && m.set[id][i];
+    if (!r) return null;
+    const vs = m.vs && m.vs[id] ? m.vs[id][i] : undefined;
+    return vs === undefined || vs === (opp || '') ? r : null;
+  }
   function opponent(s, ev, e, i) {
     const p = (mstate(s, ev).games[i] || []).find(x => x.includes(e.id));
     if (!p) return undefined;   // not paired this game
@@ -153,11 +161,11 @@
     return o ? s.entries.find(x => x.id === o) || null : null;   // null = a bye
   }
   function matchResult(s, ev, e, i) {
-    const own = setResult(s, ev, e.id, i);
-    if (own) return own;
     const o = opponent(s, ev, e, i);
+    const own = setResult(s, ev, e.id, i, o && o.id);
+    if (own) return own;
     if (!o) return null;
-    const theirs = setResult(s, ev, o.id, i);
+    const theirs = setResult(s, ev, o.id, i, e.id);
     if (theirs) return theirs === 'W' ? 'L' : theirs === 'L' ? 'W' : 'T';
     const a = gameScore(s, e, i), b = gameScore(s, o, i);
     if (a == null || b == null) return null;
@@ -169,7 +177,7 @@
     if (e.carry != null) return e.carry;
     const ev = evOf(s, e.ev);
     if (!ev.carry || !e.from || depth > 6) return 0;
-    const src = s.entries.find(x => x.id === e.from);
+    const src = s.entries.find(x => x.id === e.from && x.ev === ev.from);
     return src ? roundLine(s, src, depth + 1).grand : 0;
   }
   // entryLine plus the round's extras: carry (pins brought in), res (W/L/T per game), w/l/t, bonus, and
@@ -201,7 +209,7 @@
       const sa = a ? gameScore(s, a, i) : null, sb = gameScore(s, b, i);
       let win = null;
       if (a) {
-        const ra = setResult(s, ev, a.id, i), rb = setResult(s, ev, b.id, i);
+        const ra = setResult(s, ev, a.id, i, b.id), rb = setResult(s, ev, b.id, i, a.id);
         if (ra === 'W' || rb === 'L') win = a;
         else if (rb === 'W' || ra === 'L') win = b;
         else if (sa != null && sb != null && sa !== sb) win = sa > sb ? a : b;
@@ -279,7 +287,7 @@
       if (!round) return entryLine(s, e);
       const l = roundLine(s, e, 0);
       l.key = l.grand;
-      if (l.carry) l.started = true;   // carried pins rank the round before its first game
+      if (l.carry || l.w + l.l + l.t) l.started = true;   // carried pins (or a result by hand) rank it before its first game
       return l;
     });
     const ratio = evOf(s, ev).prizeRatio || (round ? 0 : s.tournament.prizeRatio);

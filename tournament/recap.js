@@ -42,12 +42,14 @@
   function highlights() {
     const t = s.tournament, cards = [];
     for (const ev of t.events) {
+      if (TM.nextRounds(s, ev.id).length) continue;   // qualifying / match play leaders aren't champions: the last round decides
       const { lines } = TM.standings(s, ev.id, divOf(ev.id));
       const top = lines.filter(l => l.started && l.place === 1);
       if (!top.length) continue;
       cards.push(h('div', { class: 'rp-card champ' }, h('div', { class: 'rp-card-h' }, '🏆 ' + ev.name + (top.length > 1 ? ' co-champions' : ' champion' + (ev.size > 1 ? 's' : ''))),
         ...top.map(l => h('div', { class: 'rp-champ' }, h('strong', null, who(l)), memLine(l) ? h('div', { class: 'rp-mem' }, memLine(l)) : null,
-          h('div', { class: 'rp-score' }, divOf(ev.id) === 'hdcp' ? l.total + ' (' + l.scratch + ' scratch + ' + l.hdcp + ' handicap)' : l.scratch + ' scratch')))));
+          h('div', { class: 'rp-score' }, TM.fmt(s, ev.id) === 'ladder' ? 'Won the stepladder finals' : l.grand != null ? l.grand + ' total pins' + (l.carry ? ' (' + l.carry + ' carried in)' : '') :
+            divOf(ev.id) === 'hdcp' ? l.total + ' (' + l.scratch + ' scratch + ' + l.hdcp + ' handicap)' : l.scratch + ' scratch')))));
     }
     const games = [], series = [];
     for (const e of s.entries) {
@@ -78,6 +80,7 @@
     const done = lines.filter(l => l.started);
     if (!done.length) return h('p', { class: 'tm-note' }, 'No scores yet.');
     const cell = (v, cls) => h('td', { class: 'num ' + (cls || '') }, v == null ? '–' : v);
+    if (TM.isRound(s, evId)) return roundTable(ev, lines, done, gcols, cell);
     return h('div', { class: 'table-wrap' }, h('table', { class: 'tm-table rp-table' },
       h('thead', null, h('tr', null, h('th', null, 'Pl'), h('th', null, ev.size > 2 ? 'Team' : ev.size === 2 ? 'Pair' : 'Bowler'),
         ...gcols.map(i => h('th', { class: 'num hide-sm' }, 'G' + (i + 1))), h('th', { class: 'num' + (hd ? ' hide-sm' : '') }, 'Scratch'),
@@ -90,6 +93,19 @@
             prize ? h('span', { class: 'rp-prize' }, smart() ? 'SMART scholarship' : 'Prize winner') : null),
           ...gcols.map(i => cell(l.games[i], 'hide-sm')), cell(l.scratch, hd ? 'hide-sm' : ''), hd ? cell(l.hdcp, 'hide-sm') : null, hd ? cell(l.total, 'tot') : null);
       }))));
+  }
+
+  // Later rounds: match play shows pins carried in, W-L, bonus pins and the grand total; a stepladder its games.
+  function roundTable(ev, lines, done, gcols, cell) {
+    const ladder = TM.fmt(s, ev.id) === 'ladder', match = TM.fmt(s, ev.id) === 'match';
+    return h('div', { class: 'table-wrap' }, h('table', { class: 'tm-table rp-table' },
+      h('thead', null, h('tr', null, h('th', null, 'Pl'), h('th', null, ev.size > 1 ? 'Entry' : 'Bowler'), ...gcols.map(i => h('th', { class: 'num hide-sm' }, 'G' + (i + 1))),
+        ladder ? null : h('th', { class: 'num hide-sm' }, 'Carried'), match ? h('th', { class: 'num' }, 'W-L') : null, match ? h('th', { class: 'num hide-sm' }, 'Bonus') : null,
+        ladder ? null : h('th', { class: 'num' }, 'Total'))),
+      h('tbody', null, ...done.map(l => h('tr', { class: l.place === 1 ? 'cashing' : '' },
+        h('td', { class: 'pl' }, l.place == null ? '–' : l.place, l.tie ? h('span', { class: 'tm-tie' }, ' T') : null), h('td', null, h('strong', null, who(l))),
+        ...gcols.map(i => cell(l.games[i], 'hide-sm')), ladder ? null : cell(l.carry, 'hide-sm'), match ? cell(l.w + '-' + l.l + (l.t ? '-' + l.t : '')) : null,
+        match ? cell(l.bonus, 'hide-sm') : null, ladder ? null : cell(l.grand, 'tot'))))));
   }
 
   function standings() {

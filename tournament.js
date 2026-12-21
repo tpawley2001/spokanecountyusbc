@@ -97,7 +97,11 @@ function publicState(s) {
   const t = s.tournament;
   const started = Object.values(s.scores).some(gs => gs.some(x => x != null));   // a blank totals-only entry is not a start
   const show = t.showRoster || started;
-  const entries = show ? s.entries.filter(e => !e.withdrawn).map(e => ({ id: e.id, ev: e.ev, squad: e.squad,
+  // a withdrawn entry a later round still leans on (its pins carry, or it was someone's opponent) goes out
+  // marked withdrawn, so the public page figures the same totals as the desk
+  const need = new Set(s.entries.filter(e => !e.withdrawn && e.from).map(e => e.from));
+  for (const m of Object.values(s.matches || {})) for (const g of m.games || []) for (const p of g || []) p.forEach(id => id && need.add(id));
+  const entries = show ? s.entries.filter(e => !e.withdrawn || need.has(e.id)).map(e => ({ id: e.id, ev: e.ev, squad: e.squad, withdrawn: e.withdrawn ? true : undefined,
     lane: t.showLanes === false ? '' : e.lane, name: e.name, members: e.members, avg: e.avg, teamAvg: e.teamAvg, teamHc: e.teamHc,
     seed: e.seed, from: e.from, carry: e.carry })) : [];
   const used = new Set(entries.flatMap(e => e.members));
@@ -775,8 +779,9 @@ const OPS = {
     const src = ids.map(id => s.entries.find(e => e.id === id && e.ev === ev.from && !e.withdrawn));
     if (!ids.length || ids.length > 200 || src.some(x => !x) || new Set(ids).size !== ids.length) return { error: 'Those entries changed on another desk. Reload the page.' };
     if (src.some(x => x.members.length !== ev.size)) return { error: `${ev.name} takes ${ev.size} bowler${ev.size > 1 ? 's' : ''} per entry.` };
-    if (ev.format === 'ladder' && ids.length < 2) return { error: 'A stepladder needs at least 2.' };
+    if (ev.format === 'ladder' && (ids.length < 2 || ids.length > 12)) return { error: 'A stepladder takes 2 to 12.' };
     const cur = s.entries.filter(e => e.ev === ev.id);
+    if (cur.some(e => !e.withdrawn && s.final[e.squad])) return { error: 'This round\'s squad is marked final. Reopen it first.' };
     const same = (a, c) => a.members.length === c.members.length && a.members.every(m => c.members.includes(m));
     // With scores in the round only the same entries may advance again, to link and seed them where they
     // have no seed yet (a round imported before rounds existed); anything else would move scores around.
@@ -788,8 +793,11 @@ const OPS = {
     const sq = t.squads.find(q => (q.events || []).includes(ev.id));
     if (!sq) return { error: `Put ${ev.name} in a squad first (Setup → Squads).` };
     const used = new Set(), seeds = [];
+    // a withdrawn entry with scores is never brought back (its old games would count again): a new one is made
+    const reusable = c => !used.has(c.id) && !(c.withdrawn && hasScores(s, c));
+    const before = cur.filter(e => !e.withdrawn).map(e => e.id + ':' + e.seed).sort().join('|');
     src.forEach((x, i) => {
-      let e = cur.find(c => !used.has(c.id) && c.from === x.id) || cur.find(c => !used.has(c.id) && same(c, x));
+      let e = cur.find(c => reusable(c) && c.from === x.id) || cur.find(c => reusable(c) && same(c, x));
       if (!e) {
         e = { id: newId('e'), ev: ev.id, squad: sq.id, lane: '', name: x.name || '', members: x.members.slice(), paid: !(ev.fee > 0), method: '', src: 'advance',
           note: '', created: new Date().toISOString(), by: who(req) };
@@ -801,8 +809,12 @@ const OPS = {
       seeds.push({ seed: i + 1, id: e.id, from: x.id });
     });
     const out = cur.filter(e => !used.has(e.id) && !e.withdrawn);
+    // a new field (or new seeds) makes the pairings and results by hand stale; the same field keeps them
+    const changed = before !== s.entries.filter(e => e.ev === ev.id && !e.withdrawn && !out.includes(e)).map(e => e.id + ':' + e.seed).sort().join('|');
+    const m = s.matches && s.matches[ev.id];
+    if (changed && m && Object.keys(m.set || {}).length) return { error: 'This round has results set by hand. Clear them before changing who advanced.' };
     out.forEach(e => { e.withdrawn = new Date().toISOString(); });
-    if (s.matches) delete s.matches[ev.id];   // pairings and results belonged to the old field
+    if (changed && s.matches) delete s.matches[ev.id];
     if (ev.format === 'ladder') ev.games = Math.max(1, ids.length - 1);
     return { log: { ev: ev.id, seeds, withdrawn: out.map(e => e.id) }, result: { count: ids.length } };
   },
@@ -825,9 +837,17 @@ const OPS = {
         for (const id of p) if (id != null) { if (!ids.has(id)) return { error: 'An entry in those pairings is not in this round. Reload the page.' }; if (seen.has(id)) return { error: `Game ${g + 1}: an entry is paired twice.` }; seen.add(id); }
       }
     }
-    for (const [k, pairs] of set) { const g = Number(k); before[g] = m.games[g] || null; m.games[g] = pairs.map(p => [String(p[0]), p[1] == null ? null : String(p[1])]); }
+    const oppIn = (ps, id) => { const p = (ps || []).find(x => x.includes(id)); return p ? (p[0] === id ? p[1] : p[0]) || '' : undefined; };
+    const cleared = [];
+    for (const [k, pairs] of set) {
+      const g = Number(k), next = pairs.map(p => [String(p[0]), p[1] == null ? null : String(p[1])]);
+      before[g] = m.games[g] || null;
+      // a result set by hand belongs to its matchup: a new opponent this game clears it
+      for (const id of Object.keys(m.set)) if (m.set[id][g] && oppIn(before[g], id) !== oppIn(next, id)) { clearResult(m, id, g); cleared.push({ id, game: g + 1 }); }
+      m.games[g] = next;
+    }
     for (let g = 0; g < n; g++) if (!m.games[g]) m.games[g] = [];
-    return { log: { ev: ev.id, games: Object.fromEntries(set.map(([k]) => [Number(k) + 1, m.games[Number(k)]])), before } };
+    return { log: { ev: ev.id, games: Object.fromEntries(set.map(([k]) => [Number(k) + 1, m.games[Number(k)]])), before, ...(cleared.length ? { cleared } : {}) } };
   },
   // A result by hand for one game of match play or a stepladder: 'W' | 'L' | 'T', or null = figure it from
   // the scores again. For a roll-off, or a result kept without its pairing.
@@ -839,12 +859,20 @@ const OPS = {
     if (s.final[e.squad]) return { error: 'This squad is marked final. Reopen it to change results.' };
     if (!(Number.isInteger(b.game) && b.game >= 0 && b.game < (ev.games || 3))) return { error: 'Unknown game.' };
     if (b.value != null && !['W', 'L', 'T'].includes(b.value)) return { error: 'The result is W, L or T.' };
-    const m = matchesOf(s, ev.id), r = (m.set[e.id] = m.set[e.id] || []);
-    const before = r[b.game] || null;
-    r[b.game] = b.value || null;
-    while (r.length && r[r.length - 1] == null) r.pop();
-    if (!r.length) delete m.set[e.id];
-    return { log: { id: e.id, game: b.game + 1, before, after: b.value || null } };
+    const m = matchesOf(s, ev.id), g = b.game;
+    // the opponent this game: the pairing (match play) or the stepladder game this entry is in
+    let opp;
+    if (ev.format === 'match') { const o = TM.opponent(s, ev.id, e, g); opp = o ? o.id : ''; }
+    else {
+      const x = TM.ladder(s, ev.id).games[g];
+      if (!x || !x.a || (x.a.id !== e.id && x.b.id !== e.id)) return { error: 'That bowler isn\'t in that stepladder game yet.' };
+      opp = x.a.id === e.id ? x.b.id : x.a.id;
+    }
+    const before = (m.set[e.id] || [])[g] || null;
+    clearResult(m, e.id, g);
+    if (opp) clearResult(m, opp, g);   // one result per matchup: the entry's own result decides both sides
+    if (b.value) { (m.set[e.id] = m.set[e.id] || [])[g] = b.value; (m.vs = m.vs || {}); (m.vs[e.id] = m.vs[e.id] || [])[g] = opp; }
+    return { log: { id: e.id, game: g + 1, vs: opp || null, before, after: b.value || null } };
   },
   'inbox.dismiss': (s, b) => {
     const i = (s.inbox || []).find(x => x.at === b.at);
@@ -861,6 +889,15 @@ function hdcpCfg(x, prev) {
 }
 
 const hasScores = (s, e) => Object.keys(s.scores).some(k => k.startsWith(e.ev + ':' + e.id + ':') && s.scores[k].some(x => x != null));
+function clearResult(m, id, g) {
+  for (const k of ['set', 'vs']) {
+    const r = m[k] && m[k][id];
+    if (!r) continue;
+    r[g] = null;
+    while (r.length && r[r.length - 1] == null) r.pop();
+    if (!r.length) delete m[k][id];
+  }
+}
 const matchesOf = (s, ev) => { s.matches = s.matches || {}; const m = (s.matches[ev] = s.matches[ev] || { games: [], set: {} }); m.games = m.games || []; m.set = m.set || {}; return m; };
 // Rounds on an event (see core.js): format, the round before, how many advance, carried pins, bonus pins.
 // Returns an error message, or '' when the settings are fine.
@@ -869,6 +906,7 @@ function roundCfg(s, ev, x) {
   const f = ['normal', 'match', 'ladder'].includes(x.format) ? x.format : (x.format == null ? ev.format || 'normal' : 'normal');
   if (f === 'normal') delete ev.format; else ev.format = f;
   const from = x.from === undefined ? ev.from : x.from || '';
+  if (ev.from && from !== ev.from && s.entries.some(e => e.ev === ev.id && !e.withdrawn)) return 'Entries have advanced to this round already, so the round before can\'t change.';
   if (from) {
     if (from === ev.id || !t.events.some(e => e.id === from)) return 'Pick the round before from this tournament\'s other events.';
     for (let at = from, k = 0; at; k++) { if (at === ev.id || k > 20) return 'Those rounds go in a circle.'; at = (t.events.find(e => e.id === at) || {}).from; }
@@ -883,6 +921,8 @@ function roundCfg(s, ev, x) {
   if (ev.take) delete ev.takeRatio;
   const carry = x.carry === undefined ? ev.carry : !!x.carry;
   if (carry && ev.from && f !== 'ladder') ev.carry = true; else delete ev.carry;
+  const field = s.entries.filter(e => e.ev === ev.id && !e.withdrawn).length;
+  if (f === 'ladder' && field >= 2) ev.games = field - 1;   // one game per match, set by who advanced
   return '';
 }
 

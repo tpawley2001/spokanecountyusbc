@@ -748,20 +748,29 @@
       return card;
     }
     if (!src.length) { card.append(h('p', { class: 'tm-note' }, evName(ev.from) + ' has no scores yet. Its top ' + (n || 'entries') + ' advance here once it\'s bowled.')); return card; }
-    if (!ui.pick || ui.pick.ev !== ev.id) ui.pick = { ev: ev.id, ids: new Set(src.slice(0, n || src.length).map(l => l.e.id)) };
-    const cutTie = n && src[n] && lineKey(src[n]) === lineKey(src[n - 1]);
-    card.append(h('p', { class: 'tm-note' }, 'The top ' + (n || '?') + ' of ' + evName(ev.from) + ' are ticked. Seeds follow their place there. Untick or tick to change who advances, e.g. after a roll-off.'),
-      cutTie ? h('p', { class: 'bd-mini warn' }, '⚠ Tied at the cut: ' + src.filter(l => lineKey(l) === lineKey(src[n - 1])).map(l => TM.entryName(s, l.e)).join(', ') + ' (' + lineKey(src[n - 1]) + '). Settle it by the rules (roll-off), then tick the one who advances.') : null);
-    const rows = src.map((l, i) => h('tr', { class: i === n - 1 ? 'bd-cutrow' : '' },
+    // Until the board changes something here, the picks follow the standings as scores come in (auto).
+    // Seeds go in list order; ↑ moves an entry above the one it is tied with (a roll-off for the seed).
+    const ids = src.map(l => l.e.id);
+    if (!ui.pick || ui.pick.ev !== ev.id || ui.pick.auto) ui.pick = { ev: ev.id, auto: true, order: ids.slice(), ids: new Set(ids.slice(0, n || ids.length)) };
+    ui.pick.order = ui.pick.order.filter(id => ids.includes(id)).concat(ids.filter(id => !ui.pick.order.includes(id)));
+    const lineOf = id => src.find(l => l.e.id === id), list = ui.pick.order.map(lineOf);
+    const edit = () => { ui.pick.auto = false; renderScores(); };
+    const cutTie = n && src[n] && src[n].place === src[n - 1].place;
+    card.append(h('p', { class: 'tm-note' }, 'The top ' + (n || '?') + ' of ' + evName(ev.from) + ' are ticked. Seeds follow this list. Untick or tick to change who advances, and ↑ to put one of a tie ahead (a roll-off).'),
+      cutTie ? h('p', { class: 'bd-mini warn' }, '⚠ Tied at the cut: ' + src.filter(l => l.place === src[n - 1].place).map(l => TM.entryName(s, l.e)).join(', ') + ' (' + lineKey(src[n - 1]) + '). Settle it by the rules (roll-off), then tick the one who advances.') : null);
+    const rows = list.map((l, i) => h('tr', { class: i === n - 1 ? 'bd-cutrow' : '' },
       h('td', null, h('input', { type: 'checkbox', checked: ui.pick.ids.has(l.e.id), 'aria-label': 'Advance ' + TM.entryName(s, l.e),
-        onchange: x => { x.target.checked ? ui.pick.ids.add(l.e.id) : ui.pick.ids.delete(l.e.id); renderScores(); } })),
-      h('td', null, l.place, l.tie ? ' T' : ''), h('td', null, TM.entryName(s, l.e)), h('td', { class: 'num' }, lineKey(l))));
-    const k = src.filter(l => ui.pick.ids.has(l.e.id)).length;
+        onchange: x => { x.target.checked ? ui.pick.ids.add(l.e.id) : ui.pick.ids.delete(l.e.id); edit(); } })),
+      h('td', null, l.place, l.tie ? (l.rolloff ? ' RO' : ' T') : '',
+        i && list[i - 1].place === l.place ? h('button', { type: 'button', class: 'bd-btn small', style: 'margin-left:0.3rem', title: 'Put ahead of the entry it is tied with',
+          onclick: () => { const o = ui.pick.order, j = o.indexOf(l.e.id); [o[j - 1], o[j]] = [o[j], o[j - 1]]; edit(); } }, '↑') : null),
+      h('td', null, TM.entryName(s, l.e)), h('td', { class: 'num' }, lineKey(l))));
+    const k = list.filter(l => ui.pick.ids.has(l.e.id)).length;
     card.append(h('div', { class: 'table-wrap', style: 'max-height:22rem;overflow:auto' }, h('table', { class: 'tm-table' },
       h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Pl'), h('th', null, 'Entry'), h('th', { class: 'num' }, 'Total'))), h('tbody', null, ...rows))),
       h('div', { class: 'tm-controls', style: 'margin-top:0.6rem' },
         h('button', { type: 'button', class: 'bd-btn primary', disabled: fin || !k, onclick: async () => {
-          const ids = src.filter(l => ui.pick.ids.has(l.e.id)).map(l => l.e.id);
+          const ids = ui.pick.order.filter(id => ui.pick.ids.has(id));
           if (n && ids.length !== n && !confirm(ids.length + ' ticked, but the rule is the top ' + n + '. Advance ' + ids.length + ' anyway?')) return;
           if (await op({ op: 'round.advance', ev: ev.id, ids }, ids.length + ' advanced to ' + ev.name)) { ui.advOpen = false; ui.pick = null; }
         } }, 'Advance ' + k + ' to ' + ev.name),
@@ -770,6 +779,8 @@
   }
   // One side of a match: the entry, a box per bowler for this game, and its result.
   function gameInputs(e, g, fin) {
+    if (TM.pairGames(s, e)) return [h('input', { class: 'bd-gin', inputmode: 'numeric', disabled: fin, value: TM.pairGames(s, e)[g] ?? '', title: 'Total for the ' + (e.members.length === 2 ? 'pair' : 'team'),
+      'aria-label': TM.entryName(s, e) + ' total, game ' + (g + 1), onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } }, onchange: ev => setScore(e, TM.PAIR, g, ev.target) })];
     return e.members.map(m => h('input', { class: 'bd-gin', inputmode: 'numeric', disabled: fin, value: TM.games(s, e.ev, e, m)[g] ?? '',
       'aria-label': TM.bowler(s, m).name + ' game ' + (g + 1), title: e.members.length > 1 ? TM.bowler(s, m).name : null,
       onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } }, onchange: ev => setScore(e, m, g, ev.target) }));

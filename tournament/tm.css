@@ -271,3 +271,4 @@ tr.bd-withdrawn td:last-child { text-decoration: none; }
 .tm-wl.W { color: #155724; } .tm-wl.L { color: #9a1c1c; } .tm-wl.T { color: #856404; }
 table.tm-table tr.cutline td { background: #e8eef8; color: var(--navy); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-align: center; padding: 0.25rem; }
 .bd-lanes.bd-roundview { display: block; }
+.tm-adv { font-size: 0.72rem; font-weight: 700; color: var(--navy); margin-left: 0.3rem; }
