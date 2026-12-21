@@ -98,7 +98,8 @@ function publicState(s) {
   const started = Object.values(s.scores).some(gs => gs.some(x => x != null));   // a blank totals-only entry is not a start
   const show = t.showRoster || started;
   const entries = show ? s.entries.filter(e => !e.withdrawn).map(e => ({ id: e.id, ev: e.ev, squad: e.squad,
-    lane: t.showLanes === false ? '' : e.lane, name: e.name, members: e.members, avg: e.avg, teamAvg: e.teamAvg, teamHc: e.teamHc })) : [];
+    lane: t.showLanes === false ? '' : e.lane, name: e.name, members: e.members, avg: e.avg, teamAvg: e.teamAvg, teamHc: e.teamHc,
+    seed: e.seed, from: e.from, carry: e.carry })) : [];
   const used = new Set(entries.flatMap(e => e.members));
   const keep = ['name', 'season', 'center', 'dates', 'start', 'status', 'hdcp', 'prizeRatio', 'aeRatio', 'allEvents',
     'award', 'tieRule', 'events', 'squads', 'publicNote', 'showRoster'];
@@ -107,7 +108,7 @@ function publicState(s) {
   pt.entryCount = s.entries.filter(e => !e.withdrawn).length;
   return { rev: s.rev, updated: s.updated, tournament: pt,
     bowlers: s.bowlers.filter(b => used.has(b.id)).map(b => ({ id: b.id, name: b.name, avg: b.avg, aeH: !!(b.aeH || b.ae), aeS: !!(b.aeS || b.ae) })),
-    entries, scores: show ? s.scores : {}, final: s.final, recap: recapPublic(s) };
+    entries, scores: show ? s.scores : {}, matches: show ? s.matches || {} : {}, final: s.final, recap: recapPublic(s) };
 }
 // The recap (write-up + photos) is public only once the board publishes it; preview shows it anyway.
 function recapPublic(s, preview) {
@@ -738,6 +739,8 @@ const OPS = {
     if (ev.minAvg != null && ev.maxAvg != null && ev.minAvg > ev.maxAvg) return { error: 'The lowest team average is above the highest.' };
     // an event's own handicap rules (imported from TB where events differ) stay unless the caller sends new ones or null
     if (x.hdcp) ev.hdcp = hdcpCfg(x.hdcp, ev.hdcp || t.hdcp); else if (x.hdcp === null) delete ev.hdcp;
+    const err = roundCfg(s, ev, x);
+    if (err) return { error: err };   // nothing is saved when an op refuses
     return { log: { before, after: ev }, result: { id: ev.id } };
   },
   'event.remove': (s, b) => {
@@ -762,6 +765,87 @@ const OPS = {
     s.tournament.squads = s.tournament.squads.filter(q => q.id !== b.id);
     return { log: { removed: b.id } };
   },
+  // A later round (match play, stepladder): the entries picked from the round before, in seed order
+  // (b.ids). Entries already in the round for the same bowlers are kept (their id, lane and notes) and
+  // re-seeded; ones not picked this time are withdrawn. Refused once the round has scores.
+  'round.advance': (s, b, req) => {
+    const t = s.tournament, ev = t.events.find(x => x.id === b.ev);
+    if (!ev || !ev.from) return { error: 'That event is not a later round (Setup → event → Round before).' };
+    const ids = Array.isArray(b.ids) ? b.ids.map(String) : [];
+    const src = ids.map(id => s.entries.find(e => e.id === id && e.ev === ev.from && !e.withdrawn));
+    if (!ids.length || ids.length > 200 || src.some(x => !x) || new Set(ids).size !== ids.length) return { error: 'Those entries changed on another desk. Reload the page.' };
+    if (src.some(x => x.members.length !== ev.size)) return { error: `${ev.name} takes ${ev.size} bowler${ev.size > 1 ? 's' : ''} per entry.` };
+    if (ev.format === 'ladder' && ids.length < 2) return { error: 'A stepladder needs at least 2.' };
+    const cur = s.entries.filter(e => e.ev === ev.id);
+    const same = (a, c) => a.members.length === c.members.length && a.members.every(m => c.members.includes(m));
+    // With scores in the round only the same entries may advance again, to link and seed them where they
+    // have no seed yet (a round imported before rounds existed); anything else would move scores around.
+    if (cur.some(e => !e.withdrawn && hasScores(s, e))) {
+      const now = cur.filter(e => !e.withdrawn);
+      const ok = now.length === src.length && src.every((x, i) => now.some(e => same(e, x) && (e.seed == null || e.seed === i + 1)));
+      if (!ok) return { error: 'This round has scores already. Clear them before changing who advanced.' };
+    }
+    const sq = t.squads.find(q => (q.events || []).includes(ev.id));
+    if (!sq) return { error: `Put ${ev.name} in a squad first (Setup → Squads).` };
+    const used = new Set(), seeds = [];
+    src.forEach((x, i) => {
+      let e = cur.find(c => !used.has(c.id) && c.from === x.id) || cur.find(c => !used.has(c.id) && same(c, x));
+      if (!e) {
+        e = { id: newId('e'), ev: ev.id, squad: sq.id, lane: '', name: x.name || '', members: x.members.slice(), paid: !(ev.fee > 0), method: '', src: 'advance',
+          note: '', created: new Date().toISOString(), by: who(req) };
+        if (x.avg) e.avg = { ...x.avg };
+        s.entries.push(e);
+      }
+      delete e.withdrawn;
+      e.from = x.id; e.seed = i + 1; used.add(e.id);
+      seeds.push({ seed: i + 1, id: e.id, from: x.id });
+    });
+    const out = cur.filter(e => !used.has(e.id) && !e.withdrawn);
+    out.forEach(e => { e.withdrawn = new Date().toISOString(); });
+    if (s.matches) delete s.matches[ev.id];   // pairings and results belonged to the old field
+    if (ev.format === 'ladder') ev.games = Math.max(1, ids.length - 1);
+    return { log: { ev: ev.id, seeds, withdrawn: out.map(e => e.id) }, result: { count: ids.length } };
+  },
+  // Match play pairings: b.games = {gameIndex: [[entryId, entryId|null], …]} (null = a bye). One call can
+  // set the whole schedule. Every entry of the round may appear once a game.
+  'match.pairs': (s, b) => {
+    const ev = s.tournament.events.find(x => x.id === b.ev);
+    if (!ev || ev.format !== 'match') return { error: 'That event is not match play.' };
+    const n = ev.games || 3, ids = new Set(s.entries.filter(e => e.ev === ev.id && !e.withdrawn).map(e => e.id));
+    const set = b.games && typeof b.games === 'object' ? Object.entries(b.games) : [];
+    if (!set.length) return { error: 'No pairings sent.' };
+    if (s.entries.some(e => e.ev === ev.id && !e.withdrawn && s.final[e.squad])) return { error: 'This squad is marked final. Reopen it to change pairings.' };
+    const m = matchesOf(s, ev.id), before = {};
+    for (const [k, pairs] of set) {
+      const g = Number(k);
+      if (!(Number.isInteger(g) && g >= 0 && g < n) || !Array.isArray(pairs) || pairs.length > 100) return { error: 'Unknown game.' };
+      const seen = new Set();
+      for (const p of pairs) {
+        if (!Array.isArray(p) || p.length !== 2 || !p[0] || p[0] === p[1]) return { error: `Game ${g + 1}: each match needs two different entries (or one and a bye).` };
+        for (const id of p) if (id != null) { if (!ids.has(id)) return { error: 'An entry in those pairings is not in this round. Reload the page.' }; if (seen.has(id)) return { error: `Game ${g + 1}: an entry is paired twice.` }; seen.add(id); }
+      }
+    }
+    for (const [k, pairs] of set) { const g = Number(k); before[g] = m.games[g] || null; m.games[g] = pairs.map(p => [String(p[0]), p[1] == null ? null : String(p[1])]); }
+    for (let g = 0; g < n; g++) if (!m.games[g]) m.games[g] = [];
+    return { log: { ev: ev.id, games: Object.fromEntries(set.map(([k]) => [Number(k) + 1, m.games[Number(k)]])), before } };
+  },
+  // A result by hand for one game of match play or a stepladder: 'W' | 'L' | 'T', or null = figure it from
+  // the scores again. For a roll-off, or a result kept without its pairing.
+  'match.result': (s, b) => {
+    const e = s.entries.find(x => x.id === b.entry);
+    if (!e) return { error: 'That entry is gone.' };
+    const ev = s.tournament.events.find(x => x.id === e.ev) || {};
+    if (!['match', 'ladder'].includes(ev.format)) return { error: 'That event is not match play or a stepladder.' };
+    if (s.final[e.squad]) return { error: 'This squad is marked final. Reopen it to change results.' };
+    if (!(Number.isInteger(b.game) && b.game >= 0 && b.game < (ev.games || 3))) return { error: 'Unknown game.' };
+    if (b.value != null && !['W', 'L', 'T'].includes(b.value)) return { error: 'The result is W, L or T.' };
+    const m = matchesOf(s, ev.id), r = (m.set[e.id] = m.set[e.id] || []);
+    const before = r[b.game] || null;
+    r[b.game] = b.value || null;
+    while (r.length && r[r.length - 1] == null) r.pop();
+    if (!r.length) delete m.set[e.id];
+    return { log: { id: e.id, game: b.game + 1, before, after: b.value || null } };
+  },
   'inbox.dismiss': (s, b) => {
     const i = (s.inbox || []).find(x => x.at === b.at);
     if (!i) return { error: 'Not found.' };
@@ -774,6 +858,32 @@ function hdcpCfg(x, prev) {
   const n = (v, d, lo, hi) => { const k = parseInt(v, 10); return Number.isInteger(k) && k >= lo && k <= hi ? k : d; };
   return { base: n(x.base, p.base, 0, 300), pct: n(x.pct, p.pct, 0, 100), max: n(x.max, p.max, 0, 300), maxScore: n(x.maxScore, p.maxScore || 0, 0, 900), negPct: n(x.negPct, p.negPct || 0, 0, 100),
     min: x.min === '' || x.min == null ? (x.min === '' ? null : (p.min ?? null)) : n(x.min, p.min ?? null, -300, 0), mode: x.mode === 'team' ? 'team' : 'bowler' };
+}
+
+const hasScores = (s, e) => Object.keys(s.scores).some(k => k.startsWith(e.ev + ':' + e.id + ':') && s.scores[k].some(x => x != null));
+const matchesOf = (s, ev) => { s.matches = s.matches || {}; const m = (s.matches[ev] = s.matches[ev] || { games: [], set: {} }); m.games = m.games || []; m.set = m.set || {}; return m; };
+// Rounds on an event (see core.js): format, the round before, how many advance, carried pins, bonus pins.
+// Returns an error message, or '' when the settings are fine.
+function roundCfg(s, ev, x) {
+  const t = s.tournament;
+  const f = ['normal', 'match', 'ladder'].includes(x.format) ? x.format : (x.format == null ? ev.format || 'normal' : 'normal');
+  if (f === 'normal') delete ev.format; else ev.format = f;
+  const from = x.from === undefined ? ev.from : x.from || '';
+  if (from) {
+    if (from === ev.id || !t.events.some(e => e.id === from)) return 'Pick the round before from this tournament\'s other events.';
+    for (let at = from, k = 0; at; k++) { if (at === ev.id || k > 20) return 'Those rounds go in a circle.'; at = (t.events.find(e => e.id === at) || {}).from; }
+    ev.from = from;
+  } else delete ev.from;
+  if (f !== 'normal' && !ev.from) return (f === 'match' ? 'Match play' : 'A stepladder') + ' needs the round before (the one it is cut from).';
+  const int = (v, lo, hi) => { const n = v === '' || v == null ? NaN : Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
+  for (const [k, lo, hi] of [['take', 1, 200], ['takeRatio', 1, 50], ['bonus', 0, 300], ['bonusTie', 0, 300]]) {
+    const v = x[k] === undefined ? ev[k] : int(x[k], lo, hi);
+    if (v == null || !ev.from || (f !== 'match' && k.startsWith('bonus'))) delete ev[k]; else ev[k] = v;
+  }
+  if (ev.take) delete ev.takeRatio;
+  const carry = x.carry === undefined ? ev.carry : !!x.carry;
+  if (carry && ev.from && f !== 'ladder') ev.carry = true; else delete ev.carry;
+  return '';
 }
 
 // ── CSV export ─────────────────────────────────────────────────────

@@ -255,3 +255,19 @@ tr.bd-withdrawn td:last-child { text-decoration: none; }
 .bd-photo input { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; }
 .bd-photo-btns { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .bd-set .bd-check input { width: auto; }
+/* later rounds on the desk: match play pairings, stepladder games, the cut picker */
+.bd-match { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.bd-side { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; flex: 1 1 17rem; min-width: 0; }
+.bd-mno { font-weight: 700; color: var(--navy); min-width: 1.8rem; }
+.bd-vs { color: var(--muted); font-size: 0.8rem; }
+.bd-gin { font: inherit; font-size: 1rem; text-align: center; width: 4rem; padding: 0.35rem 0.2rem; border: 1px solid var(--border); border-radius: 6px; font-variant-numeric: tabular-nums; }
+.bd-gin.bad { border-color: var(--red); background: #fdecea; }
+.bd-gin.saved { border-color: #2e9e5b; }
+.bd-pick, .bd-res { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.4rem; border: 1px solid var(--border); border-radius: 6px; background: var(--white); max-width: 15rem; }
+.bd-res { max-width: 8.5rem; }
+.bd-cutrow td { border-bottom: 3px solid var(--navy); }
+/* public page: match play W/L marks and stepladder */
+.tm-wl { font-size: 0.7rem; font-weight: 700; margin-left: 0.15rem; }
+.tm-wl.W { color: #155724; } .tm-wl.L { color: #9a1c1c; } .tm-wl.T { color: #856404; }
+table.tm-table tr.cutline td { background: #e8eef8; color: var(--navy); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-align: center; padding: 0.25rem; }
+.bd-lanes.bd-roundview { display: block; }

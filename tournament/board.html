@@ -120,7 +120,7 @@
       <div class="tm-seg" id="s-ev" role="group" aria-label="Event"></div>
       <button type="button" class="bd-btn" id="s-final">Mark squad final</button>
     </div>
-    <p class="tm-note">Type each game as the lane finishes it and press Tab or Enter. It saves at once and shows on the public page within a few seconds. A house that reports only pair/team totals: use "Totals only" on that entry. Marking the squad final locks its scores.</p>
+    <p class="tm-note" id="s-help">Type each game as the lane finishes it and press Tab or Enter. It saves at once and shows on the public page within a few seconds. A house that reports only pair/team totals: use "Totals only" on that entry. Marking the squad final locks its scores.</p>
     <div class="bd-card" id="s-sheets" style="margin-bottom:0.8rem"></div>
     <div class="bd-lanes" id="s-lanes"></div>
   </section>
@@ -165,7 +165,7 @@
     </div>
     <div class="bd-card" style="margin-top:1rem">
       <h3>Events</h3>
-      <div class="table-wrap"><table class="tm-table"><thead><tr><th>Event</th><th>Bowlers</th><th>Games</th><th>Fee</th><th>Type</th><th>Ratio</th><th>Team avg</th><th></th></tr></thead><tbody id="c-events"></tbody></table></div>
+      <div class="table-wrap"><table class="tm-table"><thead><tr><th>Event</th><th>Bowlers</th><th>Games</th><th>Fee</th><th>Type</th><th>Ratio</th><th>Team avg</th><th>Format</th><th></th></tr></thead><tbody id="c-events"></tbody></table></div>
       <form id="c-evform" class="bd-set" style="margin-top:0.8rem" autocomplete="off">
         <input type="hidden" id="ce-id">
         <label>Event name<input id="ce-name" maxlength="60" placeholder="e.g. Doubles Div A"></label>
@@ -177,6 +177,13 @@
         <label>Prize ratio <small>blank = tournament's</small><input id="ce-ratio" type="number" min="0" max="50"></label>
         <label>Team avg from <small>division, blank = no limit</small><input id="ce-minavg" type="number" min="0" max="2000"></label>
         <label>Team avg to <small>blank = no limit</small><input id="ce-maxavg" type="number" min="0" max="2000"></label>
+        <label>Format<select id="ce-format"><option value="normal">Standard (total pins)</option><option value="match">Match play (head to head, bonus pins)</option><option value="ladder">Stepladder finals</option></select></label>
+        <label>Round before <small>the event this round is cut from; blank = a first round</small><select id="ce-from"></select></label>
+        <label class="ce-round">Advance the top <small>how many make this round</small><input id="ce-take" type="number" min="1" max="200" placeholder="e.g. 16"></label>
+        <label class="ce-round">…or 1 in <small>of the round before's entries (blank if a set number)</small><input id="ce-takeratio" type="number" min="1" max="50" placeholder="e.g. 4"></label>
+        <label class="ce-round ce-carry bd-check" style="align-self:end"><input type="checkbox" id="ce-carry"> Pins carry over from the round before</label>
+        <label class="ce-match">Bonus pins per win <small>e.g. 30</small><input id="ce-bonus" type="number" min="0" max="300"></label>
+        <label class="ce-match">Bonus pins per tie <small>blank = half a win</small><input id="ce-bonustie" type="number" min="0" max="300"></label>
         <label>&nbsp;<span><button type="submit" class="bd-btn primary" id="ce-save">Add event</button> <button type="button" class="bd-btn" id="ce-cancel" hidden>Cancel</button></span></label>
       </form>
     </div>

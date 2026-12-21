@@ -110,6 +110,133 @@
     return { e, members, games: gameCols, scratch, hdcp: hc, total: scratch + hc, done, started: any, hcGame };
   }
 
+  // ── Rounds: qualifying → cut → match play → stepladder finals ─────────────────────────────────
+  // An event with `from` is a later round. Its entries are advanced from that event's standings (op
+  // round.advance): e.from = the entry it came from, e.seed = its place there. ev.take = how many advance
+  // (or ev.takeRatio: 1 in N of the round before's entries, e.g. Queens "1 in 4 make the cut").
+  // format 'match' = match play: each game is head to head (s.matches[ev].games[g] = [[idA, idB|null], …]);
+  // a win earns ev.bonus pins and a tie ev.bonusTie (default half); with ev.carry the round starts from the
+  // entry's total in the round before (Kings: qualifying pins carry, 30 bonus pins a win; TournamentBowl's
+  // "Match Play Bonus Pins"). format 'ladder' = stepladder finals: game 1 is the lowest seed against the
+  // next lowest, the winner meets the next seed up each game, the last game is against seed 1.
+  // s.matches[ev].set[entryId][g] = 'W' | 'L' | 'T' entered by hand (a roll-off, or a result kept without
+  // the pairing) beats the result figured from the scores.
+  const fmt = (s, ev) => evOf(s, ev).format || 'normal';
+  const isRound = (s, ev) => fmt(s, ev) !== 'normal' || !!evOf(s, ev).from;
+  const mstate = (s, ev) => (s.matches && s.matches[ev]) || { games: [], set: {} };
+  const nextRounds = (s, ev) => s.tournament.events.filter(x => x.from === ev);
+  function takeCount(s, ev) {
+    const x = evOf(s, ev);
+    if (x.take > 0) return x.take;
+    if (x.takeRatio > 0 && x.from) return Math.ceil(s.entries.filter(e => e.ev === x.from && live(e)).length / x.takeRatio);
+    return 0;
+  }
+  // One game for a whole entry, handicap added in a handicap event; null until every bowler has it.
+  function gameScore(s, e, i) {
+    const hd = !isScratchEvent(s, e.ev), pg = pairGames(s, e);
+    if (pg) return pg[i] == null ? null : pg[i] + (hd ? entryHc(s, e) : 0);
+    const cfg = evHdcp(s, e.ev);
+    let t = 0;
+    for (const m of e.members) {
+      const x = games(s, e.ev, e, m)[i];
+      if (x == null) return null;
+      t += x;
+      if (hd && cfg.mode !== 'team') t += capped(memberHc(s, e, { id: m }) || 0, x, cfg);
+    }
+    return hd && cfg.mode === 'team' ? t + entryHc(s, e) : t;
+  }
+  const setResult = (s, ev, id, i) => { const x = mstate(s, ev).set; return (x && x[id] && x[id][i]) || null; };
+  function opponent(s, ev, e, i) {
+    const p = (mstate(s, ev).games[i] || []).find(x => x.includes(e.id));
+    if (!p) return undefined;   // not paired this game
+    const o = p[0] === e.id ? p[1] : p[0];
+    return o ? s.entries.find(x => x.id === o) || null : null;   // null = a bye
+  }
+  function matchResult(s, ev, e, i) {
+    const own = setResult(s, ev, e.id, i);
+    if (own) return own;
+    const o = opponent(s, ev, e, i);
+    if (!o) return null;
+    const theirs = setResult(s, ev, o.id, i);
+    if (theirs) return theirs === 'W' ? 'L' : theirs === 'L' ? 'W' : 'T';
+    const a = gameScore(s, e, i), b = gameScore(s, o, i);
+    if (a == null || b == null) return null;
+    return a > b ? 'W' : a < b ? 'L' : 'T';
+  }
+  // Pins an entry brings into this round: its total in the round before (its own carry and bonus included),
+  // or e.carry when the board set it by hand (e.g. a round imported without the round before).
+  function carryOf(s, e, depth) {
+    if (e.carry != null) return e.carry;
+    const ev = evOf(s, e.ev);
+    if (!ev.carry || !e.from || depth > 6) return 0;
+    const src = s.entries.find(x => x.id === e.from);
+    return src ? roundLine(s, src, depth + 1).grand : 0;
+  }
+  // entryLine plus the round's extras: carry (pins brought in), res (W/L/T per game), w/l/t, bonus, and
+  // grand = carry + this round's pins (with handicap in a handicap event) + bonus.
+  function roundLine(s, e, depth) {
+    const l = entryLine(s, e), ev = evOf(s, e.ev), hd = !isScratchEvent(s, e.ev);
+    l.carry = 0; l.bonus = 0; l.w = l.l = l.t = 0;
+    if (fmt(s, e.ev) === 'match' || ev.from) l.carry = carryOf(s, e, depth || 0);
+    if (fmt(s, e.ev) === 'match') {
+      l.res = blank(nGames(s, e.ev)).map((_, i) => matchResult(s, e.ev, e, i));
+      l.res.forEach(r => { if (r === 'W') l.w++; else if (r === 'L') l.l++; else if (r === 'T') l.t++; });
+      const win = ev.bonus || 0, tie = ev.bonusTie != null ? ev.bonusTie : win / 2;
+      l.bonus = l.w * win + l.t * tie;
+    }
+    l.grand = l.carry + (hd ? l.total : l.scratch) + l.bonus;
+    return l;
+  }
+  // Stepladder: seeds from e.seed. Returns the games in order ({game, a, b, sa, sb, win, tie}; a = null
+  // while the game before is undecided) and lines with places (loser of game i places n - i).
+  function ladder(s, ev) {
+    const list = s.entries.filter(e => e.ev === ev && live(e)).sort((a, b) => (a.seed || 99) - (b.seed || 99));
+    const n = list.length;
+    const lines = list.map(e => Object.assign(entryLine(s, e), { seed: e.seed, place: null, tie: false, rolloff: false, onScratch: false, sharedPlace: null }));
+    const lineOf = e => lines[list.indexOf(e)];
+    const out = [];
+    let cur = list[n - 1] || null;
+    for (let i = 0; i < n - 1; i++) {
+      const a = cur, b = list[n - 2 - i];
+      const sa = a ? gameScore(s, a, i) : null, sb = gameScore(s, b, i);
+      let win = null;
+      if (a) {
+        const ra = setResult(s, ev, a.id, i), rb = setResult(s, ev, b.id, i);
+        if (ra === 'W' || rb === 'L') win = a;
+        else if (rb === 'W' || ra === 'L') win = b;
+        else if (sa != null && sb != null && sa !== sb) win = sa > sb ? a : b;
+      }
+      out.push({ game: i, a, b, sa, sb, win, tie: !!a && sa != null && sa === sb && !win });
+      if (!win) { cur = null; continue; }   // the games after wait for this one
+      lineOf(win === a ? b : a).place = n - i;
+      cur = win;
+      if (i === n - 2) lineOf(win).place = 1;
+    }
+    if (n === 1) lines[0].place = 1;
+    lines.forEach(l => { l.sharedPlace = l.place; });
+    lines.sort((x, y) => (x.place || 99) - (y.place || 99) || (x.seed || 99) - (y.seed || 99));
+    return { lines, cash: 0, games: out };
+  }
+  // Round robin by the circle method, seeds in order (seed 1 stays put, the rest turn one place a game).
+  // An odd count gets a bye (null) each game. Past n-1 games the schedule starts over.
+  function roundRobin(ids, nGames) {
+    const a = ids.slice();
+    if (a.length % 2) a.push(null);
+    const n = a.length, out = [];
+    if (n < 2) return out;
+    for (let g = 0; g < nGames; g++) {
+      const r = g % (n - 1), rest = a.slice(1);
+      const rot = [a[0]].concat(rest.slice(rest.length - r), rest.slice(0, rest.length - r));
+      const pairs = [];
+      for (let i = 0; i < n / 2; i++) {
+        const p = [rot[i], rot[n - 1 - i]];
+        if (p[0] || p[1]) pairs.push(p[0] ? p : [p[1], null]);
+      }
+      out.push(pairs);
+    }
+    return out;
+  }
+
   // SCUSBC tie rule (on every SCUSBC tournament's rules since 2026-12-02): unless the tournament's
   // rules say another way, a tie on handicap total goes to the higher scratch score; a tie in a
   // scratch standing, or one still tied on scratch, shares the place (the tied entries split the
@@ -119,7 +246,7 @@
   function rank(lines, div, t) {
     const rule = (t && t.tieRule) || 'scusbc';
     const hd = div !== 'scratch';
-    const key = l => (hd ? l.total : l.scratch);
+    const key = l => (l.key != null ? l.key : hd ? l.total : l.scratch);   // l.key: a round's grand total
     lines.sort((a, b) => (b.started - a.started) || (key(b) - key(a)) || (hd ? b.scratch - a.scratch : 0) || (b.done - a.done));
     let shared = 0;
     lines.forEach((l, i) => {
@@ -146,8 +273,16 @@
 
   const live = e => !e.withdrawn;
   function standings(s, ev, div) {
-    const lines = s.entries.filter(e => e.ev === ev && live(e)).map(e => entryLine(s, e));
-    const ratio = evOf(s, ev).prizeRatio || s.tournament.prizeRatio;
+    if (fmt(s, ev) === 'ladder') return ladder(s, ev);
+    const round = isRound(s, ev);
+    const lines = s.entries.filter(e => e.ev === ev && live(e)).map(e => {
+      if (!round) return entryLine(s, e);
+      const l = roundLine(s, e, 0);
+      l.key = l.grand;
+      if (l.carry) l.started = true;   // carried pins rank the round before its first game
+      return l;
+    });
+    const ratio = evOf(s, ev).prizeRatio || (round ? 0 : s.tournament.prizeRatio);
     const cash = ratio ? Math.ceil(lines.length / ratio) : 0;
     return { lines: rank(lines, isScratchEvent(s, ev) ? 'scratch' : div, s.tournament), cash };
   }
@@ -160,7 +295,8 @@
   // scratch side entry, so nothing scored is dropped. Handicap pins always use the bowler's
   // handicap from a handicap entry, even for a game that was only keyed on the scratch side.
   function aeSlots(s, b) {
-    const mine = s.entries.filter(e => live(e) && e.members.includes(b.id));
+    // later rounds (match play, stepladder) are not all-events games
+    const mine = s.entries.filter(e => live(e) && e.members.includes(b.id) && !isRound(s, e.ev));
     const bySize = {};
     mine.forEach(e => { (bySize[e.members.length] = bySize[e.members.length] || []).push(e); });
     return Object.values(bySize).map(list => {
@@ -230,6 +366,6 @@
     return el;
   }
 
-  window.TM = { PAIR, inAE, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
+  window.TM = { fmt, isRound, mstate, nextRounds, takeCount, gameScore, opponent, matchResult, carryOf, roundLine, ladder, roundRobin, PAIR, inAE, avgIn, hdcp, evOf, nGames, games, pairGames, entryHc, memberHc, entryLine, rank, standings, allEvents,
     bowler, squad, squadState, entryName, feeFor, memberPaid, shareFor, paidAmount, isScratchEvent, teamAvg, fitsDiv, divEvent, divKept, h };
 })();

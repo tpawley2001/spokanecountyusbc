@@ -297,3 +297,101 @@ test('an average change moves a doubles team to the division its team average fi
   assert.strictEqual(s.tournament.events[0].minAvg, 360);
   assert.ok(!('maxAvg' in s.tournament.events[0]));
 });
+
+// ── later rounds: cut → match play (carry + bonus pins) → stepladder ──
+function roundsDemo(n) {
+  const s = blankTournament('Demo Masters');
+  s.tournament.tieRule = 'rolloff';
+  s.tournament.events = [{ id: 'q', name: 'Qualifying', size: 1, games: 2, div: 'scratch' },
+    { id: 'mp', name: 'Match Play', size: 1, games: 3, div: 'scratch' }, { id: 'sl', name: 'Stepladder', size: 1, games: 1, div: 'scratch' }];
+  s.tournament.squads = [{ id: 'sq1', label: 'Sat', events: ['q'] }, { id: 'sq2', label: 'Sun', events: ['mp'] }, { id: 'sq3', label: 'Sun pm', events: ['sl'] }];
+  for (let i = 1; i <= n; i++) {
+    s.bowlers.push({ id: 'b' + i, name: 'Bowler ' + i, avg: 200 });
+    s.entries.push({ id: 'e' + i, ev: 'q', squad: 'sq1', members: ['b' + i] });
+    run(s, 'score', { entry: 'e' + i, member: 'b' + i, game: 0, value: 250 - i * 10 });   // Bowler 1 leads
+    run(s, 'score', { entry: 'e' + i, member: 'b' + i, game: 1, value: 200 });
+  }
+  const ev = (id, x) => { const e = s.tournament.events.find(y => y.id === id); return run(s, 'event.save', { event: { ...e, ...x } }); };
+  ev('mp', { format: 'match', from: 'q', takeRatio: 2, carry: true, bonus: 30 });
+  ev('sl', { format: 'ladder', from: 'mp', take: 3 });
+  return s;
+}
+const top = (s, ev, k) => TM.standings(s, ev, 'scratch').lines.slice(0, k).map(l => l.e.id);
+
+test('event.save checks rounds: a round needs the round before, no circles', () => {
+  const s = roundsDemo(2);
+  const q = s.tournament.events.find(e => e.id === 'q');
+  assert.match(run(s, 'event.save', { event: { ...q, from: 'sl' } }).error, /circle/);
+  assert.match(run(s, 'event.save', { event: { id: 'x', name: 'Lone ladder', size: 1, games: 1, format: 'ladder' } }).error, /round before/);
+  assert.strictEqual(TM.takeCount(s, 'mp'), 1);   // 1 in 2 of 2 entries
+});
+
+test('match play: cut 1 in 2, carried pins, results from the round-robin pairings, bonus pins and ties', () => {
+  const s = roundsDemo(8);
+  assert.strictEqual(TM.takeCount(s, 'mp'), 4);
+  const ids = top(s, 'q', 4);
+  assert.deepStrictEqual(ids, ['e1', 'e2', 'e3', 'e4']);
+  run(s, 'round.advance', { ev: 'mp', ids });
+  const mp = s.entries.filter(e => e.ev === 'mp');
+  assert.deepStrictEqual(mp.map(e => e.seed), [1, 2, 3, 4]);
+  const sched = TM.roundRobin(mp.map(e => e.id), 3);
+  // everyone meets everyone once in 3 games
+  const met = new Set(sched.flat().map(p => p.slice().sort().join('-')));
+  assert.strictEqual(met.size, 6);
+  assert.ok(!run(s, 'match.pairs', { ev: 'mp', games: Object.fromEntries(sched.map((p, i) => [i, p])) }).error);
+  // game 1: seed 1 bowls 200 against seed 4's 210; the other match ties at 190
+  const byId = id => mp.find(e => e.id === id);
+  sched[0].forEach(([a, b]) => {
+    const [x, y] = [byId(a), byId(b)].sort((p, q) => p.seed - q.seed);
+    const sc = x.seed === 1 ? [200, 210] : [190, 190];
+    run(s, 'score', { entry: x.id, member: x.members[0], game: 0, value: sc[0] });
+    run(s, 'score', { entry: y.id, member: y.members[0], game: 0, value: sc[1] });
+  });
+  const line = seed => TM.standings(s, 'mp', 'scratch').lines.find(l => l.e.seed === seed);
+  assert.strictEqual(line(1).carry, 440);
+  assert.deepStrictEqual([line(1).w, line(1).l, line(1).bonus, line(1).grand], [0, 1, 0, 440 + 200]);
+  assert.deepStrictEqual([line(4).w, line(4).bonus, line(4).grand], [1, 30, 410 + 210 + 30]);
+  assert.deepStrictEqual([line(2).t, line(2).bonus], [1, 15]);   // a tie = half a win
+  // a result by hand (e.g. a roll-off) beats the scores, and the opponent gets the other side of it
+  run(s, 'match.result', { entry: line(1).e.id, game: 0, value: 'W' });
+  assert.strictEqual(line(1).bonus, 30);
+  assert.strictEqual(line(4).bonus, 0);
+  // all-events never counts later rounds
+  s.bowlers.forEach(b => { b.aeS = true; });
+  s.tournament.allEvents = true;
+  const ae = TM.allEvents(s, 'scratch').lines.find(l => l.b.id === 'b1');
+  assert.strictEqual(ae.done, 2);
+  // once the round has scores, who advanced can't change
+  assert.match(run(s, 'round.advance', { ev: 'mp', ids: top(s, 'q', 3) }).error, /scores/);
+  // the public page gets the pairings and seeds
+  const pub = publicState(JSON.parse(JSON.stringify(s)));
+  assert.ok(pub.matches.mp.games[0].length === 2 && pub.entries.find(e => e.ev === 'mp').seed);
+});
+
+test('advance keeps entries already in the round, re-seeds them, and withdraws ones left out', () => {
+  const s = roundsDemo(8);
+  run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] });
+  const first = s.entries.filter(e => e.ev === 'mp').map(e => e.id);
+  run(s, 'round.advance', { ev: 'mp', ids: ['e2', 'e1', 'e3', 'e5'] });   // e.g. a roll-off at the cut
+  const now = s.entries.filter(e => e.ev === 'mp' && !e.withdrawn);
+  assert.deepStrictEqual(now.map(e => [e.from, e.seed]).sort(), [['e1', 2], ['e2', 1], ['e3', 3], ['e5', 4]]);
+  assert.ok(now.filter(e => first.includes(e.id)).length === 3);
+  assert.ok(s.entries.find(e => e.ev === 'mp' && e.from === 'e4').withdrawn);
+});
+
+test('stepladder: lowest seeds first, winner moves up, a tie waits for the roll-off', () => {
+  const s = roundsDemo(8);
+  run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] });
+  run(s, 'round.advance', { ev: 'sl', ids: top(s, 'mp', 3) });
+  const sl = s.entries.filter(e => e.ev === 'sl').sort((a, b) => a.seed - b.seed);
+  assert.strictEqual(s.tournament.events.find(e => e.id === 'sl').games, 2);
+  const sc = (e, g, v) => run(s, 'score', { entry: e.id, member: e.members[0], game: g, value: v });
+  sc(sl[2], 0, 200); sc(sl[1], 0, 200);   // seed 3 v seed 2: tied
+  let L = TM.ladder(s, 'sl');
+  assert.ok(L.games[0].tie && !L.games[0].win && L.games[1].a === null);
+  run(s, 'match.result', { entry: sl[2].id, game: 0, value: 'W' });   // seed 3 wins the roll-off
+  sc(sl[2], 1, 180); sc(sl[0], 1, 220);
+  L = TM.ladder(s, 'sl');
+  assert.deepStrictEqual(L.lines.map(l => [l.e.seed, l.place]), [[1, 1], [3, 2], [2, 3]]);
+  assert.deepStrictEqual(TM.standings(s, 'sl', 'scratch').lines[0].e.id, sl[0].id);
+});

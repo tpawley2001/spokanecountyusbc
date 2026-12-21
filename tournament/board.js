@@ -702,6 +702,10 @@
     $('s-final').textContent = fin ? 'Reopen squad' : 'Mark squad final';
     $('s-final').disabled = !ui.squad;
     const entries = active().filter(e => e.squad === ui.squad && e.ev === ui.sev);
+    const round = !!(ui.sev && TM.isRound(s, ui.sev));
+    $('s-help').hidden = round;
+    $('s-lanes').classList.toggle('bd-roundview', round);
+    if (round) { renderSheets([]); $('s-lanes').replaceChildren(...renderRound(ui.sev, fin)); return; }
     const lanes = new Map();
     entries.forEach(e => { const k = e.lane || '?'; if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(e); });
     const order = [...lanes.keys()].sort((a, b) => (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999));
@@ -715,6 +719,139 @@
           lanes.get(k).length + ' entr' + (lanes.get(k).length === 1 ? 'y' : 'ies'))),
       ...lanes.get(k).sort((a, b) => TM.entryName(s, a).localeCompare(TM.entryName(s, b))).map(e => scoreEntry(e, fin)))));
     if (!entries.length) $('s-lanes').replaceChildren(h('p', { class: 'tm-note' }, 'No entries in this squad for this event.'));
+  }
+  // ---------- later rounds: cut, match play, stepladder ----------
+  const divOf = ev => (TM.isScratchEvent(s, ev) ? 'scratch' : 'hdcp');
+  const lineKey = l => (l.key != null ? l.key : divOf(l.e.ev) === 'scratch' ? l.scratch : l.total);
+  function renderRound(evId, fin) {
+    const ev = TM.evOf(s, evId), out = [advanceCard(ev, fin)];
+    const inRound = active().filter(e => e.ev === evId).sort((a, b) => (a.seed || 99) - (b.seed || 99));
+    if (!inRound.length) return out;
+    if (ev.format === 'match') out.push(matchCard(ev, inRound, fin));
+    else if (ev.format === 'ladder') out.push(ladderCard(ev, fin));
+    else out.push(h('div', { class: 'bd-card' }, h('p', { class: 'tm-note' }, 'Type this round\'s games below.'), ...inRound.map(e => scoreEntry(e, fin))));
+    return out;
+  }
+  // Who advances: the round before's standings, the top N ticked; a tie across the cut line is flagged
+  // (Kings/Queens settle it with a roll-off, then the board ticks the winner).
+  function advanceCard(ev, fin) {
+    const src = TM.standings(s, ev.from, divOf(ev.from)).lines.filter(l => l.started);
+    const n = TM.takeCount(s, ev.id) || (ev.format === 'ladder' ? 5 : 0);
+    const inRound = active().filter(e => e.ev === ev.id).sort((a, b) => (a.seed || 99) - (b.seed || 99));
+    const scored = inRound.some(e => TM.entryLine(s, e).started);
+    const card = h('div', { class: 'bd-card', style: 'margin-bottom:0.8rem' }, h('h3', null, ev.name + ': who advances'));
+    if (inRound.length && !ui.advOpen) {
+      card.append(h('p', { class: 'tm-note' }, inRound.length + ' advanced from ' + evName(ev.from) + ', seeded by their place there' + (ev.carry ? '; their pins carry over' : '') + '.'),
+        h('div', { class: 'bd-mini' }, inRound.map(e => '#' + e.seed + ' ' + TM.entryName(s, e) + (ev.carry ? ' (' + TM.carryOf(s, e, 0) + ')' : '')).join(' · ')),
+        scored || fin ? h('p', { class: 'bd-mini' }, 'This round has scores, so who advanced can\'t change.') :
+          h('button', { type: 'button', class: 'bd-btn small', style: 'margin-top:0.5rem', onclick: () => { ui.advOpen = true; ui.pick = null; renderScores(); } }, 'Change who advanced'));
+      return card;
+    }
+    if (!src.length) { card.append(h('p', { class: 'tm-note' }, evName(ev.from) + ' has no scores yet. Its top ' + (n || 'entries') + ' advance here once it\'s bowled.')); return card; }
+    if (!ui.pick || ui.pick.ev !== ev.id) ui.pick = { ev: ev.id, ids: new Set(src.slice(0, n || src.length).map(l => l.e.id)) };
+    const cutTie = n && src[n] && lineKey(src[n]) === lineKey(src[n - 1]);
+    card.append(h('p', { class: 'tm-note' }, 'The top ' + (n || '?') + ' of ' + evName(ev.from) + ' are ticked. Seeds follow their place there. Untick or tick to change who advances, e.g. after a roll-off.'),
+      cutTie ? h('p', { class: 'bd-mini warn' }, '⚠ Tied at the cut: ' + src.filter(l => lineKey(l) === lineKey(src[n - 1])).map(l => TM.entryName(s, l.e)).join(', ') + ' (' + lineKey(src[n - 1]) + '). Settle it by the rules (roll-off), then tick the one who advances.') : null);
+    const rows = src.map((l, i) => h('tr', { class: i === n - 1 ? 'bd-cutrow' : '' },
+      h('td', null, h('input', { type: 'checkbox', checked: ui.pick.ids.has(l.e.id), 'aria-label': 'Advance ' + TM.entryName(s, l.e),
+        onchange: x => { x.target.checked ? ui.pick.ids.add(l.e.id) : ui.pick.ids.delete(l.e.id); renderScores(); } })),
+      h('td', null, l.place, l.tie ? ' T' : ''), h('td', null, TM.entryName(s, l.e)), h('td', { class: 'num' }, lineKey(l))));
+    const k = src.filter(l => ui.pick.ids.has(l.e.id)).length;
+    card.append(h('div', { class: 'table-wrap', style: 'max-height:22rem;overflow:auto' }, h('table', { class: 'tm-table' },
+      h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Pl'), h('th', null, 'Entry'), h('th', { class: 'num' }, 'Total'))), h('tbody', null, ...rows))),
+      h('div', { class: 'tm-controls', style: 'margin-top:0.6rem' },
+        h('button', { type: 'button', class: 'bd-btn primary', disabled: fin || !k, onclick: async () => {
+          const ids = src.filter(l => ui.pick.ids.has(l.e.id)).map(l => l.e.id);
+          if (n && ids.length !== n && !confirm(ids.length + ' ticked, but the rule is the top ' + n + '. Advance ' + ids.length + ' anyway?')) return;
+          if (await op({ op: 'round.advance', ev: ev.id, ids }, ids.length + ' advanced to ' + ev.name)) { ui.advOpen = false; ui.pick = null; }
+        } }, 'Advance ' + k + ' to ' + ev.name),
+        inRound.length ? h('button', { type: 'button', class: 'bd-btn', onclick: () => { ui.advOpen = false; ui.pick = null; renderScores(); } }, 'Cancel') : null));
+    return card;
+  }
+  // One side of a match: the entry, a box per bowler for this game, and its result.
+  function gameInputs(e, g, fin) {
+    return e.members.map(m => h('input', { class: 'bd-gin', inputmode: 'numeric', disabled: fin, value: TM.games(s, e.ev, e, m)[g] ?? '',
+      'aria-label': TM.bowler(s, m).name + ' game ' + (g + 1), title: e.members.length > 1 ? TM.bowler(s, m).name : null,
+      onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } }, onchange: ev => setScore(e, m, g, ev.target) }));
+  }
+  function resultSelect(e, g, fin, shown) {
+    const own = ((TM.mstate(s, e.ev).set || {})[e.id] || [])[g] || '';
+    return h('select', { class: 'bd-res', disabled: fin, 'aria-label': 'Result for ' + TM.entryName(s, e) + ', game ' + (g + 1), title: 'Blank = from the scores; pick W, L or T to set it by hand (e.g. a roll-off)',
+      onchange: x => op({ op: 'match.result', entry: e.id, game: g, value: x.target.value || null }, 'Result saved') },
+      h('option', { value: '' }, shown ? shown + ' (scores)' : '—'), ...['W', 'L', 'T'].map(v => h('option', { value: v, selected: own === v }, v + ' (by hand)')));
+  }
+  function matchCard(ev, inRound, fin) {
+    const n = ev.games || 3, m = TM.mstate(s, ev.id);
+    if (!(ui.mg >= 0 && ui.mg < n)) ui.mg = 0;
+    const g = ui.mg, pairs = (m.games[g] || []).map(p => p.slice());
+    const byId = id => inRound.find(e => e.id === id);
+    const send = (games, msg) => op({ op: 'match.pairs', ev: ev.id, games }, msg);
+    const any = m.games.some(x => x && x.length);
+    const card = h('div', { class: 'bd-card' }, h('h3', null, ev.name + ': match play'),
+      h('p', { class: 'tm-note' }, 'Each game is head to head. ' + (ev.bonus ? 'A win earns ' + ev.bonus + ' bonus pins' + ', a tie ' + (ev.bonusTie ?? ev.bonus / 2) + '. ' : '') +
+        'Results come from the scores' + (divOf(ev.id) === 'hdcp' ? ' with handicap' : '') + '; set one by hand only for a roll-off or a correction.'),
+      h('div', { class: 'tm-controls' },
+        h('button', { type: 'button', class: 'bd-btn', disabled: fin, onclick: () => {
+          if (any && !confirm('Replace every game\'s pairings with a round-robin schedule by seed?')) return;
+          const sched = TM.roundRobin(inRound.map(e => e.id), n);
+          send(Object.fromEntries(sched.map((p, i) => [i, p])), 'Round-robin schedule made');
+        } }, 'Round-robin schedule (all games)'),
+        h('button', { type: 'button', class: 'bd-btn', disabled: fin, title: 'Pairs 1 v 2, 3 v 4… by the standings right now (a position round)', onclick: () => {
+          if (pairs.length && !confirm('Replace game ' + (g + 1) + '\'s pairings with 1 v 2, 3 v 4… by the standings now?')) return;
+          const ids = TM.standings(s, ev.id, divOf(ev.id)).lines.map(l => l.e.id), p = [];
+          for (let i = 0; i < ids.length; i += 2) p.push([ids[i], ids[i + 1] || null]);
+          send({ [g]: p }, 'Game ' + (g + 1) + ' paired by standings');
+        } }, 'Pair game ' + (g + 1) + ' by standings')),
+      h('div', { class: 'tm-seg', style: 'margin:0.6rem 0', role: 'group', 'aria-label': 'Game' },
+        ...Array.from({ length: n }, (_, i) => h('button', { type: 'button', 'aria-pressed': String(i === g), onclick: () => { ui.mg = i; renderScores(); } }, 'G' + (i + 1)))));
+    // swap in a different entry: one already paired this game trades places with the one replaced
+    const pick = (pi, side, cur) => h('select', { class: 'bd-pick', disabled: fin, 'aria-label': 'Match ' + (pi + 1) + (side ? ' opponent' : ' entry'),
+      onchange: x => {
+        const v = x.target.value || null, np = pairs.map(p => p.slice());
+        np.forEach((p, i) => p.forEach((id, j) => { if (id && id === v && !(i === pi && j === side)) np[i][j] = cur; }));
+        np[pi][side] = v;
+        const clean = np.map(p => (p[0] ? p : [p[1], null])).filter(p => p[0]);
+        send({ [g]: clean }, 'Game ' + (g + 1) + ' pairings saved');
+      } }, h('option', { value: '' }, side ? 'Bye' : '—'), ...inRound.map(e => h('option', { value: e.id, selected: e.id === cur }, '#' + e.seed + ' ' + TM.entryName(s, e))));
+    pairs.forEach((p, pi) => {
+      const a = byId(p[0]), b = p[1] && byId(p[1]);
+      const side = (e, si) => h('div', { class: 'bd-side' }, pick(pi, si, e ? e.id : null),
+        ...(e ? gameInputs(e, g, fin) : []), e ? resultSelect(e, g, fin, TM.matchResult(s, ev.id, e, g)) : null);
+      card.append(h('div', { class: 'bd-match' }, h('span', { class: 'bd-mno' }, (pi + 1) + '.'), side(a, 0), h('span', { class: 'bd-vs' }, 'vs'),
+        b ? side(b, 1) : h('div', { class: 'bd-side' }, pick(pi, 1, null), h('span', { class: 'bd-mini' }, 'Bye: set W by hand if the rules give the win'))));
+    });
+    const paired = new Set(pairs.flat());
+    const left = inRound.filter(e => !paired.has(e.id));
+    if (left.length) {
+      card.append(h('div', { class: 'bd-mini warn', style: 'margin-top:0.5rem' }, left.length + ' not paired in game ' + (g + 1) + ' (their results count only when set by hand) ',
+        fin ? null : h('button', { type: 'button', class: 'bd-btn small', onclick: () => send({ [g]: pairs.concat([[left[0].id, left[1] ? left[1].id : null]]) }, 'Match added') }, '+ Add a match')));
+      left.forEach(e => card.append(h('div', { class: 'bd-match' }, h('span', { class: 'bd-mno' }, '–'),
+        h('div', { class: 'bd-side' }, h('strong', null, '#' + e.seed + ' ' + TM.entryName(s, e)), ...gameInputs(e, g, fin), resultSelect(e, g, fin, TM.matchResult(s, ev.id, e, g))))));
+    }
+    if (!pairs.length && !left.length) card.append(h('p', { class: 'tm-note' }, 'No entries.'));
+    // standings so far
+    const { lines } = TM.standings(s, ev.id, divOf(ev.id));
+    card.append(h('div', { class: 'table-wrap', style: 'margin-top:0.8rem' }, h('table', { class: 'tm-table' },
+      h('thead', null, h('tr', null, ...['Pl', 'Entry', ev.carry ? 'Carried' : null, 'Pins', 'W-L-T', 'Bonus', 'Total'].filter(Boolean).map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
+      h('tbody', null, ...lines.map(l => h('tr', null, h('td', null, l.place ?? '–', l.tie ? (l.rolloff ? ' RO' : ' T') : ''), h('td', null, TM.entryName(s, l.e)),
+        ev.carry ? h('td', { class: 'num' }, l.carry) : null, h('td', { class: 'num' }, divOf(ev.id) === 'hdcp' ? l.total : l.scratch),
+        h('td', { class: 'num' }, l.w + '-' + l.l + '-' + l.t), h('td', { class: 'num' }, l.bonus), h('td', { class: 'num' }, h('strong', null, l.grand))))))));
+    return card;
+  }
+  function ladderCard(ev, fin) {
+    const { games, lines } = TM.ladder(s, ev.id);
+    const card = h('div', { class: 'bd-card' }, h('h3', null, ev.name + ': stepladder'),
+      h('p', { class: 'tm-note' }, 'One game a match. The lowest seeds bowl first; the winner moves up to meet the next seed. A tie: hold the roll-off, then press "Won roll-off" for the winner.'));
+    games.forEach(x => {
+      const side = (e, sc, other) => e ? h('div', { class: 'bd-side' }, h('strong', null, '#' + e.seed + ' ' + TM.entryName(s, e)), ...gameInputs(e, x.game, fin),
+        x.win === e ? h('span', { class: 'badge badge-green' }, 'Won') : null,
+        x.tie && !fin ? h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'match.result', entry: e.id, game: x.game, value: 'W' }, TM.entryName(s, e) + ' won the roll-off') }, 'Won roll-off') : null)
+        : h('div', { class: 'bd-side' }, h('span', { class: 'bd-mini' }, 'Winner of game ' + x.game));
+      card.append(h('div', { class: 'bd-match' }, h('span', { class: 'bd-mno' }, 'G' + (x.game + 1)), side(x.a), h('span', { class: 'bd-vs' }, 'vs'), side(x.b),
+        x.win && !fin && ((TM.mstate(s, ev.id).set || {})[x.win.id] || [])[x.game] ? h('button', { type: 'button', class: 'bd-btn small', onclick: () => op({ op: 'match.result', entry: x.win.id, game: x.game, value: null }, 'Roll-off result cleared') }, 'Undo roll-off') : null));
+    });
+    card.append(h('p', { class: 'bd-mini', style: 'margin-top:0.6rem' }, 'Places: ' + (lines.filter(l => l.place).map(l => l.place + '. ' + TM.entryName(s, l.e)).join(' · ') || 'none yet')));
+    return card;
   }
   function sheetTime(p) { return new Date(p.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
   // One line per lane pair: the newest photo ("final") plus any earlier ones, each removable.
@@ -792,6 +929,7 @@
       h('td', null, e.fee ? money(e.fee) + '/' + (e.feePer === 'entry' ? 'entry' : 'bowler') : '–'), h('td', null, e.div === 'scratch' ? 'Scratch' : 'Handicap'),
       h('td', null, e.prizeRatio ? '1 in ' + e.prizeRatio : '–'),
       h('td', null, e.minAvg != null && e.maxAvg != null ? e.minAvg + '–' + e.maxAvg : e.minAvg != null ? e.minAvg + ' and up' : e.maxAvg != null ? e.maxAvg + ' and under' : '–'),
+      h('td', null, formatText(e)),
       h('td', null, h('button', { type: 'button', class: 'bd-btn small', onclick: () => editEvent(e) }, 'Edit'), ' ',
         h('button', { type: 'button', class: 'bd-btn small', onclick: () => confirm('Remove ' + e.name + '?') && op({ op: 'event.remove', id: e.id }, 'Event removed') }, 'Remove')))));
     $('c-squads').replaceChildren(...t.squads.map(q => h('tr', null, h('td', null, q.label),
@@ -799,6 +937,7 @@
       h('td', null, h('button', { type: 'button', class: 'bd-btn small', onclick: () => editSquad(q) }, 'Edit'), ' ',
         h('button', { type: 'button', class: 'bd-btn small', onclick: () => confirm('Remove ' + q.label + '?') && op({ op: 'squad.remove', id: q.id }, 'Squad removed') }, 'Remove')))));
     if (!$('cs-id').value) squadEventBoxes([]);
+    if (document.activeElement !== $('ce-from')) fromOptions($('ce-id').value, $('ce-from').value);
     // online form
     const sel = $('c-form');
     sel.replaceChildren(h('option', { value: '' }, 'None'), ...Object.entries(forms).map(([k, f]) => h('option', { value: k, selected: k === t.form }, f.name)));
@@ -815,15 +954,39 @@
     $('ce-id').value = e.id; $('ce-name').value = e.name; $('ce-size').value = e.size; $('ce-games').value = e.games; $('ce-fee').value = e.fee || 0;
     $('ce-feeper').value = e.feePer || 'bowler'; $('ce-div').value = e.div || 'hdcp'; $('ce-ratio').value = e.prizeRatio || '';
     $('ce-minavg').value = e.minAvg ?? ''; $('ce-maxavg').value = e.maxAvg ?? '';
+    $('ce-format').value = e.format || 'normal'; fromOptions(e.id, e.from || ''); $('ce-take').value = e.take ?? ''; $('ce-takeratio').value = e.takeRatio ?? '';
+    $('ce-carry').checked = !!e.carry; $('ce-bonus').value = e.bonus ?? ''; $('ce-bonustie').value = e.bonusTie ?? ''; roundFields();
     $('ce-save').textContent = 'Save event'; $('ce-cancel').hidden = false; $('ce-name').focus();
   }
-  function resetEv() { $('c-evform').reset(); $('ce-id').value = ''; $('ce-save').textContent = 'Add event'; $('ce-cancel').hidden = true; }
+  function resetEv() { $('c-evform').reset(); $('ce-id').value = ''; fromOptions('', ''); roundFields(); $('ce-save').textContent = 'Add event'; $('ce-cancel').hidden = true; }
+  // Later rounds: a match play or stepladder event is cut from the round before (see core.js).
+  function formatText(e) {
+    if (!e.from && !e.format) return 'Standard';
+    const kind = e.format === 'match' ? 'Match play' : e.format === 'ladder' ? 'Stepladder' : 'Standard round';
+    const take = e.take ? 'top ' + e.take : e.takeRatio ? '1 in ' + e.takeRatio : '';
+    return [kind, e.from ? 'from ' + evName(e.from) + (take ? ' (' + take + ')' : '') : '', e.carry ? 'pins carry' : '',
+      e.format === 'match' && e.bonus ? e.bonus + ' bonus pins a win' : ''].filter(Boolean).join(' · ');
+  }
+  function fromOptions(id, cur) {
+    $('ce-from').replaceChildren(h('option', { value: '' }, '— none (first round) —'),
+      ...s.tournament.events.filter(e => e.id !== id).map(e => h('option', { value: e.id, selected: e.id === cur }, e.name)));
+  }
+  function roundFields() {
+    const f = $('ce-format').value, later = f !== 'normal' || !!$('ce-from').value;
+    document.querySelectorAll('#c-evform .ce-round').forEach(x => { x.hidden = !later; });
+    document.querySelectorAll('#c-evform .ce-match').forEach(x => { x.hidden = f !== 'match'; });
+    document.querySelector('#c-evform .ce-carry').hidden = !later || f === 'ladder';
+  }
+  roundFields();
+  $('ce-format').addEventListener('change', roundFields);
+  $('ce-from').addEventListener('change', roundFields);
   $('ce-cancel').addEventListener('click', resetEv);
   $('c-evform').addEventListener('submit', async ev => {
     ev.preventDefault();
     const d = await op({ op: 'event.save', event: { id: $('ce-id').value || undefined, name: $('ce-name').value, size: $('ce-size').value, games: $('ce-games').value,
       fee: $('ce-fee').value, feePer: $('ce-feeper').value, div: $('ce-div').value, prizeRatio: $('ce-ratio').value,
-      minAvg: $('ce-minavg').value, maxAvg: $('ce-maxavg').value } }, 'Event saved');
+      minAvg: $('ce-minavg').value, maxAvg: $('ce-maxavg').value, format: $('ce-format').value, from: $('ce-from').value,
+      take: $('ce-take').value, takeRatio: $('ce-takeratio').value, carry: $('ce-carry').checked, bonus: $('ce-bonus').value, bonusTie: $('ce-bonustie').value } }, 'Event saved');
     if (d) { resetEv(); buildForm(); }
   });
   function squadEventBoxes(cur) {
@@ -886,6 +1049,10 @@
           case 'settings': return 'Setup: ' + (diff(l.before, l.after, ['events', 'squads', 'formMap']) || 'no visible change');
           case 'event.save': return (l.before ? 'Changed event ' : 'Added event ') + l.after.name + (l.before ? ': ' + (diff(l.before, l.after) || 'no visible change') : '');
           case 'event.remove': return 'Removed an event';
+          case 'round.advance': return 'Advanced ' + (l.seeds || []).length + ' to ' + evName(l.ev) + ': ' + (l.seeds || []).map(x => '#' + x.seed + ' ' + ent(x.id)).join(', ') +
+            ((l.withdrawn || []).length ? '; dropped ' + l.withdrawn.map(ent).join(', ') : '');
+          case 'match.pairs': return evName(l.ev) + ' pairings: ' + Object.entries(l.games || {}).map(([g, ps]) => 'G' + g + ' ' + ps.map(p => p.map(id => id ? ent(id).replace(/ \(.*\)$/, '') : 'bye').join(' v ')).join(', ')).join('; ');
+          case 'match.result': return 'Result by hand, ' + ent(l.id) + ' game ' + l.game + ': ' + (l.after || 'back to the scores') + (l.before ? ' (was ' + l.before + ')' : '');
           case 'squad.save': return (l.before ? 'Changed squad ' : 'Added squad ') + l.after.label;
           case 'squad.remove': return 'Removed a squad';
           case 'intake': return 'Online form (' + new Date(l.at_form).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) + '): ' +
