@@ -146,6 +146,7 @@
         hd ? cell(m.n && m.h != null ? (m.hc ?? m.h * m.n) : null, 'hide-sm') : null, hd ? cell(m.n && m.h != null ? m.scratch + (m.hc ?? m.h * m.n) : null) : null, h('td', null))));
     });
     lastTotals = totals;
+    if (cut && cut.n && !cutDrawn && !ui.q && !ui.squad && rows.length) rows.push(h('tr', { class: 'cutline' }, h('td', { colspan: cols }, cut.label)));   // everyone shown is above it (a tie at the cut)
     if (!rows.length) rows.push(h('tr', null, h('td', { colspan: cols }, lines.length ? 'No matches.' : 'No entries in this event.')));
     $('tm-body').replaceChildren(...rows);
   }
@@ -204,6 +205,7 @@
         ev.carry ? cell(l.carry, 'hide-sm') : null, ...gcols.map(i => h('td', { class: 'num hide-sm hide-md' }, g(i))),
         mp ? cell(l.w + '-' + l.l + (l.t ? '-' + l.t : '')) : null, hd ? cell(l.hdcp, 'hide-sm') : null, mp ? cell(l.bonus, 'hide-sm') : null, cell(l.grand, 'tot')));
     });
+    if (cut && cut.n && !cutDrawn && !ui.q && rows.length) rows.push(h('tr', { class: 'cutline' }, h('td', { colspan: cols }, cut.label)));
     if (!rows.length) rows.push(h('tr', null, h('td', { colspan: cols }, lines.length ? 'No matches.' : ev.name + ' starts once the cut is made.')));
     $('tm-body').replaceChildren(...rows);
   }

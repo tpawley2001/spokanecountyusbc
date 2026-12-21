@@ -438,3 +438,19 @@ test('stepladder: a roll-off result stays with its matchup when an earlier game 
   assert.strictEqual(L.games[1].a.id, s2.id);
   assert.strictEqual(L.games[1].win, null);   // the roll-off was against seed 3, not seed 2
 });
+
+test('results by hand without pairings survive saving (JSON) and a later result; no advancing into a final squad', () => {
+  let s = roundsDemo(8);
+  run(s, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] });
+  const a = s.entries.find(e => e.ev === 'mp' && e.seed === 1);
+  run(s, 'match.result', { entry: a.id, game: 2, value: 'W' });
+  s.matches.mp.set[a.id][0] = 'W';            // an imported result with no recorded opponent
+  s = JSON.parse(JSON.stringify(s));
+  const a2 = s.entries.find(e => e.id === a.id);
+  assert.deepStrictEqual([TM.matchResult(s, 'mp', a2, 0), TM.matchResult(s, 'mp', a2, 2)], ['W', 'W']);
+  delete s.matches.mp.games;                   // a results-only record never crashes
+  assert.strictEqual(TM.standings(s, 'mp', 'scratch').lines[0].w, 2);
+  const s2 = roundsDemo(8);
+  run(s2, 'squad.final', { id: 'sq2', final: true });
+  assert.match(run(s2, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] }).error, /final/);
+});

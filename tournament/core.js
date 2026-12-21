@@ -123,7 +123,7 @@
   // the pairing) beats the result figured from the scores.
   const fmt = (s, ev) => evOf(s, ev).format || 'normal';
   const isRound = (s, ev) => fmt(s, ev) !== 'normal' || !!evOf(s, ev).from;
-  const mstate = (s, ev) => (s.matches && s.matches[ev]) || { games: [], set: {} };
+  const mstate = (s, ev) => { const m = (s.matches && s.matches[ev]) || {}; return { games: m.games || [], set: m.set || {}, vs: m.vs || {} }; };
   const nextRounds = (s, ev) => s.tournament.events.filter(x => x.from === ev);
   function takeCount(s, ev) {
     const x = evOf(s, ev);
@@ -151,8 +151,8 @@
   function setResult(s, ev, id, i, opp) {
     const m = mstate(s, ev), r = m.set && m.set[id] && m.set[id][i];
     if (!r) return null;
-    const vs = m.vs && m.vs[id] ? m.vs[id][i] : undefined;
-    return vs === undefined || vs === (opp || '') ? r : null;
+    const vs = m.vs[id] ? m.vs[id][i] : null;   // null/undefined: not recorded (an import, or a gap JSON filled)
+    return vs == null || vs === (opp || '') ? r : null;
   }
   function opponent(s, ev, e, i) {
     const p = (mstate(s, ev).games[i] || []).find(x => x.includes(e.id));
@@ -323,7 +323,8 @@
     });
   }
   function allEvents(s, div) {
-    const lines = s.bowlers.filter(b => inAE(b, div)).map(b => {
+    // only bowlers with a live entry that counts (the public copy also holds withdrawn entries a later round needs)
+    const lines = s.bowlers.filter(b => inAE(b, div) && s.entries.some(e => live(e) && e.members.includes(b.id) && !isRound(s, e.ev))).map(b => {
       const per = {};
       let scratch = 0, n = 0, hc = 0, h = null, of = 0;
       aeSlots(s, b).forEach(({ e, gs: all, mh, cfg }) => {

@@ -53,6 +53,7 @@
     }
     const games = [], series = [];
     for (const e of s.entries) {
+      if (e.withdrawn) continue;
       const l = TM.entryLine(s, e), n = TM.nGames(s, e.ev);
       if (l.pair) continue;
       for (const m of l.members) {

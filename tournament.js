@@ -101,6 +101,7 @@ function publicState(s) {
   // marked withdrawn, so the public page figures the same totals as the desk
   const need = new Set(s.entries.filter(e => !e.withdrawn && e.from).map(e => e.from));
   for (const m of Object.values(s.matches || {})) for (const g of m.games || []) for (const p of g || []) p.forEach(id => id && need.add(id));
+  for (const id of need) { const e = s.entries.find(x => x.id === id); if (e && e.from) need.add(e.from); }   // and their own sources (a Set visits additions)
   const entries = show ? s.entries.filter(e => !e.withdrawn || need.has(e.id)).map(e => ({ id: e.id, ev: e.ev, squad: e.squad, withdrawn: e.withdrawn ? true : undefined,
     lane: t.showLanes === false ? '' : e.lane, name: e.name, members: e.members, avg: e.avg, teamAvg: e.teamAvg, teamHc: e.teamHc,
     seed: e.seed, from: e.from, carry: e.carry })) : [];
@@ -780,14 +781,16 @@ const OPS = {
     if (!ids.length || ids.length > 200 || src.some(x => !x) || new Set(ids).size !== ids.length) return { error: 'Those entries changed on another desk. Reload the page.' };
     if (src.some(x => x.members.length !== ev.size)) return { error: `${ev.name} takes ${ev.size} bowler${ev.size > 1 ? 's' : ''} per entry.` };
     if (ev.format === 'ladder' && (ids.length < 2 || ids.length > 12)) return { error: 'A stepladder takes 2 to 12.' };
-    const cur = s.entries.filter(e => e.ev === ev.id);
-    if (cur.some(e => !e.withdrawn && s.final[e.squad])) return { error: 'This round\'s squad is marked final. Reopen it first.' };
+    // active entries first, so a withdrawn copy of the same bowlers is never picked over a live one
+    const cur = s.entries.filter(e => e.ev === ev.id).sort((a, b) => !!a.withdrawn - !!b.withdrawn);
+    const sq0 = t.squads.find(q => (q.events || []).includes(ev.id));
+    if ((sq0 && s.final[sq0.id]) || cur.some(e => !e.withdrawn && s.final[e.squad])) return { error: 'This round\'s squad is marked final. Reopen it first.' };
     const same = (a, c) => a.members.length === c.members.length && a.members.every(m => c.members.includes(m));
     // With scores in the round only the same entries may advance again, to link and seed them where they
     // have no seed yet (a round imported before rounds existed); anything else would move scores around.
     if (cur.some(e => !e.withdrawn && hasScores(s, e))) {
       const now = cur.filter(e => !e.withdrawn);
-      const ok = now.length === src.length && src.every((x, i) => now.some(e => same(e, x) && (e.seed == null || e.seed === i + 1)));
+      const ok = now.length === src.length && src.every((x, i) => now.some(e => same(e, x) && (e.seed == null || e.seed === i + 1) && (e.from == null || e.from === x.id)));
       if (!ok) return { error: 'This round has scores already. Clear them before changing who advanced.' };
     }
     const sq = t.squads.find(q => (q.events || []).includes(ev.id));
@@ -795,7 +798,7 @@ const OPS = {
     const used = new Set(), seeds = [];
     // a withdrawn entry with scores is never brought back (its old games would count again): a new one is made
     const reusable = c => !used.has(c.id) && !(c.withdrawn && hasScores(s, c));
-    const before = cur.filter(e => !e.withdrawn).map(e => e.id + ':' + e.seed).sort().join('|');
+    const was = new Map(cur.filter(e => !e.withdrawn).map(e => [e.id, { seed: e.seed, from: e.from }]));
     src.forEach((x, i) => {
       let e = cur.find(c => reusable(c) && c.from === x.id) || cur.find(c => reusable(c) && same(c, x));
       if (!e) {
@@ -809,8 +812,11 @@ const OPS = {
       seeds.push({ seed: i + 1, id: e.id, from: x.id });
     });
     const out = cur.filter(e => !used.has(e.id) && !e.withdrawn);
-    // a new field (or new seeds) makes the pairings and results by hand stale; the same field keeps them
-    const changed = before !== s.entries.filter(e => e.ev === ev.id && !e.withdrawn && !out.includes(e)).map(e => e.id + ':' + e.seed).sort().join('|');
+    if (out.some(e => hasScores(s, e))) return { error: 'An entry left out has scores in this round. Clear them first.' };
+    // a new field, new seeds or a new source entry make the pairings and results by hand stale; the same
+    // field keeps them (a first link of an imported round, with no source yet, isn't a change)
+    const changed = out.length || [...used].some(id => { const w = was.get(id), e = s.entries.find(x => x.id === id);
+      return !w || w.seed !== e.seed || (w.from != null && w.from !== e.from); });
     const m = s.matches && s.matches[ev.id];
     if (changed && m && Object.keys(m.set || {}).length) return { error: 'This round has results set by hand. Clear them before changing who advanced.' };
     out.forEach(e => { e.withdrawn = new Date().toISOString(); });

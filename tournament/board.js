@@ -772,7 +772,7 @@
         h('button', { type: 'button', class: 'bd-btn primary', disabled: fin || !k, onclick: async () => {
           const ids = ui.pick.order.filter(id => ui.pick.ids.has(id));
           if (n && ids.length !== n && !confirm(ids.length + ' ticked, but the rule is the top ' + n + '. Advance ' + ids.length + ' anyway?')) return;
-          if (await op({ op: 'round.advance', ev: ev.id, ids }, ids.length + ' advanced to ' + ev.name)) { ui.advOpen = false; ui.pick = null; }
+          if (await op({ op: 'round.advance', ev: ev.id, ids }, ids.length + ' advanced to ' + ev.name)) { ui.advOpen = false; ui.pick = null; renderScores(); }
         } }, 'Advance ' + k + ' to ' + ev.name),
         inRound.length ? h('button', { type: 'button', class: 'bd-btn', onclick: () => { ui.advOpen = false; ui.pick = null; renderScores(); } }, 'Cancel') : null));
     return card;
@@ -786,10 +786,11 @@
       onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } }, onchange: ev => setScore(e, m, g, ev.target) }));
   }
   function resultSelect(e, g, fin, shown) {
-    const own = ((TM.mstate(s, e.ev).set || {})[e.id] || [])[g] || '';
+    const m = TM.mstate(s, e.ev), own = (m.set[e.id] || [])[g] || '', o = TM.opponent(s, e.ev, e, g);
+    const theirs = o && (m.set[o.id] || [])[g];   // set by hand on the opponent's side
     return h('select', { class: 'bd-res', disabled: fin, 'aria-label': 'Result for ' + TM.entryName(s, e) + ', game ' + (g + 1), title: 'Blank = from the scores; pick W, L or T to set it by hand (e.g. a roll-off)',
       onchange: x => op({ op: 'match.result', entry: e.id, game: g, value: x.target.value || null }, 'Result saved') },
-      h('option', { value: '' }, shown ? shown + ' (scores)' : '—'), ...['W', 'L', 'T'].map(v => h('option', { value: v, selected: own === v }, v + ' (by hand)')));
+      h('option', { value: '' }, shown ? shown + (theirs ? ' (by hand, other side)' : ' (scores)') : '—'), ...['W', 'L', 'T'].map(v => h('option', { value: v, selected: own === v }, v + ' (by hand)')));
   }
   function matchCard(ev, inRound, fin) {
     const n = ev.games || 3, m = TM.mstate(s, ev.id);
