@@ -789,7 +789,7 @@
     const m = TM.mstate(s, e.ev), own = (m.set[e.id] || [])[g] || '', o = TM.opponent(s, e.ev, e, g);
     const theirs = o && (m.set[o.id] || [])[g];   // set by hand on the opponent's side
     return h('select', { class: 'bd-res', disabled: fin, 'aria-label': 'Result for ' + TM.entryName(s, e) + ', game ' + (g + 1), title: 'Blank = from the scores; pick W, L or T to set it by hand (e.g. a roll-off)',
-      onchange: x => op({ op: 'match.result', entry: e.id, game: g, value: x.target.value || null }, 'Result saved') },
+      onchange: async x => { await op({ op: 'match.result', entry: e.id, game: g, value: x.target.value || null }, 'Result saved'); x.target.blur(); renderScores(); } },
       h('option', { value: '' }, shown ? shown + (theirs ? ' (by hand, other side)' : ' (scores)') : '—'), ...['W', 'L', 'T'].map(v => h('option', { value: v, selected: own === v }, v + ' (by hand)')));
   }
   function matchCard(ev, inRound, fin) {
@@ -920,6 +920,11 @@
     if (!d) input.classList.add('bad');
   }
   $('s-squad').addEventListener('change', e => { ui.squad = e.target.value; renderScores(); });
+  // The scores area isn't redrawn while a box in it has focus; once focus leaves it, catch up (totals, W/L).
+  $('s-lanes').addEventListener('focusout', ev => {
+    if (ev.relatedTarget && $('s-lanes').contains(ev.relatedTarget)) return;
+    setTimeout(() => { if (ui.tab === 'scores' && !$('s-lanes').contains(document.activeElement)) renderScores(); }, 0);
+  });
   $('s-final').addEventListener('click', () => {
     const fin = !s.final[ui.squad];
     if (fin && !confirm('Mark ' + TM.squad(s, ui.squad).label + ' final? Its scores lock (you can reopen it).')) return;

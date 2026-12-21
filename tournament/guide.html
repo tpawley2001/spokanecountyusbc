@@ -73,7 +73,7 @@
       <li><a href="#change">Changing or withdrawing an entry</a></li>
       <li><a href="#money">Payments</a></li>
       <li><a href="#day">Tournament day: check-in and lanes</a></li>
-      <li><a href="#scores">Entering scores</a></li>
+      <li><a href="#scores">Entering scores</a> (and <a href="#rounds">cuts, match play, stepladder</a>)</li>
       <li><a href="#public">What the public sees</a></li>
       <li><a href="#after">After the tournament</a></li>
       <li><a href="#rules">How standings are figured</a></li>
@@ -280,6 +280,33 @@
     <span class="ui">Mark squad final</span>. Its scores lock so nobody changes them by accident; <span class="ui">Reopen squad</span> unlocks them.</p>
   <div class="tip">Two people can type scores at once on different devices (e.g. lanes 1-10 and 11-20). Every game is saved on its own, so they
     never overwrite each other.</div>
+
+  <h3 id="rounds">Cuts, match play and stepladder finals (Kings, Queens)</h3>
+  <p>A tournament with a cut is set up as one event per round, each in its own squad. Example, Kings: <em>Qualifying</em> (standard),
+    then <em>Match Play</em>, then <em>Stepladder</em>. In <span class="ui">Setup</span> → event, set:</p>
+  <ul>
+    <li><span class="ui">Format</span>: Standard, Match play, or Stepladder finals.</li>
+    <li><span class="ui">Round before</span>: the event this round is cut from (Match Play ← Qualifying, Stepladder ← Match Play).</li>
+    <li><span class="ui">Advance the top</span> N (Kings: 16 to match play, 5 to the stepladder), <em>or</em> <span class="ui">1 in</span> N of the round before's
+      entries (Queens: "1 in 4 make the cut").</li>
+    <li>Match play: <span class="ui">Pins carry over</span> (Kings and Queens: yes, the qualifying total is the starting point),
+      <span class="ui">Bonus pins per win</span> (30) and per tie (blank = half, 15).</li>
+  </ul>
+  <p>On tournament day, open <span class="ui">Scores</span> and pick the round's squad:</p>
+  <ol>
+    <li><strong>Who advances.</strong> The round before's standings are listed with the top N ticked. A tie at the cut is flagged: hold the
+      roll-off, then tick the winner (and untick the other). <span class="ui">↑</span> puts one of two tied entries ahead for seeding. Click
+      <span class="ui">Advance</span>. Seeds follow the list.</li>
+    <li><strong>Match play.</strong> <span class="ui">Round-robin schedule</span> pairs everyone by seed for every game (with 16 bowlers and 8 games,
+      each meets 8 different opponents). <span class="ui">Pair game N by standings</span> makes a position round (1 v 2, 3 v 4…). Change any pairing with
+      the drop-downs. Pick a game (G1, G2…) and type both bowlers' scores: the win, loss or tie and the bonus pins follow from the scores.
+      Use the result drop-down only for a roll-off or a correction ("W (by hand)").</li>
+    <li><strong>Stepladder.</strong> Lowest seeds bowl game 1; the winner meets the next seed up; the last game is against seed 1. Type each game's two
+      scores. A tie shows <span class="ui">Won roll-off</span> buttons: hold the roll-off and click the winner's.</li>
+  </ol>
+  <p>The public page draws a line under the places that advance (then marks the ones who did), shows match play with each game's W/L, the bonus
+    pins and the total, and lists the stepladder games and final places. The recap page names the stepladder winner as champion.
+    Later rounds never count toward all-events.</p>
 
   <h2 id="public">10. What the public sees</h2>
   <div class="phones">
