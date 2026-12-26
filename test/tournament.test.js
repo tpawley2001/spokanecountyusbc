@@ -466,3 +466,16 @@ test('entry.update changes only the contact parts it is sent, and contacts stay 
   assert.strictEqual(e.contact.phone, '509-555-0100');
   assert.ok(!JSON.stringify(publicState(s)).includes('555-0100'));
 });
+
+test('the Open entry form puts handicap entries in Div A or B by combined average', () => {
+  const v = { team_name: 'Demo', team_handicap: 'X', team_scratch: 'X' };
+  [180, 180, 180, 180].forEach((a, i) => { v[`team${i + 1}_name`] = 'Team Bowler' + i; v[`team${i + 1}_avg`] = String(a); });
+  Object.assign(v, { ds1_name: 'Alex Example', ds1_avg: '179', ds1_hdcp_dbls: 'X', ds1_hdcp_sgls: 'X', ds1_scratch_sgls: 'X',
+    ds2_name: 'Sam Sample', ds2_avg: '', ds2_jan_avg: '180', ds2_hdcp_dbls: 'X', ds2_hdcp_sgls: 'X' });
+  const keys = () => MAPPERS['open-championship'](v).map(p => p.key);
+  assert.deepStrictEqual(keys(), ['team_hdcp_A', 'team_scratch', 'doubles_hdcp_B', 'singles_hdcp_B', 'singles_scratch', 'singles_hdcp_A']);
+  v.team1_avg = '179'; v.ds1_avg = '180';
+  assert.deepStrictEqual(keys(), ['team_hdcp_B', 'team_scratch', 'doubles_hdcp_A', 'singles_hdcp_A', 'singles_scratch', 'singles_hdcp_A']);
+  v.ds2_jan_avg = '';
+  assert.throws(keys, /no average/);
+});

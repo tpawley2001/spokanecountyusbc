@@ -267,12 +267,14 @@ const MAPPERS = {
     if (v.bowler1_scratch) out.push({ key: 'scratch', members: [b], squadHint: v.reserved_time || '' });
     return out;
   },
-  'open-championship': v => {
+  'open-championship': (v, rules = {}) => {
     const out = [];
+    // handicap entries go in Div A or B by combined average (rules: team 720, doubles 360, singles 180)
+    const div = (ms, min) => { needAvg(ms); return ms.reduce((a, m) => a + +m.avg, 0) >= min ? 'A' : 'B'; };
     const team = [1, 2, 3, 4].filter(n => v[`team${n}_name`]).map(n => one(v[`team${n}_name`], v[`team${n}_usbc`], firstAvg(v[`team${n}_avg`], v[`team${n}_jan_avg`]),
       { aeH: !!v[`team${n}_hdcp_ae`], aeS: !!v[`team${n}_scratch_ae`] }));
     if (team.length) {
-      if (v.team_handicap) out.push({ key: 'team_hdcp', name: v.team_name, members: team });
+      if (v.team_handicap) out.push({ key: `team_hdcp_${div(team, rules.team_div_a_min || 720)}`, name: v.team_name, members: team });
       if (v.team_scratch) out.push({ key: 'team_scratch', name: v.team_name, members: team });
     }
     const ds = n => one(v[`ds${n}_name`], v[`ds${n}_usbc`], firstAvg(v[`ds${n}_avg`], v[`ds${n}_jan_avg`]));
@@ -281,13 +283,14 @@ const MAPPERS = {
       for (const [k, key] of [['hdcp_dbls', 'doubles_hdcp'], ['scratch_dbls', 'doubles_scratch']]) {
         if (v[`ds${a}_${k}`] || v[`ds${b}_${k}`]) {
           if (!v[`ds${a}_name`] || !v[`ds${b}_name`]) throw new Hold(`doubles ticked for D/S bowler ${v[`ds${a}_name`] ? a : b} with no partner`);
-          out.push({ key, members: [ds(a), ds(b)] });
+          const ms = [ds(a), ds(b)];
+          out.push({ key: key === 'doubles_hdcp' ? `${key}_${div(ms, rules.doubles_div_a_min || 360)}` : key, members: ms });
         }
       }
     }
     for (const n of [1, 2, 3, 4]) {
       if (!v[`ds${n}_name`]) continue;
-      if (v[`ds${n}_hdcp_sgls`]) out.push({ key: 'singles_hdcp', members: [ds(n)] });
+      if (v[`ds${n}_hdcp_sgls`]) out.push({ key: `singles_hdcp_${div([ds(n)], rules.singles_div_a_min || 180)}`, members: [ds(n)] });
       if (v[`ds${n}_scratch_sgls`]) out.push({ key: 'singles_scratch', members: [ds(n)] });
     }
     return out;
@@ -304,8 +307,9 @@ const FORM_KEYS = {
   'queens-tournament': ['singles:Singles'],
   'kings-tournament': ['singles:Singles'],
   'youth-championships': ['hdcp_A:Handicap singles Div A (160+)', 'hdcp_B:Handicap singles Div B', 'scratch:Scratch singles'],
-  'open-championship': ['team_hdcp:Team, handicap', 'team_scratch:Team, scratch', 'doubles_hdcp:Doubles, handicap', 'doubles_scratch:Doubles, scratch',
-    'singles_hdcp:Singles, handicap', 'singles_scratch:Singles, scratch'],
+  'open-championship': ['team_hdcp_A:Team, handicap Div A (720+)', 'team_hdcp_B:Team, handicap Div B', 'team_scratch:Team, scratch',
+    'doubles_hdcp_A:Doubles, handicap Div A (360+)', 'doubles_hdcp_B:Doubles, handicap Div B', 'doubles_scratch:Doubles, scratch',
+    'singles_hdcp_A:Singles, handicap Div A (180+)', 'singles_hdcp_B:Singles, handicap Div B', 'singles_scratch:Singles, scratch'],
 };
 // Posted season averages (averages/<season>.json, the newest file; one row per bowler per league).
 // The desk checks entry averages against them by USBC #: `best` is the highest average with 21+ games
