@@ -454,3 +454,15 @@ test('results by hand without pairings survive saving (JSON) and a later result;
   run(s2, 'squad.final', { id: 'sq2', final: true });
   assert.match(run(s2, 'round.advance', { ev: 'mp', ids: ['e1', 'e2', 'e3', 'e4'] }).error, /final/);
 });
+
+test('entry.update changes only the contact parts it is sent, and contacts stay off the public page', () => {
+  const s = roundsDemo(8), e = s.entries[0];
+  e.contact = { name: 'Pat Example', email: '', phone: '' };
+  const r = run(s, 'entry.update', { id: e.id, set: { contact: { phone: ' 509-555-0100 ' } } });
+  assert.ok(!r.error);
+  assert.deepStrictEqual(e.contact, { name: 'Pat Example', email: '', phone: '509-555-0100' });
+  assert.strictEqual(r.log.before.contact.phone, '');
+  run(s, 'entry.update', { id: e.id, set: { note: 'x' } });
+  assert.strictEqual(e.contact.phone, '509-555-0100');
+  assert.ok(!JSON.stringify(publicState(s)).includes('555-0100'));
+});

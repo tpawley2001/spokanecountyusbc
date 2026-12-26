@@ -494,6 +494,11 @@ const OPS = {
     if ('method' in set) e.method = clean(set.method, 20);
     if ('note' in set) e.note = clean(set.note, 300);
     if ('name' in set) e.name = clean(set.name, 60);
+    if (set.contact && typeof set.contact === 'object') {   // only the parts sent change
+      const c = { name: '', email: '', phone: '', ...e.contact };
+      for (const [k, max] of [['name', 60], ['email', 100], ['phone', 30]]) if (k in set.contact) c[k] = clean(set.contact[k], max);
+      e.contact = c;
+    }
     if (set.avg && typeof set.avg === 'object') {   // per-entry average for one bowler: {bowlerId: avg|null}
       e.avg = e.avg || {};
       for (const [m, v] of Object.entries(set.avg)) {
