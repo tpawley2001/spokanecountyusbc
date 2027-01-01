@@ -46,7 +46,9 @@ document.querySelectorAll('[data-averages]').forEach(function (root) {
     q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(render, 120); });
     lg.addEventListener('change', render);
     render();
+    root.classList.add('ready');
   }).catch(function () {
+    root.classList.add('ready');
     count.innerHTML = 'Could not load the averages. <a href="' + root.dataset.pdf + '">Open the PDF instead.</a>';
   });
 });

@@ -611,6 +611,19 @@ a.bvl-btn { display: inline-flex; align-items: center; justify-content: center; 
 .avg-tools input { flex: 1 1 240px; }
 .avg-count { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.5rem; }
 .avg-wrap { max-height: 70vh; overflow-y: auto; }
+/* hold the table's space while it loads, so #youth / #adult links land in the right place */
+[data-averages]:not(.ready) .avg-wrap { height: 70vh; }
+#adult, #youth, #averages { scroll-margin-top: 84px; }
+.avg-jump { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0 0 2rem; }
+.avg-jump a { display: flex; align-items: center; gap: 0.9rem; padding: 1.1rem 1.25rem; border: 2px solid var(--navy); border-radius: 12px; background: var(--navy); color: var(--white); text-decoration: none; }
+.avg-jump a:hover, .avg-jump a:focus-visible { border-color: var(--gold); }
+.avg-jump a[aria-current] { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.avg-jump-icon { font-size: 1.8rem; line-height: 1; }
+.avg-jump strong { display: block; font-size: 1.2rem; line-height: 1.25; }
+.avg-jump small { font-size: 0.85rem; opacity: 0.85; }
+.avg-switch { margin: -0.5rem 0 1rem; }
+.avg-switch a { color: var(--red); font-weight: 600; text-decoration: none; display: inline-block; padding: 0.35rem 0; }
+.avg-switch a:hover { text-decoration: underline; }
 .avg-table thead th { position: sticky; top: 0; background: var(--navy); z-index: 1; }
 .avg-table th.num, .avg-table td.num { text-align: right; }
 .avg-table td { padding: 0.5rem 1rem; }
@@ -618,6 +631,10 @@ a.bvl-btn { display: inline-flex; align-items: center; justify-content: center; 
 .avg-table tr.avg-more td { border-top: none; }
 .avg-note { color: var(--muted); font-size: 0.85rem; margin-top: 0.6rem; }
 @media (max-width: 600px) {
+  .avg-jump { gap: 0.6rem; }
+  .avg-jump a { flex-direction: column; gap: 0.35rem; padding: 0.9rem 0.5rem; text-align: center; }
+  .avg-jump strong { font-size: 1.05rem; }
+  .avg-jump small { font-size: 0.78rem; }
   .avg-table { font-size: 0.82rem; }
   .avg-table th, .avg-table td { padding: 0.45rem 0.4rem; }
   .avg-table th { font-size: 0.75rem; letter-spacing: 0; }

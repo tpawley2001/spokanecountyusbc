@@ -8,7 +8,7 @@
   <link rel="icon" href="images/icon-192.png" type="image/png" sizes="192x192">
   <title>Bowler Averages | Spokane County USBC</title>
   <link rel="canonical" href="https://spokanecountyusbc.org/averages.html">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 
@@ -38,10 +38,16 @@
     <p>2025–2026 season averages for Spokane County USBC bowlers, plus current averages on Bowl.com.</p>
   </div>
 
-  <section class="section" style="border-top:none;padding-top:0;">
-    <h2>2025–2026 Season Averages</h2>
+  <div role="navigation" class="avg-jump" aria-label="Choose an averages list">
+    <a href="#adult"><span class="avg-jump-icon" aria-hidden="true">🎳</span><span><strong>Adult Averages</strong><small>Adult leagues, 2025–2026</small></span></a>
+    <a href="#youth"><span class="avg-jump-icon" aria-hidden="true">⭐</span><span><strong>Youth Averages</strong><small>Youth leagues, 2025–2026</small></span></a>
+  </div>
+
+  <section class="section" id="adult" style="border-top:none;padding-top:0;">
+    <h2>2025–2026 Adult Averages</h2>
     <div class="divider"></div>
-    <p class="section-meta">Final 2025–2026 averages for Spokane County USBC league bowlers, from the association yearbook. Youth bowlers have <a href="#youth">their own list below</a>. Search by name or USBC ID, or pick a league.</p>
+    <p class="section-meta">Final 2025–2026 averages for Spokane County USBC league bowlers, from the association yearbook. Search by name or USBC ID, or pick a league.</p>
+    <p class="avg-switch"><a href="#youth">↓ Looking for youth averages?</a></p>
     <div data-averages="averages/2025-26.json" data-pdf="forms/averages-2025-26.pdf">
       <div class="avg-tools">
         <input type="search" class="avg-q" placeholder="Search name or USBC ID" aria-label="Search averages by name or USBC ID" autocomplete="off">
@@ -62,7 +68,8 @@
   <section class="section" id="youth">
     <h2>2025–2026 Youth Averages</h2>
     <div class="divider"></div>
-    <p class="section-meta">Final 2025–2026 averages for youth league bowlers. This list is separate from the one above.</p>
+    <p class="section-meta">Final 2025–2026 averages for youth league bowlers. Search by name or USBC ID, or pick a center.</p>
+    <p class="avg-switch"><a href="#adult">↑ Looking for adult averages?</a></p>
     <div data-averages="averages/youth-2025-26.json" data-pdf="forms/youth-averages-2025-26.pdf">
       <div class="avg-tools">
         <input type="search" class="avg-q" placeholder="Search name or USBC ID" aria-label="Search youth averages by name or USBC ID" autocomplete="off">
@@ -162,6 +169,6 @@
 </footer>
 
 <script src="site.js?v=4"></script>
-<script src="averages-page.js?v=2"></script>
+<script src="averages-page.js?v=3"></script>
 </body>
 </html>
