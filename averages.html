@@ -41,18 +41,20 @@
   <section class="section" style="border-top:none;padding-top:0;">
     <h2>2025–2026 Season Averages</h2>
     <div class="divider"></div>
-    <p class="section-meta">Final 2025–2026 averages for Spokane County USBC league bowlers, from the association yearbook. Search by name or USBC ID, or pick a league.</p>
-    <div class="avg-tools">
-      <input type="search" id="avg-q" placeholder="Search name or USBC ID" aria-label="Search name or USBC ID" autocomplete="off">
-      <select id="avg-league" aria-label="League"><option value="">All leagues</option></select>
-      <a href="forms/averages-2025-26.pdf" target="_blank" rel="noopener" class="btn btn-primary">📄 Download PDF</a>
-    </div>
-    <p class="avg-count" id="avg-count" aria-live="polite">Loading averages…</p>
-    <div class="table-wrap avg-wrap">
-      <table class="avg-table">
-        <thead><tr><th>Name</th><th class="num">Avg</th><th class="num">Games</th><th>League</th><th>USBC ID</th></tr></thead>
-        <tbody id="avg-body"></tbody>
-      </table>
+    <p class="section-meta">Final 2025–2026 averages for Spokane County USBC league bowlers, from the association yearbook. Youth bowlers have <a href="#youth">their own list below</a>. Search by name or USBC ID, or pick a league.</p>
+    <div data-averages="averages/2025-26.json" data-pdf="forms/averages-2025-26.pdf">
+      <div class="avg-tools">
+        <input type="search" class="avg-q" placeholder="Search name or USBC ID" aria-label="Search averages by name or USBC ID" autocomplete="off">
+        <select class="avg-league" aria-label="League"><option value="">All leagues</option></select>
+        <a href="forms/averages-2025-26.pdf" target="_blank" rel="noopener" class="btn btn-primary">📄 Download PDF</a>
+      </div>
+      <p class="avg-count" aria-live="polite">Loading averages…</p>
+      <div class="table-wrap avg-wrap">
+        <table class="avg-table">
+          <thead><tr><th>Name</th><th class="num">Avg</th><th class="num">Games</th><th>League</th><th>USBC ID</th></tr></thead>
+          <tbody class="avg-body"></tbody>
+        </table>
+      </div>
     </div>
     <p class="avg-note">L = Left, R = Right, S = Sport. Bowlers in more than one league have one line per league.</p>
   </section>
@@ -60,9 +62,22 @@
   <section class="section" id="youth">
     <h2>2025–2026 Youth Averages</h2>
     <div class="divider"></div>
-    <p class="section-meta">Youth league averages are in their own list and are not included in the search above.</p>
-    <a href="forms/youth-averages-2025-26.pdf" target="_blank" rel="noopener" class="btn btn-primary">📄 Youth Averages (PDF)</a>
-    <p class="avg-note">LL = Lilac Lanes, PS = Players &amp; Spectators, R = Right, * = fewer than 21 games.</p>
+    <p class="section-meta">Final 2025–2026 averages for youth league bowlers. This list is separate from the one above.</p>
+    <div data-averages="averages/youth-2025-26.json" data-pdf="forms/youth-averages-2025-26.pdf">
+      <div class="avg-tools">
+        <input type="search" class="avg-q" placeholder="Search name or USBC ID" aria-label="Search youth averages by name or USBC ID" autocomplete="off">
+        <select class="avg-league" aria-label="Bowling center"><option value="">All centers</option></select>
+        <a href="forms/youth-averages-2025-26.pdf" target="_blank" rel="noopener" class="btn btn-primary">📄 Download PDF</a>
+      </div>
+      <p class="avg-count" aria-live="polite">Loading averages…</p>
+      <div class="table-wrap avg-wrap">
+        <table class="avg-table">
+          <thead><tr><th>Name</th><th class="num">Avg</th><th class="num">Games</th><th>Center</th><th>USBC ID</th></tr></thead>
+          <tbody class="avg-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="avg-note">LL = Lilac Lanes, PS = Players &amp; Spectators, R = Right, * = fewer than 21 games. Bowlers in more than one league have one line per league.</p>
   </section>
 
   <section class="section">
@@ -147,6 +162,6 @@
 </footer>
 
 <script src="site.js?v=4"></script>
-<script src="averages-page.js"></script>
+<script src="averages-page.js?v=2"></script>
 </body>
 </html>

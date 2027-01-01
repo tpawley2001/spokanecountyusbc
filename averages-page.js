@@ -1,9 +1,9 @@
-(function () {
-  var body = document.getElementById('avg-body');
-  var q = document.getElementById('avg-q');
-  var lg = document.getElementById('avg-league');
-  var count = document.getElementById('avg-count');
-  if (!body) return;
+// Each searchable list is a [data-averages="<json>"] block, with data-pdf as its fallback link.
+document.querySelectorAll('[data-averages]').forEach(function (root) {
+  var body = root.querySelector('.avg-body');
+  var q = root.querySelector('.avg-q');
+  var lg = root.querySelector('.avg-league');
+  var count = root.querySelector('.avg-count');
   var rows = [];
   var norm = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
 
@@ -32,7 +32,7 @@
     count.textContent = shown ? (n + ' bowler' + (n === 1 ? '' : 's') + ', ' + shown + ' average' + (shown === 1 ? '' : 's')) : 'No matching bowlers.';
   }
 
-  fetch('averages/2025-26.json').then(function (r) {
+  fetch(root.dataset.averages).then(function (r) {
     if (!r.ok) throw new Error(r.status);
     return r.json();
   }).then(function (data) {
@@ -47,6 +47,6 @@
     lg.addEventListener('change', render);
     render();
   }).catch(function () {
-    count.innerHTML = 'Could not load the averages. <a href="forms/averages-2025-26.pdf">Open the PDF instead.</a>';
+    count.innerHTML = 'Could not load the averages. <a href="' + root.dataset.pdf + '">Open the PDF instead.</a>';
   });
-})();
+});

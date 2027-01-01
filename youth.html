@@ -41,9 +41,22 @@
   <section class="section" style="border-top:none;padding-top:0;">
     <h2>2025–2026 Youth Averages</h2>
     <div class="divider"></div>
-    <p class="section-meta">Final 2025–2026 averages for Spokane County USBC youth league bowlers, listed by name.</p>
-    <a href="forms/youth-averages-2025-26.pdf" target="_blank" rel="noopener" class="btn btn-primary">📄 Youth Averages (PDF)</a>
-    <p class="avg-note">LL = Lilac Lanes, PS = Players &amp; Spectators, R = Right, * = fewer than 21 games.</p>
+    <p class="section-meta">Final 2025–2026 averages for Spokane County USBC youth league bowlers. Search by name or USBC ID, or pick a center.</p>
+    <div data-averages="averages/youth-2025-26.json" data-pdf="forms/youth-averages-2025-26.pdf">
+      <div class="avg-tools">
+        <input type="search" class="avg-q" placeholder="Search name or USBC ID" aria-label="Search youth averages by name or USBC ID" autocomplete="off">
+        <select class="avg-league" aria-label="Bowling center"><option value="">All centers</option></select>
+        <a href="forms/youth-averages-2025-26.pdf" target="_blank" rel="noopener" class="btn btn-primary">📄 Download PDF</a>
+      </div>
+      <p class="avg-count" aria-live="polite">Loading averages…</p>
+      <div class="table-wrap avg-wrap">
+        <table class="avg-table">
+          <thead><tr><th>Name</th><th class="num">Avg</th><th class="num">Games</th><th>Center</th><th>USBC ID</th></tr></thead>
+          <tbody class="avg-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="avg-note">LL = Lilac Lanes, PS = Players &amp; Spectators, R = Right, * = fewer than 21 games. Bowlers in more than one league have one line per league.</p>
   </section>
 
   <section class="section">
@@ -166,5 +179,6 @@
 </footer>
 
 <script src="site.js?v=4"></script>
+<script src="averages-page.js?v=2"></script>
 </body>
 </html>
